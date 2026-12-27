@@ -1,0 +1,8 @@
+{
+  "sheet": { "file": "ets-v2.5.png", "sha256": "02c79f46fab7a7d71aa0be2baaa0d951e1920634bdf2baa848b523efbda21b5e", "tile": 32, "cols": 8, "rows": 849 },
+  "pieces": [
+    { "id": "grass-fill", "kind": "fill", "rect": [0, 0, 4, 4], "layer": "ground", "walk": "free", "weight": 1 },
+    { "id": "round-tree-a", "kind": "tree", "rect": [0, 100, 2, 2], "layer": "object", "walk": "solid", "weight": 3 },
+    { "id": "pond-round", "kind": "water", "rect": [3, 88, 5, 5], "layer": "ground", "walk": ["11111", "10001", "10001", "10001", "11111"], "weight": 1 }
+  ]
+}

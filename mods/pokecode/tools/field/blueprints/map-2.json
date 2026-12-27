@@ -1,0 +1,170 @@
+{
+ "theme": "lake",
+ "name": "Lake",
+ "seed": 203,
+ "family": "green",
+ "tall": "tall",
+ "water": "playa",
+ "tiers": 1,
+ "tufts": 60,
+ "camp": {
+  "at": [
+   20,
+   32
+  ]
+ },
+ "landmark": {
+  "lake": [
+   44,
+   28
+  ]
+ },
+ "props": [
+  [
+   "rocks-a",
+   62,
+   40
+  ],
+  [
+   "rocks-b",
+   22,
+   22
+  ],
+  [
+   "rocks-c",
+   35,
+   40
+  ],
+  [
+   "rocks-d",
+   63,
+   36
+  ],
+  [
+   "rocks-e",
+   45,
+   39
+  ]
+ ],
+ "setpieces": [
+  [
+   "castle-gate",
+   50,
+   0
+  ],
+  [
+   "ets-white-overpass.deck",
+   60,
+   20
+  ],
+  [
+   "sailboat",
+   35,
+   21
+  ],
+  [
+   "horse-statue",
+   9,
+   34
+  ],
+  [
+   "orange-tree",
+   68,
+   22
+  ],
+  [
+   "orange-tree",
+   72,
+   22
+  ],
+  [
+   "haystack",
+   73,
+   26
+  ],
+  [
+   "mooring-post",
+   35,
+   28
+  ],
+  [
+   "mooring-post",
+   39,
+   28
+  ],
+  [
+   "water-tower",
+   65,
+   11
+  ],
+  [
+   "route-signpost.wood",
+   50,
+   9
+  ],
+  [
+   "route-signpost.wood",
+   18,
+   30
+  ],
+  [
+   "ball-red",
+   43,
+   28
+  ],
+  [
+   "ball-yellow",
+   69,
+   11
+  ],
+  [
+   "ball-red",
+   19,
+   15
+  ],
+  [
+   "ball-yellow",
+   66,
+   38
+  ],
+  [
+   "ball-red",
+   22,
+   41
+  ]
+ ],
+ "fences": [],
+ "pens": [
+  {
+   "rect": [
+    67,
+    21,
+    9,
+    8
+   ],
+   "gate": {
+    "side": "n",
+    "at": 3,
+    "width": 3
+   }
+  }
+ ],
+ "flowers": [
+  [
+   16,
+   12,
+   "white"
+  ],
+  [
+   43,
+   33,
+   "orange"
+  ],
+  [
+   58,
+   32,
+   "orange"
+  ]
+ ],
+ "afloat": []
+}

@@ -1,0 +1,197 @@
+{
+  "trainer": {
+    "size": [
+      60,
+      56
+    ],
+    "anchor": [
+      30,
+      54
+    ],
+    "roster": {
+      "protagonists_01_kanto_red": {
+        "group": "protagonists",
+        "name": "Red",
+        "region": "Kanto",
+        "game": "indigo",
+        "walker": true,
+        "debut": "Red and Green/Blue",
+        "portrait": [
+          358,
+          358
+        ],
+        "size": [
+          42,
+          56
+        ],
+        "anchor": [
+          21,
+          54
+        ]
+      },
+      "protagonists_02_johto_ethan": {
+        "group": "protagonists",
+        "name": "Ethan",
+        "region": "Johto",
+        "game": null,
+        "walker": false,
+        "debut": "Gold and Silver",
+        "portrait": [
+          339,
+          358
+        ]
+      },
+      "gym_leaders_brock": {
+        "group": "gym-leaders",
+        "name": "Brock",
+        "region": "",
+        "game": "indigo",
+        "walker": true,
+        "debut": "Red and Green/Blue",
+        "portrait": [
+          257,
+          358
+        ],
+        "size": [
+          40,
+          64
+        ],
+        "anchor": [
+          20,
+          62
+        ]
+      },
+      "gym_leaders_bugsy": {
+        "group": "gym-leaders",
+        "name": "Bugsy",
+        "region": "",
+        "game": "insurgence",
+        "walker": true,
+        "debut": "Gold and Silver",
+        "portrait": [
+          357,
+          358
+        ],
+        "size": [
+          36,
+          54
+        ],
+        "anchor": [
+          18,
+          52
+        ]
+      },
+      "gym_leaders_misty": {
+        "group": "gym-leaders",
+        "name": "Misty",
+        "region": "",
+        "game": null,
+        "walker": false,
+        "debut": "Red and Green/Blue",
+        "portrait": [
+          358,
+          358
+        ]
+      },
+      "elite_four_bruno": {
+        "group": "elite-four",
+        "name": "Bruno",
+        "region": "",
+        "game": "indigo",
+        "walker": true,
+        "debut": "Red and Green/Blue",
+        "portrait": [
+          358,
+          358
+        ],
+        "size": [
+          44,
+          60
+        ],
+        "anchor": [
+          22,
+          58
+        ]
+      },
+      "champions_blue": {
+        "group": "champions",
+        "name": "Blue",
+        "region": "",
+        "game": "indigo",
+        "walker": true,
+        "debut": "Red and Green/Blue",
+        "portrait": [
+          358,
+          358
+        ],
+        "size": [
+          38,
+          58
+        ],
+        "anchor": [
+          19,
+          56
+        ]
+      },
+      "frontier_brains_dana": {
+        "group": "frontier-brains",
+        "name": "Dana",
+        "region": "",
+        "game": null,
+        "walker": false,
+        "debut": "X and Y",
+        "portrait": [
+          222,
+          222
+        ]
+      },
+      "professors_professor_oak": {
+        "group": "professors",
+        "name": "Professor Oak",
+        "region": "",
+        "game": "indigo",
+        "walker": true,
+        "debut": "Red and Green/Blue",
+        "portrait": [
+          350,
+          358
+        ],
+        "size": [
+          36,
+          60
+        ],
+        "anchor": [
+          18,
+          58
+        ]
+      }
+    },
+    "aliases": {
+      "champions_ethan": "protagonists_02_johto_ethan"
+    },
+    "games": [
+      "Red and Green/Blue",
+      "Yellow",
+      "Gold and Silver",
+      "Crystal",
+      "Ruby and Sapphire",
+      "Emerald",
+      "FireRed and LeafGreen",
+      "Diamond and Pearl",
+      "Platinum",
+      "HeartGold and SoulSilver",
+      "Black and White",
+      "Black 2 and White 2",
+      "X and Y",
+      "Omega Ruby and Alpha Sapphire",
+      "Sun and Moon",
+      "Ultra Sun and Ultra Moon",
+      "Let's Go",
+      "Sword and Shield",
+      "Brilliant Diamond and Shining Pearl",
+      "Legends: Arceus",
+      "Scarlet and Violet",
+      "Legends: Z-A"
+    ]
+  }
+}

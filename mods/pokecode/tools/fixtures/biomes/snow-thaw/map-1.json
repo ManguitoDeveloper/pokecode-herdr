@@ -1,0 +1,21 @@
+{
+ "name": "Sample",
+ "seed": 5,
+ "camp": {
+  "at": [
+   4,
+   12
+  ]
+ },
+ "theme": "thaw-sample",
+ "biome": "snow",
+ "variant": "thaw",
+ "family": "snow-wall",
+ "tiers": 2,
+ "landmark": {
+  "cave": [
+   33,
+   7
+  ]
+ }
+}

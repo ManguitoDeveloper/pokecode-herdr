@@ -1,0 +1,216 @@
+{
+  "look": {
+    "chrome": {
+      "mode": "dark",
+      "style": "glass",
+      "frame": "dp",
+      "sound": false,
+      "reduceMotion": false,
+      "fonts": {
+        "pixel": [
+          "Power Green",
+          "Pixelify Sans"
+        ],
+        "small": [
+          "Power Green Small",
+          "Pixelify Sans"
+        ],
+        "body": [
+          "Helvetica Neue",
+          "SF Pro Text"
+        ],
+        "mono": [
+          "JetBrains Mono",
+          "SF Mono",
+          "Menlo"
+        ]
+      },
+      "tokens": {
+        "dark": {
+          "t1": "#c0caf5",
+          "t2": "#a9b1d6",
+          "t3": "#a9b3d8",
+          "blue": "#7aa2f7",
+          "amber": "#e0af68",
+          "red": "#ff94a8",
+          "mint": "#73daca",
+          "cyan": "#7dcfff",
+          "krab": "#ef8052",
+          "onAccent": "#14182a",
+          "glassSidebar": {
+            "blur": "#161a2ae0",
+            "tint": "#161a2aeb",
+            "solid": "#161a2a",
+            "game": "#171c36"
+          },
+          "glassChat": {
+            "blur": "#1a1e30ed",
+            "tint": "#1a1e30f2",
+            "solid": "#1a1e30",
+            "game": "#1b2140"
+          },
+          "glassPill": {
+            "blur": "#141828e0",
+            "tint": "#141828eb",
+            "solid": "#141828",
+            "game": "#151a32"
+          },
+          "band": "#c0caf50d",
+          "raise": "#c0caf50f",
+          "raise2": "#c0caf51a",
+          "hover": "#c0caf514",
+          "selected": "#7aa2f729",
+          "selectedRing": "#7aa2f757",
+          "hairline": "#c0caf51a",
+          "ring": "#c0caf52e",
+          "keyline": "#080a12cc",
+          "halo": "#c0caf5e6",
+          "highlight": "#c0caf538",
+          "highlightSide": "#c0caf512",
+          "well": "#080a146b",
+          "input": "#080a14b8",
+          "shadow": {
+            "far": "#05070e8c",
+            "near": "#05070e4d"
+          },
+          "skinFill": "#f8f8f8",
+          "skinInk": "#383030",
+          "skinWell": "#e8e4dc",
+          "tierBlue": "#7aa2f7",
+          "tierGreen": "#9ece6a",
+          "tierBronze": "#c7884a",
+          "tierSilver": "#b4bccf",
+          "tierGold": "#e0c060",
+          "hpGreen": "#00fb49",
+          "hpGreenShade": "#008a28",
+          "hpYellow": "#f3b200",
+          "hpYellowShade": "#9a6110",
+          "hpRed": "#fb3041",
+          "hpRedShade": "#922030",
+          "hpEmptyShade": "#9a929a"
+        },
+        "light": {
+          "t1": "#1f2335",
+          "t2": "#3b4261",
+          "t3": "#454d6e",
+          "blue": "#2e5cd6",
+          "amber": "#845000",
+          "red": "#9c2339",
+          "mint": "#0d685b",
+          "cyan": "#096294",
+          "krab": "#a53b14",
+          "onAccent": "#ffffff",
+          "glassSidebar": {
+            "blur": "#f6f7fbdb",
+            "tint": "#f6f7fbeb",
+            "solid": "#f6f7fb",
+            "game": "#f3e9d2"
+          },
+          "glassChat": {
+            "blur": "#f8f9fceb",
+            "tint": "#f8f9fcf2",
+            "solid": "#f8f9fc",
+            "game": "#f7efdc"
+          },
+          "glassPill": {
+            "blur": "#f4f5f8db",
+            "tint": "#f4f5f8eb",
+            "solid": "#f4f5f8",
+            "game": "#efe4cb"
+          },
+          "band": "#1f23350a",
+          "raise": "#1f23350d",
+          "raise2": "#1f233517",
+          "hover": "#1f233512",
+          "selected": "#2e5cd61f",
+          "selectedRing": "#2e5cd65c",
+          "hairline": "#1f23351f",
+          "ring": "#1f233538",
+          "keyline": "#8a93b2d9",
+          "halo": "#ffffffe6",
+          "highlight": "#ffffffd9",
+          "highlightSide": "#ffffff66",
+          "well": "#e8ebf3e6",
+          "input": "#ffffffd9",
+          "shadow": {
+            "far": "#1f23352e",
+            "near": "#1f23351a"
+          },
+          "skinFill": "#f8f8f8",
+          "skinInk": "#383030",
+          "skinWell": "#e8e4dc",
+          "tierBlue": "#2e5cd6",
+          "tierGreen": "#3f8f2f",
+          "tierBronze": "#a0612a",
+          "tierSilver": "#7b8499",
+          "tierGold": "#a8861a",
+          "hpGreen": "#00fb49",
+          "hpGreenShade": "#008a28",
+          "hpYellow": "#f3b200",
+          "hpYellowShade": "#9a6110",
+          "hpRed": "#fb3041",
+          "hpRedShade": "#922030",
+          "hpEmptyShade": "#9a929a"
+        }
+      },
+      "tiers": [
+        [
+          0,
+          "tierBlue"
+        ],
+        [
+          40,
+          "tierGreen"
+        ],
+        [
+          60,
+          "tierBronze"
+        ],
+        [
+          80,
+          "tierSilver"
+        ],
+        [
+          95,
+          "tierGold"
+        ]
+      ]
+    }
+  },
+  "pokecode": {
+    "daemonDir": "~/.local/share/pokecode/pokecoded",
+    "stateDir": "~/.local/state/pokecode/pokecode",
+    "daemonName": "pokecoded",
+    "daemon": {
+      "autostart": true
+    },
+    "link": {
+      "order": [
+        "tcp",
+        "ws",
+        "files"
+      ],
+      "helloMs": 2000
+    },
+    "stream": {
+      "frameMs": 50,
+      "plainTail": false
+    },
+    "turns": 40,
+    "readOnlyHerdr": false,
+    "zoom": {
+      "cacheDir": ".cache/levels",
+      "cacheMaxMB": 300,
+      "tool": "tools/field/levels.py",
+      "chunk": 1024
+    },
+    "usage": {
+      "cardWhenHidden": true,
+      "bannerAt": 75
+    },
+    "debug": {
+      "stats": false,
+      "motion": false
+    }
+  }
+}

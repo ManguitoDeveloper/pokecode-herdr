@@ -1,0 +1,178 @@
+{
+ "theme": "crater",
+ "name": "Crater",
+ "seed": 1010,
+ "biome": "volcanic",
+ "variant": "crater",
+ "tiers": 1,
+ "tufts": 0,
+ "camp": {
+  "at": [
+   8,
+   14
+  ]
+ },
+ "landmark": {
+  "cave": [
+   34,
+   2
+  ],
+  "mouths": [
+   [
+    66,
+    4
+   ],
+   [
+    8,
+    33
+   ]
+  ]
+ },
+ "props": [
+  [
+   "lava-crack-a",
+   12,
+   29
+  ],
+  [
+   "lava-crack-a",
+   44,
+   38
+  ],
+  [
+   "lava-crack-a",
+   30,
+   23
+  ],
+  [
+   "lava-fissure",
+   65,
+   23
+  ],
+  [
+   "lava-fissure",
+   36,
+   12
+  ],
+  [
+   "scorched-boulder-lava-small",
+   16,
+   12
+  ],
+  [
+   "scorched-boulder-lava-small",
+   58,
+   23
+  ],
+  [
+   "scorched-boulder-lava-small",
+   39,
+   41
+  ],
+  [
+   "crystal-teal",
+   59,
+   39
+  ],
+  [
+   "black-boulder",
+   14,
+   29
+  ],
+  [
+   "scorched-boulder",
+   22,
+   28
+  ],
+  [
+   "stalagmite-dark",
+   10,
+   29
+  ],
+  [
+   "crystal-teal",
+   22,
+   12
+  ],
+  [
+   "black-boulder",
+   32,
+   16
+  ],
+  [
+   "crystal-teal",
+   6,
+   22
+  ],
+  [
+   "scorched-boulder-lava",
+   48,
+   33
+  ],
+  [
+   "scorched-boulder-lava-small",
+   70,
+   36
+  ],
+  [
+   "black-boulder",
+   30,
+   43
+  ],
+  [
+   "stalagmite-dark",
+   52,
+   9
+  ],
+  [
+   "crystal-teal",
+   73,
+   10
+  ],
+  [
+   "lava-pool-rim",
+   52,
+   36
+  ],
+  [
+   "lava-fissure",
+   57,
+   37
+  ],
+  [
+   "lava-crack-a",
+   27,
+   41
+  ]
+ ],
+ "setpieces": [
+  [
+   "ball-red",
+   44,
+   30
+  ],
+  [
+   "ball-yellow",
+   9,
+   42
+  ],
+  [
+   "ball-red",
+   72,
+   38
+  ],
+  [
+   "ball-yellow",
+   50,
+   10
+  ],
+  [
+   "ball-red",
+   33,
+   20
+  ]
+ ],
+ "fences": [],
+ "flowers": [],
+ "afloat": []
+}

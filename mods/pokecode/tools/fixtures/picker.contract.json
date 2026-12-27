@@ -1,0 +1,35 @@
+{
+  "module": "picker.js",
+  "export": "Picker",
+  "construct": {
+    "call": "new Picker(options)",
+    "when": "inside View.init, after the checking() guard",
+    "options": {
+      "kinds": "Record<string, { label: string, id: string | null, art: string | null, missing: boolean }>",
+      "manifest": "the parsed assets/sprites/manifest.json",
+      "team": "{ random: boolean, species: Record<string, string> }",
+      "onPick": "(kind: string, id: string) => void",
+      "onRandom": "(random: boolean) => void",
+      "onReset": "() => void"
+    }
+  },
+  "ownership": {
+    "kinds": "live object owned by the host, mutated in place; the picker reads it on every render and never writes it",
+    "team": "live object owned by the host, mutated in place; the picker reads it on every render and never writes it",
+    "persistence": "only the host persists, inside onPick, onRandom and onReset; the picker has no file or shared-state access",
+    "redraw": "the host calls cx.notify() after open(), close() and each callback; the picker's own input change handler notifies through the event's cx"
+  },
+  "callbacks": {
+    "onPick": "called with a kind key and a manifest species id; the host updates team.species and kinds, then saves",
+    "onRandom": "called with the switch value; the host sets team.random and redraws kinds when true, so a second call with true while on is Shuffle now",
+    "onReset": "called by Reset to defaults; the host clears team.species, keeps team.random, then saves"
+  },
+  "properties": {
+    "isOpen": "boolean, read only"
+  },
+  "methods": {
+    "open": "() => void",
+    "close": "() => void",
+    "render": "(theme: object) => NativeElement"
+  }
+}

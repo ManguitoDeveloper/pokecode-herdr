@@ -1,0 +1,49 @@
+{
+  "pokecode": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ../.claude/hooks/pokecode.mjs --harness antigravity",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ../.claude/hooks/pokecode.mjs --harness antigravity",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "read_file|view_file|write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|run_command|grep_search|find_by_name|list_dir|search_web|invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../.claude/hooks/pokecode.mjs --harness antigravity",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "write_file|write_to_file|edit_file|replace_file_content|multi_replace_file_content|run_command|invoke_subagent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../.claude/hooks/pokecode.mjs --harness antigravity",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../.claude/hooks/pokecode.mjs --harness antigravity",
+        "timeout": 5
+      }
+    ]
+  }
+}

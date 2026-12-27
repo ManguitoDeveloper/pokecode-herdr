@@ -1,0 +1,130 @@
+{
+ "theme": "hillside",
+ "name": "Hillside",
+ "seed": 505,
+ "family": "orchard",
+ "tall": "tall",
+ "track": "dirt",
+ "water": "playa",
+ "tiers": 3,
+ "tufts": 60,
+ "camp": {
+  "at": [
+   60,
+   35
+  ]
+ },
+ "landmark": {
+  "cave": [
+   46,
+   10
+  ]
+ },
+ "setpieces": [
+  [
+   "castle-gate",
+   40,
+   0
+  ],
+  [
+   "toll-gate",
+   26,
+   44
+  ],
+  [
+   "monument-tower",
+   17,
+   4
+  ],
+  [
+   "route-signpost.wood",
+   24,
+   41
+  ],
+  [
+   "route-signpost.white-board",
+   37,
+   7
+  ],
+  [
+   "ball-red",
+   3,
+   25
+  ],
+  [
+   "ball-yellow",
+   61,
+   9
+  ],
+  [
+   "ball-yellow",
+   16,
+   12
+  ],
+  [
+   "haystack",
+   63,
+   12
+  ],
+  [
+   "hay-bale-slim",
+   65,
+   10
+  ],
+  [
+   "ball-red",
+   53,
+   13
+  ]
+ ],
+ "props": [
+  [
+   "rocks-b",
+   52,
+   33
+  ],
+  [
+   "rocks-c",
+   44,
+   15
+  ],
+  [
+   "rocks-d",
+   33,
+   9
+  ],
+  [
+   "rocks-e",
+   25,
+   32
+  ]
+ ],
+ "fences": [],
+ "runs": [
+  [
+   60,
+   14,
+   8
+  ]
+ ],
+ "palisades": [
+  [
+   61,
+   10,
+   2,
+   "v"
+  ]
+ ],
+ "flowers": [
+  [
+   56,
+   43,
+   "orange"
+  ],
+  [
+   20,
+   42,
+   "white"
+  ]
+ ]
+}

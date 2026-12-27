@@ -1,0 +1,12 @@
+{
+  "programs": {
+    "claude": {
+      "icon": "mods/pokecode/assets/ui/krabby/krabby-icon.png",
+      "tint": false
+    },
+    "antigravity": {
+      "icon": "mods/pokecode/assets/ui/amaura/amaura-icon.png",
+      "tint": false
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# Your own settings and choices. PokeCode writes them inside the mod folders.
+.pokecode-*
+.team.json
+.look.json
+.chat.json
+.sounds.json
+.*-choice.json
+.cache/
+
+# Your own songs for the radio.
+mods/pokecode/assets/music/
+
+# Installed packages and system files.
+node_modules/
+__pycache__/
+.DS_Store
+*.log

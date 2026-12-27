@@ -1,0 +1,53 @@
+{
+ "name": "Sample",
+ "seed": 5,
+ "camp": {
+  "at": [
+   6,
+   9
+  ]
+ },
+ "theme": "cave-brown-sample",
+ "biome": "cave",
+ "variant": "brown",
+ "tiers": 1,
+ "landmark": {
+  "cave": [
+   17,
+   3
+  ],
+  "mouths": [
+   [
+    27,
+    3
+   ]
+  ]
+ },
+ "props": [
+  [
+   "cave-boulder",
+   25,
+   12
+  ],
+  [
+   "stalagmite-blue-a",
+   18,
+   12
+  ],
+  [
+   "stalagmite-blue-b",
+   31,
+   14
+  ],
+  [
+   "rock-pile-grey",
+   21,
+   13
+  ],
+  [
+   "ladder-hole-brown",
+   28,
+   11
+  ]
+ ]
+}

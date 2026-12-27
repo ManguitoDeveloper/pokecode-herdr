@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Camp editor</title>
+<style>
+:root {
+  --ink: #e4e4f2;
+  --dim: #8a8aa8;
+  --back: #101018;
+  --panel: #1a1a27;
+  --edge: #3a3a5a;
+  --gold: #ffd84a;
+  --good: #3ddc84;
+  --bad: #ff4d5e;
+  --cyan: #29c8ff;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--back);
+  color: var(--ink);
+  font: 12px/1.4 ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 3px solid var(--edge);
+}
+h1 { margin: 0; font-size: 14px; color: var(--gold); text-shadow: 2px 2px 0 #000; }
+#verdict {
+  flex: 1;
+  padding: 4px 10px;
+  border: 2px solid var(--edge);
+  background: #000;
+  min-height: 26px;
+}
+#verdict.good { border-color: var(--good); color: var(--good); }
+#verdict.bad { border-color: var(--bad); color: var(--bad); }
+#verdict.note { border-color: var(--gold); color: var(--gold); }
+#app { flex: 1; display: flex; min-height: 0; }
+#maps {
+  width: 168px;
+  padding: 8px;
+  overflow-y: auto;
+  background: var(--panel);
+  border-right: 3px solid var(--edge);
+}
+.item {
+  display: block;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 4px;
+  text-align: left;
+  color: var(--ink);
+  background: var(--back);
+  border: 2px solid var(--edge);
+  cursor: pointer;
+  font: inherit;
+}
+.item:hover { border-color: var(--dim); }
+.item.on { border-color: var(--gold); box-shadow: 3px 3px 0 #000; }
+.item img { display: block; width: 100%; image-rendering: pixelated; background: #000; }
+.item span { display: block; margin-top: 3px; }
+.item small { color: var(--dim); }
+.item .mark { color: var(--good); }
+#work { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-bottom: 3px solid var(--edge);
+}
+.group { display: flex; gap: 4px; align-items: center; }
+.group em { color: var(--dim); font-style: normal; margin-right: 2px; }
+button.tool, select.tool {
+  padding: 4px 9px;
+  color: var(--ink);
+  background: var(--back);
+  border: 2px solid var(--edge);
+  box-shadow: 2px 2px 0 #000;
+  cursor: pointer;
+  font: inherit;
+}
+button.tool:hover { border-color: var(--dim); }
+button.tool.on { color: #000; background: var(--gold); border-color: var(--gold); }
+button.tool:active { transform: translate(2px, 2px); box-shadow: none; }
+select.tool:disabled, button.tool:disabled { opacity: 0.4; cursor: default; }
+button.go { border-color: var(--good); }
+#info { padding: 4px 12px; color: var(--dim); background: #0b0b12; border-bottom: 2px solid var(--edge); min-height: 24px; }
+#stage { flex: 1; overflow: auto; background: #07070c; }
+#board { position: relative; margin: 12px; touch-action: none; }
+#board canvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CAMP EDITOR</h1>
+  <div id="verdict">pick a map on the left</div>
+</header>
+<div id="app">
+  <nav id="maps"></nav>
+  <section id="work">
+    <div id="bar">
+      <div class="group"><em>tool</em>
+        <button class="tool" data-tool="camp" title="drag or click the camp (C)">Camp</button>
+        <button class="tool" data-tool="open" title="paint walkable (O)">Open</button>
+        <button class="tool" data-tool="wall" title="paint blocked (X)">Wall</button>
+        <button class="tool" data-tool="flip" title="flip the first tile you touch (F)">Flip</button>
+      </div>
+      <div class="group"><em>brush</em>
+        <button class="tool" data-brush="1">1</button>
+        <button class="tool" data-brush="2">2</button>
+        <button class="tool" data-brush="3">3</button>
+        <button class="tool" data-brush="5">5</button>
+      </div>
+      <div class="group"><em>zoom</em>
+        <button class="tool" id="zoomOut" title="(-)">-</button>
+        <span id="zoomLabel">12px</span>
+        <button class="tool" id="zoomIn" title="(+)">+</button>
+        <button class="tool" id="zoomFit">Fit</button>
+      </div>
+      <div class="group"><em>look</em>
+        <select id="look" class="tool" title="camp look drawn on the map"></select>
+      </div>
+      <div class="group"><em>show</em>
+        <button class="tool" data-view="tint" title="(T)">Walk tint</button>
+        <button class="tool" data-view="grid" title="(G)">Grid</button>
+        <button class="tool" data-view="ring" title="2-tile margin">Margin</button>
+      </div>
+      <div class="group">
+        <button class="tool" id="undo" title="Cmd/Ctrl+Z">Undo</button>
+        <button class="tool" id="redo" title="Shift+Cmd/Ctrl+Z">Redo</button>
+        <button class="tool" id="auto">Auto spot</button>
+        <button class="tool" id="reset">Clear saved</button>
+      </div>
+      <div class="group">
+        <button class="tool go" id="save">Save</button>
+        <button class="tool go" id="apply">Apply</button>
+      </div>
+    </div>
+    <div id="info">-</div>
+    <div id="stage"><div id="board"><canvas id="bg"></canvas><canvas id="tint"></canvas><canvas id="fx"></canvas></div></div>
+  </section>
+</div>
+<script>
+"use strict";
+const TILE = 32;
+const ZOOMS = [4, 6, 8, 12, 16, 24, 32, 40];
+const AREA_MAX = 18000000;
+const MARGIN = 2;
+const COLOURS = {
+  blocked: "rgba(36, 0, 84, 0.62)",
+  pocket: "rgba(255, 150, 0, 0.5)",
+  opened: "#29c8ff",
+  walled: "#ff4d5e",
+  slot: "#29c8ff",
+  trainer: "#ff3df0",
+  exit: "#3ddc84",
+  good: "#3ddc84",
+  bad: "#ff4d5e",
+  ring: "rgba(255, 255, 255, 0.8)",
+  grid: "rgba(255, 255, 255, 0.12)"
+};
+const $ = (id) => document.getElementById(id);
+const canvases = { bg: $("bg"), tint: $("tint"), fx: $("fx") };
+const state = {
+  key: null, data: null, cols: 0, rows: 0, base: null, cells: null, rect: null, auto: null,
+  shape: null, exitRel: null, img: null, over: null, zoom: 12, tool: "camp", brush: 1,
+  undo: [], redo: [], dirty: false, view: { tint: true, grid: false, ring: true },
+  check: null, drag: null, stroke: null, list: [], kits: [], look: null, art: null
+};
+const PX = TILE;
+
+function token() {
+  const found = /[#&]t=([\w-]+)/.exec(window.location.hash);
+  return found ? found[1] : "";
+}
+
+async function api(path, body) {
+  const headers = { "X-Camp-Token": token() };
+  const options = body === undefined ? { headers } : { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const response = await fetch(path, options);
+  const payload = await response.json();
+  if (!response.ok) throw new Error(payload.error || response.statusText);
+  return payload;
+}
+
+function say(text, kind) {
+  const box = $("verdict");
+  box.textContent = text;
+  box.className = kind || "";
+}
+
+function picture(src) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("could not load " + src));
+    image.src = src;
+  });
+}
+
+function parseWalk(lines, cols, rows) {
+  const cells = new Uint8Array(cols * rows);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) cells[y * cols + x] = lines[y][x] === "1" ? 1 : 0;
+  return cells;
+}
+
+function inner(x, y) {
+  const border = state.data.limits.border;
+  return x >= border && y >= border && x < state.cols - border && y < state.rows - border;
+}
+
+function flood(cells, cols, rows, sx, sy) {
+  const seen = new Uint8Array(cells.length);
+  if (sx < 0 || sy < 0 || sx >= cols || sy >= rows || !cells[sy * cols + sx]) return { seen, count: 0 };
+  const stack = [sy * cols + sx];
+  seen[stack[0]] = 1;
+  let count = 0;
+  while (stack.length) {
+    const at = stack.pop();
+    count++;
+    const x = at % cols;
+    const y = (at - x) / cols;
+    const next = [x > 0 ? at - 1 : -1, x < cols - 1 ? at + 1 : -1, y > 0 ? at - cols : -1, y < rows - 1 ? at + cols : -1];
+    for (const n of next) {
+      if (n >= 0 && cells[n] && !seen[n]) {
+        seen[n] = 1;
+        stack.push(n);
+      }
+    }
+  }
+  return { seen, count };
+}
+
+function exitAt() {
+  return [state.rect[0] + state.exitRel[0], state.rect[1] + state.exitRel[1]];
+}
+
+function evaluate() {
+  const { cols, rows, cells } = state;
+  const [x, y, w, h] = state.rect;
+  const [ex, ey] = exitAt();
+  const reach = flood(cells, cols, rows, ex, ey);
+  let total = 0;
+  for (let i = 0; i < cells.length; i++) total += cells[i];
+  const result = { ok: false, reason: "", seen: reach.count ? reach.seen : null, total, count: reach.count };
+  if (x < 0 || y < 0 || x + w > cols || y + h > rows) {
+    result.reason = "camp is outside the map";
+    return result;
+  }
+  let blocked = 0;
+  let first = null;
+  for (let j = y; j < y + h; j++) {
+    for (let i = x; i < x + w; i++) {
+      if (!cells[j * cols + i]) {
+        blocked++;
+        if (!first) first = [i, j];
+      }
+    }
+  }
+  if (blocked) {
+    result.reason = blocked + " of " + w * h + " camp tiles are blocked, first at (" + first[0] + ", " + first[1] + ")";
+    return result;
+  }
+  const limits = state.data.limits;
+  if (reach.count < Math.max(limits.cells_min, limits.reach_min * total)) {
+    result.reason = "camp reaches only " + reach.count + " of " + total + " walkable tiles";
+    return result;
+  }
+  result.ok = true;
+  return result;
+}
+
+function sizeBoard() {
+  const width = state.cols * state.zoom;
+  const height = state.rows * state.zoom;
+  $("board").style.width = width + "px";
+  $("board").style.height = height + "px";
+  for (const canvas of Object.values(canvases)) {
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.width = width + "px";
+    canvas.style.height = height + "px";
+  }
+  $("zoomLabel").textContent = state.zoom + "px";
+}
+
+function drawBase() {
+  const context = canvases.bg.getContext("2d");
+  const { zoom, cols, rows } = state;
+  context.clearRect(0, 0, canvases.bg.width, canvases.bg.height);
+  context.imageSmoothingEnabled = zoom < TILE;
+  if ("imageSmoothingQuality" in context) context.imageSmoothingQuality = "high";
+  context.drawImage(state.img, 0, 0, cols * zoom, rows * zoom);
+  if (state.over) context.drawImage(state.over, 0, 0, cols * zoom, rows * zoom);
+}
+
+function drawTint() {
+  const context = canvases.tint.getContext("2d");
+  const { zoom, cols, rows, cells, base } = state;
+  context.clearRect(0, 0, canvases.tint.width, canvases.tint.height);
+  const seen = state.check && state.check.seen;
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const i = y * cols + x;
+      if (state.view.tint && !cells[i]) {
+        context.fillStyle = COLOURS.blocked;
+        context.fillRect(x * zoom, y * zoom, zoom, zoom);
+      } else if (state.view.tint && seen && !seen[i]) {
+        context.fillStyle = COLOURS.pocket;
+        context.fillRect(x * zoom, y * zoom, zoom, zoom);
+      }
+      if (cells[i] !== base[i]) {
+        context.strokeStyle = cells[i] ? COLOURS.opened : COLOURS.walled;
+        context.lineWidth = 2;
+        context.strokeRect(x * zoom + 1, y * zoom + 1, zoom - 2, zoom - 2);
+      }
+    }
+  }
+  if (state.view.grid && zoom >= 8) {
+    context.strokeStyle = COLOURS.grid;
+    context.lineWidth = 1;
+    context.beginPath();
+    for (let x = 0; x <= cols; x++) {
+      context.moveTo(x * zoom + 0.5, 0);
+      context.lineTo(x * zoom + 0.5, rows * zoom);
+    }
+    for (let y = 0; y <= rows; y++) {
+      context.moveTo(0, y * zoom + 0.5);
+      context.lineTo(cols * zoom, y * zoom + 0.5);
+    }
+    context.stroke();
+  }
+}
+
+function dotAt(context, x, y, colour) {
+  const { zoom } = state;
+  context.fillStyle = colour;
+  context.beginPath();
+  context.arc(x * zoom, y * zoom, Math.max(2, zoom * 0.22), 0, Math.PI * 2);
+  context.fill();
+}
+
+function dot(context, tile, colour) {
+  dotAt(context, tile[0] + 0.5, tile[1] + 0.5, colour);
+}
+
+function lookUrl(file) {
+  return "/camp/" + file.slice("camps/".length);
+}
+
+async function loadLook() {
+  const kit = state.kits.find((item) => item.id === state.look);
+  state.art = null;
+  if (!kit) return;
+  const ground = state.data ? state.data.ground : "grass";
+  const piece = (part) => lookUrl((part.variants && part.variants[ground]) || part.file);
+  const chain = kit.shelters[ground] || kit.shelters.grass || [];
+  const sources = {
+    ground: lookUrl(kit.ground.replace("{class}", ground)),
+    bodies: kit.bodies.map(piece),
+    caps: kit.caps.map(piece),
+    shelter: chain.length ? lookUrl(chain[0].file) : null
+  };
+  try {
+    const [floor, bodies, caps, shelter] = await Promise.all([picture(sources.ground), Promise.all(sources.bodies.map(picture)), Promise.all(sources.caps.map(picture)), sources.shelter ? picture(sources.shelter) : null]);
+    state.art = { kit, floor, bodies, caps, shelter, spot: chain[0] };
+  } catch (error) {
+    say(error.message, "bad");
+  }
+}
+
+function drawLook(context) {
+  if (!state.art) return;
+  const { kit, floor, bodies, caps, shelter, spot } = state.art;
+  const scale = state.zoom / PX;
+  const left = state.rect[0] * state.zoom;
+  const top = state.rect[1] * state.zoom;
+  context.imageSmoothingEnabled = state.zoom < TILE;
+  context.drawImage(floor, left, top, floor.width * scale, floor.height * scale);
+  const place = (part, image) => context.drawImage(image, left + part.x * scale, top + part.y * scale, image.width * scale, image.height * scale);
+  kit.bodies.forEach((part, index) => place(part, bodies[index]));
+  kit.caps.forEach((part, index) => place(part, caps[index]));
+  if (shelter) {
+    const col = state.rect[0] + Math.floor((state.rect[2] - spot.cols) / 2);
+    const row = state.rect[1] - spot.rows;
+    context.drawImage(shelter, (col * TILE + spot.x) * scale, (row * TILE + spot.y) * scale, shelter.width * scale, shelter.height * scale);
+  }
+}
+
+function drawSpots(context) {
+  const [col, row] = state.rect;
+  if (!state.art) {
+    for (const slot of state.shape.slots) dot(context, [col + slot[0], row + slot[1]], COLOURS.slot);
+    for (const trainer of state.shape.trainers) dot(context, [col + trainer[0], row + trainer[1]], COLOURS.trainer);
+    return;
+  }
+  for (const [x, y] of state.art.kit.spots) dotAt(context, col + x / PX, row + y / PX, COLOURS.slot);
+  for (const [x, y] of state.art.kit.trainers) dotAt(context, col + x / PX, row + y / PX, COLOURS.trainer);
+}
+
+async function chooseLook(id) {
+  state.look = id;
+  await loadLook();
+  if (state.check) drawFx();
+}
+
+async function loadKits() {
+  const data = await api("/api/kits");
+  state.kits = data.kits;
+  const select = $("look");
+  select.textContent = "";
+  for (const kit of data.kits) {
+    const option = document.createElement("option");
+    option.value = kit.id;
+    option.textContent = kit.name;
+    select.appendChild(option);
+  }
+  select.disabled = data.kits.length === 0;
+  if (data.default) select.value = data.default;
+  state.look = data.default;
+}
+
+function drawFx() {
+  const context = canvases.fx.getContext("2d");
+  const { zoom, rect } = state;
+  context.clearRect(0, 0, canvases.fx.width, canvases.fx.height);
+  const colour = state.check.ok ? COLOURS.good : COLOURS.bad;
+  if (state.view.ring) {
+    context.strokeStyle = COLOURS.ring;
+    context.lineWidth = 1;
+    context.setLineDash([4, 4]);
+    context.strokeRect((rect[0] - MARGIN) * zoom + 0.5, (rect[1] - MARGIN) * zoom + 0.5, (rect[2] + 2 * MARGIN) * zoom, (rect[3] + 2 * MARGIN) * zoom);
+    context.setLineDash([]);
+  }
+  drawLook(context);
+  context.fillStyle = state.check.ok ? "rgba(61, 220, 132, 0.14)" : "rgba(255, 77, 94, 0.22)";
+  context.fillRect(rect[0] * zoom, rect[1] * zoom, rect[2] * zoom, rect[3] * zoom);
+  context.strokeStyle = colour;
+  context.lineWidth = 3;
+  context.strokeRect(rect[0] * zoom + 1.5, rect[1] * zoom + 1.5, rect[2] * zoom - 3, rect[3] * zoom - 3);
+  drawSpots(context);
+  dot(context, exitAt(), COLOURS.exit);
+}
+
+function refresh(parts) {
+  state.check = evaluate();
+  if (parts.includes("tint")) drawTint();
+  drawFx();
+  const pockets = state.check.count ? state.check.total - state.check.count : 0;
+  $("info").textContent = state.key + "  " + state.cols + "x" + state.rows + "  walkable " + state.check.total + "  sealed " + pockets + "  camp " + state.rect.slice(0, 2).join(",") + (state.dirty ? "  UNSAVED" : "");
+  if (state.check.ok) say("camp is valid" + (pockets ? ", " + pockets + " walkable tiles will be sealed off" : ""), "good");
+  else say(state.check.reason, "bad");
+  $("undo").disabled = !state.undo.length;
+  $("redo").disabled = !state.redo.length;
+}
+
+function setZoom(zoom) {
+  const stage = $("stage");
+  const fx = (stage.scrollLeft + stage.clientWidth / 2) / (state.cols * state.zoom || 1);
+  const fy = (stage.scrollTop + stage.clientHeight / 2) / (state.rows * state.zoom || 1);
+  const cap = Math.floor(Math.sqrt(AREA_MAX / (state.cols * state.rows)));
+  state.zoom = Math.max(ZOOMS[0], Math.min(zoom, cap));
+  sizeBoard();
+  drawBase();
+  refresh(["tint"]);
+  stage.scrollLeft = fx * state.cols * state.zoom - stage.clientWidth / 2;
+  stage.scrollTop = fy * state.rows * state.zoom - stage.clientHeight / 2;
+}
+
+function step(direction) {
+  const at = ZOOMS.indexOf(state.zoom);
+  const next = at < 0 ? ZOOMS.find((z) => (direction > 0 ? z > state.zoom : z < state.zoom)) : ZOOMS[at + direction];
+  if (next) setZoom(next);
+}
+
+function fit() {
+  const stage = $("stage");
+  const best = ZOOMS.filter((z) => state.cols * z <= stage.clientWidth - 30 && state.rows * z <= stage.clientHeight - 30).pop();
+  setZoom(best || ZOOMS[0]);
+}
+
+function focusCamp() {
+  const stage = $("stage");
+  stage.scrollLeft = (state.rect[0] + state.rect[2] / 2) * state.zoom - stage.clientWidth / 2;
+  stage.scrollTop = (state.rect[1] + state.rect[3] / 2) * state.zoom - stage.clientHeight / 2;
+}
+
+function relativeShape(camp) {
+  const [x, y, w, h] = camp.rect;
+  const shift = (p) => [p[0] - x, p[1] - y];
+  return { size: [w, h], slots: camp.slots.map(shift), trainers: camp.trainers.map(shift), exit: shift(camp.exit) };
+}
+
+function load(data, image, over) {
+  state.data = data;
+  state.key = data.key;
+  state.cols = data.cols;
+  state.rows = data.rows;
+  state.img = image;
+  state.over = over;
+  state.base = parseWalk(data.open, data.cols, data.rows);
+  state.cells = state.base.slice();
+  const saved = data.override || {};
+  for (const [x, y, v] of saved.walk_patches || []) state.cells[y * data.cols + x] = v;
+  state.auto = data.camp.rect.slice();
+  state.shape = relativeShape(data.camp);
+  state.rect = saved.camp ? saved.camp.rect.slice() : data.camp.rect.slice();
+  state.exitRel = saved.camp && saved.camp.exit ? [saved.camp.exit[0] - state.rect[0], saved.camp.exit[1] - state.rect[1]] : state.shape.exit.slice();
+  state.undo = [];
+  state.redo = [];
+  state.dirty = false;
+  fit();
+  focusCamp();
+}
+
+async function openMap(key) {
+  if (state.dirty && !window.confirm("Discard unsaved changes on " + state.key + "?")) return;
+  try {
+    const data = await api("/api/map/" + key);
+    const image = await picture("/img/" + key + ".png");
+    const over = data.over ? await picture("/over/" + key + ".png") : null;
+    load(data, image, over);
+    await loadLook();
+    refresh([]);
+    renderList();
+  } catch (error) {
+    say(error.message, "bad");
+  }
+}
+
+function renderList() {
+  const nav = $("maps");
+  nav.textContent = "";
+  for (const item of state.list) {
+    const button = document.createElement("button");
+    button.className = "item" + (item.key === state.key ? " on" : "");
+    const thumb = document.createElement("img");
+    thumb.src = "/thumb/" + item.key + ".png";
+    thumb.alt = item.name;
+    const label = document.createElement("span");
+    label.textContent = item.name + " ";
+    const small = document.createElement("small");
+    small.textContent = item.key;
+    label.appendChild(small);
+    if (item.edited) {
+      const mark = document.createElement("span");
+      mark.className = "mark";
+      mark.textContent = " *";
+      label.appendChild(mark);
+    }
+    button.append(thumb, label);
+    button.addEventListener("click", () => openMap(item.key));
+    nav.appendChild(button);
+  }
+}
+
+async function loadList() {
+  state.list = (await api("/api/maps")).maps;
+  renderList();
+}
+
+function commit(entry) {
+  state.undo.push(entry);
+  state.redo = [];
+  state.dirty = true;
+}
+
+function applyEntry(entry, forward) {
+  if (entry.kind === "camp") {
+    state.rect[0] = (forward ? entry.to : entry.from)[0];
+    state.rect[1] = (forward ? entry.to : entry.from)[1];
+    return;
+  }
+  for (const [i, before, after] of entry.changes) state.cells[i] = forward ? after : before;
+}
+
+function undo() {
+  const entry = state.undo.pop();
+  if (!entry) return;
+  applyEntry(entry, false);
+  state.redo.push(entry);
+  state.dirty = true;
+  refresh(["tint"]);
+}
+
+function redo() {
+  const entry = state.redo.pop();
+  if (!entry) return;
+  applyEntry(entry, true);
+  state.undo.push(entry);
+  state.dirty = true;
+  refresh(["tint"]);
+}
+
+function moveCamp(x, y) {
+  state.rect[0] = x;
+  state.rect[1] = y;
+  refresh(["tint"]);
+}
+
+function tileAt(event) {
+  const box = $("board").getBoundingClientRect();
+  return [Math.floor((event.clientX - box.left) / state.zoom), Math.floor((event.clientY - box.top) / state.zoom)];
+}
+
+function stamp(tx, ty) {
+  const size = state.brush;
+  const low = Math.floor((size - 1) / 2);
+  for (let y = ty - low; y < ty - low + size; y++) {
+    for (let x = tx - low; x < tx - low + size; x++) {
+      if (x < 0 || y < 0 || x >= state.cols || y >= state.rows) continue;
+      if (state.stroke.value && !inner(x, y)) continue;
+      const i = y * state.cols + x;
+      if (state.cells[i] === state.stroke.value) continue;
+      state.stroke.changes.set(i, state.stroke.changes.has(i) ? state.stroke.changes.get(i) : state.cells[i]);
+      state.cells[i] = state.stroke.value;
+    }
+  }
+}
+
+function paint(tx, ty) {
+  const from = state.stroke.last || [tx, ty];
+  const steps = Math.max(Math.abs(tx - from[0]), Math.abs(ty - from[1]), 1);
+  for (let n = 1; n <= steps; n++) stamp(Math.round(from[0] + ((tx - from[0]) * n) / steps), Math.round(from[1] + ((ty - from[1]) * n) / steps));
+  state.stroke.last = [tx, ty];
+  refresh(["tint"]);
+}
+
+function down(event) {
+  if (event.button !== 0 || !state.cells) return;
+  $("board").setPointerCapture(event.pointerId);
+  const [tx, ty] = tileAt(event);
+  if (state.tool === "camp") {
+    const [x, y, w, h] = state.rect;
+    const inside = tx >= x && ty >= y && tx < x + w && ty < y + h;
+    const offset = inside ? [tx - x, ty - y] : [Math.floor(w / 2), Math.floor(h / 2)];
+    state.drag = { offset, from: [x, y] };
+    moveCamp(tx - offset[0], ty - offset[1]);
+    return;
+  }
+  const flipped = state.cells[Math.max(0, Math.min(state.cells.length - 1, ty * state.cols + tx))] ? 0 : 1;
+  state.stroke = { value: state.tool === "open" ? 1 : state.tool === "wall" ? 0 : flipped, changes: new Map() };
+  paint(tx, ty);
+}
+
+function move(event) {
+  if (!state.cells) return;
+  const [tx, ty] = tileAt(event);
+  if (state.drag) moveCamp(tx - state.drag.offset[0], ty - state.drag.offset[1]);
+  else if (state.stroke) paint(tx, ty);
+  $("board").style.cursor = state.tool === "camp" ? "grab" : "crosshair";
+}
+
+function up() {
+  if (state.drag) {
+    const to = state.rect.slice(0, 2);
+    if (to[0] !== state.drag.from[0] || to[1] !== state.drag.from[1]) commit({ kind: "camp", from: state.drag.from, to });
+    state.drag = null;
+    refresh([]);
+  }
+  if (state.stroke) {
+    const changes = [...state.stroke.changes].map(([i, before]) => [i, before, state.cells[i]]);
+    if (changes.length) commit({ kind: "cells", changes });
+    state.stroke = null;
+    refresh([]);
+  }
+}
+
+function nudge(dx, dy) {
+  const from = state.rect.slice(0, 2);
+  moveCamp(from[0] + dx, from[1] + dy);
+  commit({ kind: "camp", from, to: state.rect.slice(0, 2) });
+  refresh([]);
+}
+
+function autoSpot() {
+  const from = state.rect.slice(0, 2);
+  if (from[0] === state.auto[0] && from[1] === state.auto[1]) return;
+  moveCamp(state.auto[0], state.auto[1]);
+  commit({ kind: "camp", from, to: state.auto.slice(0, 2) });
+  refresh([]);
+}
+
+function payload() {
+  const patches = [];
+  for (let i = 0; i < state.cells.length; i++) {
+    if (state.cells[i] !== state.base[i]) patches.push([i % state.cols, Math.floor(i / state.cols), state.cells[i]]);
+  }
+  const body = { walk_patches: patches };
+  const moved = state.rect[0] !== state.auto[0] || state.rect[1] !== state.auto[1];
+  const exitMoved = state.exitRel[0] !== state.shape.exit[0] || state.exitRel[1] !== state.shape.exit[1];
+  if (moved || exitMoved) body.camp = { rect: state.rect.slice() };
+  if (exitMoved) body.camp.exit = exitAt();
+  return body;
+}
+
+async function save() {
+  if (!state.key) return false;
+  if (!state.check.ok) {
+    say("not saved: " + state.check.reason, "bad");
+    return false;
+  }
+  try {
+    const result = await api("/api/save/" + state.key, payload());
+    state.data.override = result.override;
+    state.dirty = false;
+    await loadList();
+    refresh([]);
+    say("saved " + state.key + (result.override ? "" : " (back to automatic)"), "note");
+    return true;
+  } catch (error) {
+    say("not saved: " + error.message, "bad");
+    return false;
+  }
+}
+
+async function applyAll() {
+  if (state.dirty && !(await save())) return;
+  try {
+    const result = await api("/api/apply", {});
+    const skipped = result.skipped.length ? ", skipped " + result.skipped.join("; ") : "";
+    say("applied " + result.overrides + " override(s) to " + result.imported + " imported maps" + skipped, result.skipped.length ? "bad" : "note");
+  } catch (error) {
+    say("apply failed: " + error.message, "bad");
+  }
+}
+
+async function clearSaved() {
+  if (!state.key || !window.confirm("Remove the saved override for " + state.key + "?")) return;
+  try {
+    await api("/api/reset/" + state.key, {});
+    state.dirty = false;
+    await loadList();
+    await openMap(state.key);
+    say("override removed for " + state.key, "note");
+  } catch (error) {
+    say(error.message, "bad");
+  }
+}
+
+function pick(name, value) {
+  for (const button of document.querySelectorAll("[data-" + name + "]")) button.classList.toggle("on", button.dataset[name] === String(value));
+}
+
+function setTool(tool) {
+  state.tool = tool;
+  pick("tool", tool);
+  $("board").style.cursor = tool === "camp" ? "grab" : "crosshair";
+}
+
+function setBrush(size) {
+  state.brush = size;
+  pick("brush", size);
+}
+
+function toggleView(name) {
+  state.view[name] = !state.view[name];
+  for (const button of document.querySelectorAll('[data-view="' + name + '"]')) button.classList.toggle("on", state.view[name]);
+  if (state.cells) refresh(["tint"]);
+}
+
+function keys(event) {
+  const mod = event.metaKey || event.ctrlKey;
+  const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  if (mod && event.key.toLowerCase() === "z") {
+    event.preventDefault();
+    if (event.shiftKey) redo();
+    else undo();
+    return;
+  }
+  if (mod || !state.cells) return;
+  const tools = { c: "camp", o: "open", x: "wall", f: "flip" };
+  if (arrows[event.key] && state.tool === "camp") {
+    event.preventDefault();
+    nudge(...arrows[event.key]);
+  } else if (tools[event.key]) setTool(tools[event.key]);
+  else if (event.key === "t") toggleView("tint");
+  else if (event.key === "g") toggleView("grid");
+  else if (event.key === "+" || event.key === "=") step(1);
+  else if (event.key === "-") step(-1);
+}
+
+function boot() {
+  for (const button of document.querySelectorAll("[data-tool]")) button.addEventListener("click", () => setTool(button.dataset.tool));
+  for (const button of document.querySelectorAll("[data-brush]")) button.addEventListener("click", () => setBrush(Number(button.dataset.brush)));
+  for (const button of document.querySelectorAll("[data-view]")) button.classList.toggle("on", state.view[button.dataset.view]);
+  for (const button of document.querySelectorAll("[data-view]")) button.addEventListener("click", () => toggleView(button.dataset.view));
+  $("zoomIn").addEventListener("click", () => step(1));
+  $("zoomOut").addEventListener("click", () => step(-1));
+  $("zoomFit").addEventListener("click", fit);
+  $("undo").addEventListener("click", undo);
+  $("redo").addEventListener("click", redo);
+  $("auto").addEventListener("click", autoSpot);
+  $("reset").addEventListener("click", clearSaved);
+  $("look").addEventListener("change", (event) => chooseLook(event.target.value));
+  $("save").addEventListener("click", save);
+  $("apply").addEventListener("click", applyAll);
+  const board = $("board");
+  board.addEventListener("pointerdown", down);
+  board.addEventListener("pointermove", move);
+  board.addEventListener("pointerup", up);
+  board.addEventListener("pointercancel", up);
+  document.addEventListener("keydown", keys);
+  window.addEventListener("beforeunload", (event) => {
+    if (state.dirty) event.preventDefault();
+  });
+  setTool("camp");
+  setBrush(1);
+  loadKits().catch((error) => say(error.message, "bad")).then(loadList).then(() => (state.list.length ? openMap(state.list[0].key) : say("no imported maps found", "bad"))).catch((error) => say(error.message, "bad"));
+}
+
+boot();
+</script>
+</body>
+</html>

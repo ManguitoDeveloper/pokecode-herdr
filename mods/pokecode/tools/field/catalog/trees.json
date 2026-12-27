@@ -1,0 +1,420 @@
+{
+ "sprites": [
+  {
+   "id": "pine-a",
+   "source": "ets",
+   "box": [
+    0,
+    3264,
+    64,
+    128
+   ]
+  },
+  {
+   "id": "pine-b",
+   "source": "ets",
+   "box": [
+    0,
+    3392,
+    64,
+    128
+   ]
+  },
+  {
+   "id": "pine-c",
+   "source": "ets",
+   "box": [
+    0,
+    3520,
+    64,
+    128
+   ]
+  },
+  {
+   "id": "pine-d",
+   "source": "ets",
+   "box": [
+    0,
+    3136,
+    64,
+    128
+   ]
+  },
+  {
+   "id": "egg-a",
+   "source": "ets",
+   "box": [
+    192,
+    3136,
+    64,
+    128
+   ]
+  },
+  {
+   "id": "round-a",
+   "source": "ets",
+   "box": [
+    0,
+    5664,
+    64,
+    192
+   ],
+   "stack": [
+    2,
+    64
+   ]
+  },
+  {
+   "id": "round-b",
+   "source": "ets",
+   "box": [
+    64,
+    5664,
+    64,
+    192
+   ],
+   "stack": [
+    2,
+    64
+   ]
+  },
+  {
+   "id": "teal-b",
+   "source": "barcelona",
+   "box": [
+    171,
+    3878,
+    72,
+    99
+   ],
+   "ring": [
+    [
+     96,
+     200,
+     160
+    ],
+    [
+     80,
+     184,
+     151
+    ],
+    [
+     64,
+     152,
+     128
+    ]
+   ]
+  },
+  {
+   "id": "green-b",
+   "source": "barcelona",
+   "box": [
+    15,
+    3878,
+    72,
+    99
+   ],
+   "ring": [
+    [
+     144,
+     216,
+     136
+    ],
+    [
+     111,
+     204,
+     102
+    ],
+    [
+     90,
+     167,
+     82
+    ]
+   ]
+  },
+  {
+   "id": "olive-yellow",
+   "source": "DLC",
+   "box": [
+    0,
+    241,
+    65,
+    166
+   ],
+   "stack": [
+    2,
+    66
+   ]
+  },
+  {
+   "id": "olive-green",
+   "source": "tilesetnorte",
+   "box": [
+    0,
+    241,
+    65,
+    166
+   ],
+   "stack": [
+    2,
+    66
+   ]
+  },
+  {
+   "id": "olive-dark",
+   "source": "canarias",
+   "box": [
+    0,
+    3822,
+    65,
+    169
+   ],
+   "stack": [
+    2,
+    66
+   ]
+  },
+  {
+   "id": "palm-c",
+   "source": "DLC",
+   "box": [
+    0,
+    12175,
+    94,
+    98
+   ]
+  },
+  {
+   "id": "palm-b",
+   "source": "Pamplona",
+   "box": [
+    0,
+    24263,
+    90,
+    116
+   ]
+  },
+  {
+   "id": "autumn-a",
+   "source": "barcelona",
+   "box": [
+    15,
+    4061,
+    72,
+    99
+   ],
+   "ring": [
+    [
+     240,
+     208,
+     48
+    ],
+    [
+     240,
+     184,
+     72
+    ],
+    [
+     240,
+     144,
+     64
+    ]
+   ]
+  },
+  {
+   "id": "palm-d",
+   "source": "altamira",
+   "box": [
+    0,
+    12167,
+    94,
+    98
+   ]
+  },
+  {
+   "id": "snow-pine-a",
+   "source": "tileset2",
+   "box": [
+    0,
+    3808,
+    64,
+    224
+   ]
+  },
+  {
+   "id": "snow-pine-b",
+   "source": "tileset2",
+   "box": [
+    64,
+    3808,
+    64,
+    224
+   ]
+  },
+  {
+   "id": "snow-pine-c",
+   "source": "tileset2",
+   "box": [
+    128,
+    3808,
+    64,
+    224
+   ]
+  },
+  {
+   "id": "snow-pine-d",
+   "source": "tileset2",
+   "box": [
+    192,
+    3808,
+    64,
+    224
+   ]
+  }
+ ],
+ "families": {
+  "pine": [
+   [
+    "pine-a",
+    3
+   ],
+   [
+    "pine-b",
+    3
+   ],
+   [
+    "pine-c",
+    3
+   ],
+   [
+    "pine-d",
+    2
+   ],
+   [
+    "egg-a",
+    1,
+    "foot"
+   ]
+  ],
+  "round": [
+   [
+    "round-a",
+    3
+   ],
+   [
+    "round-b",
+    3
+   ],
+   [
+    "egg-a",
+    2,
+    "foot"
+   ],
+   [
+    "teal-b",
+    1,
+    "foot"
+   ]
+  ],
+  "teal": [
+   [
+    "teal-b",
+    4
+   ],
+   [
+    "round-a",
+    2
+   ],
+   [
+    "round-b",
+    2
+   ],
+   [
+    "egg-a",
+    1,
+    "foot"
+   ]
+  ],
+  "green": [
+   [
+    "green-b",
+    4
+   ],
+   [
+    "olive-green",
+    2
+   ],
+   [
+    "round-b",
+    1
+   ],
+   [
+    "olive-dark",
+    1,
+    "foot"
+   ]
+  ],
+  "palm": [
+   [
+    "palm-c",
+    3
+   ],
+   [
+    "palm-d",
+    3
+   ],
+   [
+    "palm-b",
+    1,
+    "foot"
+   ],
+   [
+    "olive-dark",
+    1,
+    "foot"
+   ]
+  ],
+  "orchard": [
+   [
+    "olive-yellow",
+    3
+   ],
+   [
+    "olive-dark",
+    2
+   ],
+   [
+    "olive-green",
+    2
+   ],
+   [
+    "autumn-a",
+    1
+   ]
+  ],
+  "snow-wall": [
+   [
+    "snow-pine-a",
+    1
+   ],
+   [
+    "snow-pine-b",
+    1
+   ],
+   [
+    "snow-pine-c",
+    1
+   ],
+   [
+    "snow-pine-d",
+    1
+   ]
+  ]
+ },
+ "shapes": {
+  "snow-wall": {
+   "rows": 5,
+   "cycle": true
+  }
+ }
+}

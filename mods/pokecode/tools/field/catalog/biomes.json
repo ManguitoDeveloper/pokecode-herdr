@@ -1,0 +1,312 @@
+{
+ "meadow": {
+  "group": "meadow",
+  "outdoor": true,
+  "rules": "outdoor",
+  "ground": "grass",
+  "family": null,
+  "cliffs": [
+   "norte"
+  ],
+  "mouth": null,
+  "defaults": {},
+  "kinds": {
+   ",": {
+    "autotile": "straw"
+   },
+   ";": {
+    "autotile": "moss"
+   },
+   "s": {
+    "autotile": "sand"
+   },
+   "d": {
+    "autotile": "dirt"
+   },
+   "b": {
+    "autotile": "beach"
+   }
+  },
+  "variants": {
+   "meadow": {}
+  }
+ },
+ "snow": {
+  "group": "snow",
+  "outdoor": true,
+  "rules": "outdoor",
+  "ground": [
+   [
+    "snow-plain",
+    4
+   ],
+   [
+    "snow-tuft",
+    1
+   ]
+  ],
+  "family": "snow-wall",
+  "cliffs": [
+   "ice-mass"
+  ],
+  "mouth": "ice-cave-arch",
+  "defaults": {
+   "water": "playa",
+   "track": "pebble",
+   "tall": "tall",
+   "family": "snow-wall"
+  },
+  "kinds": {
+   ",": {
+    "ring": "snow-patch"
+   },
+   "d": {
+    "autotile": "pebble"
+   },
+   "i": {
+    "fill": "ice-floor"
+   },
+   "z": {
+    "ring": "frozen-pond"
+   }
+  },
+  "variants": {
+   "snow": {},
+   "thaw": {
+    "ground": "grass",
+    "cliffs": [
+     "snow-terrace",
+     "ice-mass"
+    ],
+    "kinds": {
+     ",": {
+      "ring": "snow-blob-on-grass"
+     },
+     "s": {
+      "autotile": "sand"
+     },
+     ";": {
+      "autotile": "moss"
+     }
+    }
+   }
+  },
+  "tufts": [],
+  "limits": {
+   "ROCK_KINDS": 2,
+   "BIG_NEEDED": false
+  }
+ },
+ "cave": {
+  "group": "cave",
+  "outdoor": false,
+  "rules": "cave",
+  "family": null,
+  "defaults": {
+   "water": "agua",
+   "track": "pebble"
+  },
+  "void": 4,
+  "kinds": {
+   ";": {
+    "autotile": "slate"
+   },
+   "d": {
+    "autotile": "pebble"
+   },
+   "s": {
+    "autotile": "olive"
+   },
+   "i": {
+    "fill": "floor-slab"
+   }
+  },
+  "variants": {
+   "brown": {
+    "ground": [
+     [
+      "floor-brown",
+      1
+     ]
+    ],
+    "cliffs": [
+     "wall-brown-A"
+    ],
+    "mouth": "exit-brown-bright",
+    "kinds": {
+     ",": {
+      "ring": "floor-brown-patch"
+     },
+     "z": {
+      "ring": "pond-brown"
+     }
+    }
+   },
+   "brown-b": {
+    "ground": [
+     [
+      "floor-brown",
+      1
+     ]
+    ],
+    "cliffs": [
+     "wall-brown-B"
+    ],
+    "mouth": "exit-brown-bright",
+    "kinds": {
+     ",": {
+      "ring": "floor-brown-patch"
+     },
+     "z": {
+      "ring": "pond-brown"
+     }
+    }
+   },
+   "grey": {
+    "ground": [
+     [
+      "floor-grey",
+      1
+     ]
+    ],
+    "cliffs": [
+     "wall-grey-blue"
+    ],
+    "mouth": "exit-grey-bright",
+    "defaults": {
+     "water": "agua-grey"
+    },
+    "kinds": {
+     ",": {
+      "ring": "floor-grey-patch"
+     },
+     "z": {
+      "ring": "pond-grey"
+     }
+    }
+   },
+   "tan": {
+    "ground": [
+     [
+      "floor-tan",
+      1
+     ]
+    ],
+    "cliffs": [
+     "wall-tan-slate"
+    ],
+    "mouth": "exit-sand-bright",
+    "kinds": {
+     ",": {
+      "ring": "floor-tan-patch"
+     },
+     "z": {
+      "ring": "pond-tan"
+     }
+    }
+   }
+  },
+  "tufts": [],
+  "limits": {
+   "BIG_NEEDED": false,
+   "ROCK_KINDS": 4
+  }
+ },
+ "desert": {
+  "group": "desert",
+  "outdoor": true,
+  "rules": "outdoor",
+  "ground": [
+   [
+    "sand-pale",
+    1
+   ]
+  ],
+  "family": "palm",
+  "mouth": "cave-mouth-a",
+  "defaults": {
+   "water": "playa",
+   "track": "pebble",
+   "tall": "dry"
+  },
+  "kinds": {
+   ",": {
+    "ring": "sand-blob"
+   },
+   "s": {
+    "autotile": "cream"
+   },
+   "d": {
+    "autotile": "pebble"
+   },
+   "i": {
+    "fill": "sand-dlc"
+   }
+  },
+  "variants": {
+   "orange": {
+    "cliffs": [
+     "plateau-orange"
+    ]
+   },
+   "ochre": {
+    "cliffs": [
+     "plateau-ochre-altamira"
+    ]
+   }
+  },
+  "tufts": [],
+  "limits": {
+   "ROCK_KINDS": 3
+  }
+ },
+ "volcanic": {
+  "group": "volcanic",
+  "outdoor": false,
+  "rules": "cave",
+  "family": null,
+  "ground": [
+   [
+    "volcanic-floor",
+    1
+   ]
+  ],
+  "cliffs": [
+   "plateau-volcanic",
+   "lava-mound"
+  ],
+  "mouth": "volcanic-exit-bright",
+  "void": 4,
+  "defaults": {
+   "water": "agua",
+   "track": "pebble",
+   "tall": "ash"
+  },
+  "kinds": {
+   ";": {
+    "autotile": "slate"
+   },
+   "d": {
+    "autotile": "pebble"
+   },
+   "l": {
+    "autotile": "lava-final"
+   }
+  },
+  "variants": {
+   "crater": {},
+   "bright": {
+    "kinds": {
+     "l": {
+      "autotile": "lava"
+     }
+    }
+   }
+  },
+  "tufts": [],
+  "limits": {
+   "BIG_NEEDED": false,
+   "ROCK_KINDS": 5
+  }
+ }
+}

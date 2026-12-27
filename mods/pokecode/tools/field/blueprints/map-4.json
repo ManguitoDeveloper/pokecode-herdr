@@ -1,0 +1,182 @@
+{
+ "theme": "cove",
+ "name": "Cove",
+ "seed": 404,
+ "family": "palm",
+ "tall": "tall",
+ "water": "playa",
+ "tiers": 2,
+ "tufts": 60,
+ "camp": {
+  "at": [
+   46,
+   12
+  ]
+ },
+ "landmark": {
+  "headland": [
+   44,
+   32
+  ]
+ },
+ "props": [
+  [
+   "rocks-a",
+   32,
+   23
+  ],
+  [
+   "rocks-b",
+   58,
+   28
+  ],
+  [
+   "rocks-c",
+   20,
+   12
+  ],
+  [
+   "rocks-e",
+   70,
+   21
+  ]
+ ],
+ "flowers": [
+  [
+   16,
+   24,
+   "orange"
+  ],
+  [
+   60,
+   22,
+   "orange"
+  ],
+  [
+   48,
+   28,
+   "orange"
+  ],
+  [
+   30,
+   20,
+   "orange"
+  ],
+  [
+   33,
+   21,
+   "orange"
+  ],
+  [
+   28,
+   22,
+   "orange"
+  ]
+ ],
+ "afloat": [
+  [
+   [
+    "strength-boulder-a",
+    5,
+    40
+   ],
+   [
+    "strength-boulder-small",
+    9,
+    42
+   ]
+  ],
+  [
+   [
+    "rock-mound",
+    22,
+    38
+   ],
+   [
+    "smash-rock-small",
+    25,
+    40
+   ]
+  ],
+  [
+   [
+    "strength-boulder-b",
+    56,
+    38
+   ],
+   [
+    "strength-boulder-small",
+    60,
+    41
+   ]
+  ],
+  [
+   [
+    "strength-boulder-small",
+    27,
+    39
+   ],
+   [
+    "smash-rock-small",
+    34,
+    40
+   ]
+  ],
+  [
+   [
+    "rock-mound",
+    70,
+    33
+   ],
+   [
+    "smash-rock-small",
+    73,
+    35
+   ]
+  ]
+ ],
+ "setpieces": [
+  [
+   "toll-gate",
+   66,
+   2
+  ],
+  [
+   "lighthouse-white",
+   44,
+   32
+  ],
+  [
+   "ball-red",
+   8,
+   33
+  ],
+  [
+   "ball-yellow",
+   35,
+   18
+  ],
+  [
+   "ball-red",
+   68,
+   25
+  ],
+  [
+   "route-signpost.wood",
+   68,
+   7
+  ],
+  [
+   "route-signpost.wood",
+   60,
+   14
+  ]
+ ],
+ "fences": [
+  [
+   19,
+   27,
+   1
+  ]
+ ]
+}

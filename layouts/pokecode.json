@@ -1,0 +1,145 @@
+{
+  "id": "root",
+  "type": "row",
+  "name": "PokeCode",
+  "theme": {
+    "light": "pokecode-light",
+    "dark": "tokyo-night-storm"
+  },
+  "ui_font": "Helvetica Neue",
+  "terminal_line_height": 1.15,
+  "titlebar": "none",
+  "traffic_lights": [
+    60,
+    22
+  ],
+  "background": "canvas",
+  "preview": "layouts/pokecode.svg",
+  "children": [
+    {
+      "id": "maincol",
+      "type": "column",
+      "gap": 0,
+      "resizable": false,
+      "size": {
+        "weight": 1
+      },
+      "children": [
+        {
+          "id": "strip",
+          "type": "block",
+          "window_drag": true,
+          "size": {
+            "px": 12
+          },
+          "content": {
+            "mod": "pokecode",
+            "props": {
+              "strip": true
+            }
+          }
+        },
+        {
+          "id": "main",
+          "type": "block",
+          "content": {
+            "mod": "pokecode",
+            "props": {
+              "chrome": true,
+              "lift": 12
+            }
+          },
+          "size": {
+            "weight": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "termcol",
+      "type": "column",
+      "hidden": true,
+      "size": {
+        "px": 584
+      },
+      "gap": 0,
+      "background": "canvas",
+      "resizable": false,
+      "children": [
+        {
+          "id": "dockhead",
+          "type": "block",
+          "size": {
+            "px": 141
+          },
+          "content": {
+            "mod": "pokecode",
+            "props": {
+              "dock": "head"
+            }
+          }
+        },
+        {
+          "id": "dockmid",
+          "type": "row",
+          "gap": 0,
+          "resizable": false,
+          "children": [
+            {
+              "id": "dockl",
+              "type": "block",
+              "size": {
+                "px": 19
+              },
+              "content": {
+                "mod": "pokecode",
+                "props": {
+                  "dock": "left"
+                }
+              }
+            },
+            {
+              "id": "term",
+              "type": "block",
+              "content": {
+                "tab": "active",
+                "pane": {
+                  "radius": 0,
+                  "gap": 0,
+                  "lone": true
+                }
+              }
+            },
+            {
+              "id": "dockr",
+              "type": "block",
+              "size": {
+                "px": 19
+              },
+              "content": {
+                "mod": "pokecode",
+                "props": {
+                  "dock": "right"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "dockfoot",
+          "type": "block",
+          "size": {
+            "px": 53
+          },
+          "content": {
+            "mod": "pokecode",
+            "props": {
+              "dock": "foot"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "resizable": false
+}

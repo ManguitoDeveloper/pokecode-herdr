@@ -1,0 +1,44 @@
+{
+  "global": {
+    "cmd-j": "pokecode.chat",
+    "cmd-alt-a": {
+      "command": "pane.split",
+      "args": {
+        "direction": "right",
+        "mod": "pokecode"
+      }
+    }
+  },
+  "layout:pokecode": {
+    "cmd-b": "pokecode.sidebar",
+    "cmd-e": "pokecode.bench-sidebar",
+    "cmd-l": "pokecode.toggle-terminal",
+    "cmd-t": "pokecode.tab-menu",
+    "cmd-enter": "pokecode.ask-claude",
+    "cmd-shift-m": "pokecode.menu",
+    "cmd-shift-u": "pokecode.usage",
+    "cmd-shift-k": "pokecode.progress",
+    "cmd-alt-=": "pokecode.zoom-in",
+    "cmd-alt--": "pokecode.zoom-out",
+    "cmd-alt-0": "pokecode.zoom-reset",
+    "cmd-shift-e": "pokecode.files",
+    "cmd-shift-g": "pokecode.changes",
+    "cmd-shift-y": "pokecode.gallery"
+  },
+  "mod:pokecode": {
+    "cmd-w": "pokecode.bench-closetab",
+    "cmd-s": "pokecode.bench-save",
+    "cmd-p": "pokecode.bench-goto",
+    "cmd-f": "pokecode.bench-find",
+    "cmd-\\": "pokecode.bench-split-right",
+    "cmd-shift-\\": "pokecode.bench-split-down",
+    "cmd-1": "pokecode.bench-group-1",
+    "cmd-2": "pokecode.bench-group-2",
+    "cmd-3": "pokecode.bench-group-3",
+    "cmd-shift-[": "pokecode.bench-tab-prev",
+    "cmd-shift-]": "pokecode.bench-tab-next",
+    "cmd-alt-[": "pokecode.bench-view-prev",
+    "cmd-alt-]": "pokecode.bench-view-next",
+    "cmd-e": "pokecode.bench-sidebar"
+  }
+}

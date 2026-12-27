@@ -1,0 +1,64 @@
+{
+  "teams": {
+    "claude": {
+      "unknown": { "label": "Helper", "species": "ditto" },
+      "kinds": {
+        "planner": { "label": "Planner", "species": "alakazam" },
+        "explorer": { "label": "Explorer", "species": "sentret" },
+        "researcher": { "label": "Researcher", "species": "noctowl" },
+        "feature-engineer": { "label": "Feature engineer", "species": "conkeldurr" },
+        "api-engineer": { "label": "API engineer", "species": "rotom" },
+        "db-engineer": { "label": "DB engineer", "species": "metagross" },
+        "data-engineer": { "label": "Data engineer", "species": "porygon2" },
+        "data-ops-engineer": { "label": "Data ops", "species": "audino" },
+        "devops-engineer": { "label": "DevOps", "species": "klinklang" },
+        "ui-design-specialist": { "label": "UI designer", "species": "smeargle" },
+        "code-reviewer": { "label": "Code reviewer", "species": "noctowl" },
+        "motion-reviewer": { "label": "Motion reviewer", "species": "oricorio" },
+        "qa-engineer": { "label": "QA engineer", "species": "ariados" },
+        "security-auditor": { "label": "Security auditor", "species": "absol" },
+        "impeccable-asset-producer": { "label": "Asset producer", "species": "kecleon" },
+        "impeccable-documenter": { "label": "Documenter", "species": "unown" },
+        "impeccable-finish-reviewer": { "label": "Finish reviewer", "species": "milotic" },
+        "impeccable-manual-edit-applier": { "label": "Edit applier", "species": "scizor" }
+      }
+    },
+    "antigravity": { "draw": "pool" }
+  },
+  "trainer": { "sheet": null },
+  "hand": { "set": "iberia", "sheet": null, "folder": null },
+  "pool": { "size": "all", "exclude": [] },
+  "look": { "transition": "battle", "scale": 2, "tags": true, "font": "Pixelify Sans", "maxOut": 24, "stroll": true },
+  "field": { "tileset": "ets-v2.5", "map": "random", "seed": 7, "cols": 80, "rows": 48, "density": 1 },
+  "source": { "ref": "1fe2c7c054fb9bb2ba492eb4a96288c229176348" },
+  "icons": {
+    "ref": "c5aaa610ff2acdf7fd8e2dccd181bca8be9fcb3e",
+    "source": "iberia",
+    "files": {
+      "team": "pokedex2.png",
+      "map": "item521.png",
+      "trainer": "item550.png",
+      "camp": "item206.png",
+      "home": "item510.png",
+      "zoom": "item107.png",
+      "follow": "item508.png",
+      "card": "item670.png",
+      "random": "item264.png",
+      "blocked": "item465.png",
+      "done": "item221.png"
+    },
+    "ui": {
+      "team": "ball/poke",
+      "map": "key-item/town-map",
+      "trainer": "key-item/explorer-kit",
+      "camp": "key-item/town-map",
+      "home": "key-item/town-map",
+      "zoom": "hold-item/zoom-lens",
+      "follow": "key-item/dowsing-machine",
+      "card": "key-item/data-card",
+      "random": "ball/master",
+      "blocked": "battle-item/x-attack",
+      "done": "medicine/full-restore"
+    }
+  }
+}

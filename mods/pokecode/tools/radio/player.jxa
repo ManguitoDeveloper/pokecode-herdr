@@ -1,0 +1,99 @@
+ObjC.import("AVFoundation");
+ObjC.import("Foundation");
+
+const STEP_S = 0.25;
+const STATUS_EVERY_MS = 5000;
+const DEFAULT_STALE_MS = 12000;
+const DEFAULT_HANDOFF_MS = 540000;
+
+function readText(path) {
+  const text = $.NSString.stringWithContentsOfFileEncodingError($(path), $.NSUTF8StringEncoding, null);
+  if (text.isNil()) return null;
+  return ObjC.unwrap(text);
+}
+
+function writeText(path, text) {
+  $(text).writeToFileAtomicallyEncodingError($(path), true, $.NSUTF8StringEncoding, null);
+}
+
+function emit(text) {
+  const data = $(text + "\n").dataUsingEncoding($.NSUTF8StringEncoding);
+  $.NSFileHandle.fileHandleWithStandardOutput.writeData(data);
+}
+
+function parseCtl(text) {
+  if (text === null) return null;
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    return null;
+  }
+}
+
+function run(argv) {
+  const [, id, file, ctlPath, statusPath, startAt, paused, volume, staleArg, handoffArg] = argv;
+  const staleMs = Number(staleArg || DEFAULT_STALE_MS);
+  const handoffMs = Number(handoffArg || DEFAULT_HANDOFF_MS);
+  const born = Date.now();
+  const url = $.NSURL.fileURLWithPath($(file));
+  const player = $.AVAudioPlayer.alloc.initWithContentsOfURLError(url, null);
+  const finish = (end) => {
+    const position = player.isNil() ? 0 : Math.min(lastPosition(), player.duration);
+    emit(JSON.stringify({ end, position, paused: held }));
+    return "";
+  };
+  let held = paused === "1";
+  let seen = 0;
+  const lastPosition = () => {
+    const now = player.currentTime;
+    if (now > 0) seen = now;
+    return seen;
+  };
+  if (player.isNil()) return finish("failed");
+  if (!player.prepareToPlay) return finish("failed");
+  player.volume = Number(volume);
+  const from = Number(startAt || 0);
+  if (from > 0) player.currentTime = from;
+  if (!held) player.play;
+
+  let lastText = "";
+  let lastStatus = 0;
+  let lastValid = born;
+  let written = "";
+  const stateKey = () => `${player.playing}|${player.volume}`;
+  const writeStatus = () => {
+    lastStatus = Date.now();
+    written = stateKey();
+    writeText(statusPath, JSON.stringify({ v: 1, id, position: player.currentTime, duration: player.duration, playing: player.playing, volume: player.volume, at: lastStatus }));
+  };
+  writeStatus();
+  const loop = $.NSRunLoop.currentRunLoop;
+  for (;;) {
+    loop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(STEP_S));
+    const text = readText(ctlPath);
+    const ctl = parseCtl(text);
+    const mine = ctl !== null && ctl.id === id;
+    if (mine) lastValid = Date.now();
+    if (!mine && Date.now() - lastValid > staleMs) return finish("stale");
+    if (mine) {
+      if (text !== lastText) {
+        lastText = text;
+        if (typeof ctl.volume === "number") {
+          player.setVolumeFadeDuration(ctl.volume, (ctl.fadeMs || 0) / 1000);
+        }
+        if (typeof ctl.paused === "boolean" && ctl.paused !== held) {
+          held = ctl.paused;
+          if (held) player.pause;
+          if (!held) player.play;
+        }
+      }
+      if (ctl.stop) return finish("stopped");
+      if (typeof ctl.beat === "number" && Date.now() - ctl.beat > staleMs) return finish("stale");
+    }
+    lastPosition();
+    if (!held && (!player.playing || player.currentTime >= player.duration - 0.02)) return finish("ended");
+    const now = Date.now();
+    if (now - born > handoffMs) return finish("handoff");
+    if (now - lastStatus >= STATUS_EVERY_MS || stateKey() !== written) writeStatus();
+  }
+}

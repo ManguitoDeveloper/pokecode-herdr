@@ -1,0 +1,10 @@
+ObjC.import("AppKit");
+
+function run(argv) {
+  if (argv.length !== 1) throw new Error("usage: copy-image.jxa <image>");
+  const image = $.NSImage.alloc.initWithContentsOfFile(argv[0]);
+  if (!image.js) throw new Error("cannot read image: " + argv[0]);
+  const board = $.NSPasteboard.generalPasteboard;
+  board.clearContents;
+  if (!board.writeObjects($.NSArray.arrayWithObject(image))) throw new Error("pasteboard refused the image");
+}

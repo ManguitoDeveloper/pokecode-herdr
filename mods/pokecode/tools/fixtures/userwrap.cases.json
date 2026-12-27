@@ -1,0 +1,479 @@
+[
+  {
+    "name": "plain text stays plain",
+    "input": "plain text",
+    "expected": {
+      "text": "plain text",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "hc wrapper shows the text and the sender",
+    "input": "<hc from=\"t1\">hows going</hc>",
+    "expected": {
+      "text": "hows going",
+      "via": "t1",
+      "blocks": []
+    }
+  },
+  {
+    "name": "hc sender keeps its label and ignores reach",
+    "input": "<hc from=\"t7 review\" reach=\"hc send t7 when done\">Two bugs</hc>",
+    "expected": {
+      "text": "Two bugs",
+      "via": "t7 review",
+      "blocks": []
+    }
+  },
+  {
+    "name": "a message that is only a paste of an hc relay shows the text and the sender",
+    "input": "\n\n<pasted_content id=\"dcb7\">\n<hc from=\"t1\">the drop image works\n\n1. a\n2. b</hc>\n</pasted_content id=\"dcb7\">\n",
+    "expected": {
+      "text": "the drop image works\n\n1. a\n2. b",
+      "via": "t1",
+      "blocks": []
+    }
+  },
+  {
+    "name": "an hc relay pasted next to other text keeps the paste block and the sender",
+    "input": "see this\n\n<pasted_content id=\"r1\">\n<hc from=\"t3\">line one\nline two</hc>\n</pasted_content id=\"r1\">",
+    "expected": {
+      "text": "see this\n\nline one\nline two",
+      "via": "t3",
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "see this"
+        },
+        {
+          "kind": "paste",
+          "id": "r1",
+          "text": "line one\nline two"
+        }
+      ]
+    }
+  },
+  {
+    "name": "several pastes keep the text between them",
+    "input": "look at this\n\n<pasted_content id=\"aa11\">\nline1\nline2\n</pasted_content id=\"aa11\">\n\nand this\n\n<pasted_content id=\"bb22\">\nx\n</pasted_content id=\"bb22\">\n\nthanks",
+    "expected": {
+      "text": "look at this\n\nline1\nline2\n\nand this\n\nx\n\nthanks",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "look at this"
+        },
+        {
+          "kind": "paste",
+          "id": "aa11",
+          "text": "line1\nline2"
+        },
+        {
+          "kind": "text",
+          "text": "and this"
+        },
+        {
+          "kind": "paste",
+          "id": "bb22",
+          "text": "x"
+        },
+        {
+          "kind": "text",
+          "text": "thanks"
+        }
+      ]
+    }
+  },
+  {
+    "name": "paste inside hc keeps the sender",
+    "input": "<hc from=\"t1\"><pasted_content id=\"p1\">\ninner\n</pasted_content id=\"p1\"></hc>",
+    "expected": {
+      "text": "inner",
+      "via": "t1",
+      "blocks": [
+        {
+          "kind": "paste",
+          "id": "p1",
+          "text": "inner"
+        }
+      ]
+    }
+  },
+  {
+    "name": "unterminated paste stays text",
+    "input": "<pasted_content id=\"aa11\">\nnever closed",
+    "expected": {
+      "text": "<pasted_content id=\"aa11\">\nnever closed",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "unterminated hc stays text",
+    "input": "<hc from=\"t1\">open but no close",
+    "expected": {
+      "text": "<hc from=\"t1\">open but no close",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "hc in the middle of prose stays text",
+    "input": "use <hc from=\"x\">like this</hc> in prose",
+    "expected": {
+      "text": "use <hc from=\"x\">like this</hc> in prose",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "hc without a sender stays text",
+    "input": "<hc>no from</hc>",
+    "expected": {
+      "text": "<hc>no from</hc>",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "two hc messages in one text stay text",
+    "input": "<hc from=\"a\">one</hc> and <hc from=\"b\">two</hc>",
+    "expected": {
+      "text": "<hc from=\"a\">one</hc> and <hc from=\"b\">two</hc>",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "paste with a mismatched close id stays text",
+    "input": "<pasted_content id=\"aa11\">\nbody\n</pasted_content id=\"zz99\">",
+    "expected": {
+      "text": "<pasted_content id=\"aa11\">\nbody\n</pasted_content id=\"zz99\">",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "system reminders are hidden",
+    "input": "<system-reminder>secret</system-reminder>hello",
+    "expected": {
+      "text": "hello",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "slash command tags become a command block",
+    "input": "<command-message>x</command-message>\n<command-name>/review</command-name>\n<command-args>the diff</command-args>",
+    "expected": {
+      "text": "/review the diff",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "command",
+          "name": "review",
+          "args": "the diff"
+        }
+      ]
+    }
+  },
+  {
+    "name": "command name with trailing text keeps the text",
+    "input": "<command-name>/x</command-name> and more",
+    "expected": {
+      "text": "/x\n\nand more",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "command",
+          "name": "x",
+          "args": ""
+        },
+        {
+          "kind": "text",
+          "text": "and more"
+        }
+      ]
+    }
+  },
+  {
+    "name": "unknown tags stay text",
+    "input": "<unknown>tag</unknown> stays",
+    "expected": {
+      "text": "<unknown>tag</unknown> stays",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "output keeps the indentation of its first line",
+    "input": "<bash-stdout>\n  indented first\n    deeper\n</bash-stdout>",
+    "expected": {
+      "text": "  indented first\n    deeper",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "output",
+          "stream": "stdout",
+          "text": "  indented first\n    deeper"
+        }
+      ]
+    }
+  },
+  {
+    "name": "the caveat is hidden and the slash command stays a chip",
+    "input": "<local-command-caveat>Caveat: The messages below were generated by the user while running local commands. DO NOT respond.</local-command-caveat>\n<command-name>/compact</command-name>\n<command-message>compact</command-message>\n<command-args></command-args>",
+    "expected": {
+      "text": "/compact",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "command",
+          "name": "compact",
+          "args": ""
+        }
+      ]
+    }
+  },
+  {
+    "name": "slash command output shows as an output block",
+    "input": "<command-name>/cost</command-name><command-message>cost</command-message><command-args></command-args>\n<local-command-stdout>Total cost: $0.42</local-command-stdout>",
+    "expected": {
+      "text": "/cost\n\nTotal cost: $0.42",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "command",
+          "name": "cost",
+          "args": ""
+        },
+        {
+          "kind": "output",
+          "stream": "stdout",
+          "text": "Total cost: $0.42"
+        }
+      ]
+    }
+  },
+  {
+    "name": "empty command output is hidden",
+    "input": "<local-command-stdout></local-command-stdout>",
+    "expected": {
+      "text": "",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "command error output keeps its stream",
+    "input": "<local-command-stderr>no such file</local-command-stderr>",
+    "expected": {
+      "text": "no such file",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "output",
+          "stream": "stderr",
+          "text": "no such file"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a shell escape shows the command and its output",
+    "input": "<bash-input>ls -la</bash-input><bash-stdout>total 8\ndrwxr-xr-x  2 me  staff  64 a</bash-stdout><bash-stderr></bash-stderr>",
+    "expected": {
+      "text": "!ls -la\n\ntotal 8\ndrwxr-xr-x  2 me  staff  64 a",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "bash",
+          "text": "ls -la"
+        },
+        {
+          "kind": "output",
+          "stream": "stdout",
+          "text": "total 8\ndrwxr-xr-x  2 me  staff  64 a"
+        }
+      ]
+    }
+  },
+  {
+    "name": "shell error output is an output block of the error stream",
+    "input": "<bash-input>cat nope</bash-input><bash-stdout></bash-stdout><bash-stderr>cat: nope: No such file or directory</bash-stderr>",
+    "expected": {
+      "text": "!cat nope\n\ncat: nope: No such file or directory",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "bash",
+          "text": "cat nope"
+        },
+        {
+          "kind": "output",
+          "stream": "stderr",
+          "text": "cat: nope: No such file or directory"
+        }
+      ]
+    }
+  },
+  {
+    "name": "text around shell tags stays in order",
+    "input": "before\n<bash-input>pwd</bash-input>\nafter",
+    "expected": {
+      "text": "before\n\n!pwd\n\nafter",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "before"
+        },
+        {
+          "kind": "bash",
+          "text": "pwd"
+        },
+        {
+          "kind": "text",
+          "text": "after"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a finished background task shows its summary",
+    "input": "<task-notification>\n<task-id>b1</task-id>\n<status>completed</status>\n<summary>Background command \"npm test\" completed (exit code 0)</summary>\n</task-notification>",
+    "expected": {
+      "text": "Background task finished: Background command \"npm test\" completed (exit code 0)",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "task",
+          "summary": "Background command \"npm test\" completed (exit code 0)"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a task notification without a summary is hidden",
+    "input": "<task-notification><task-id>b1</task-id><status>completed</status></task-notification>",
+    "expected": {
+      "text": "",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "a task summary is cut at one hundred sixty characters",
+    "input": "<task-notification><summary>ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss</summary></task-notification>",
+    "expected": {
+      "text": "Background task finished: ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "task",
+          "summary": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+        }
+      ]
+    }
+  },
+  {
+    "name": "an unterminated shell tag stays text",
+    "input": "<bash-input>ls -la",
+    "expected": {
+      "text": "<bash-input>ls -la",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "an unterminated output tag stays text",
+    "input": "ok <local-command-stdout>half",
+    "expected": {
+      "text": "ok <local-command-stdout>half",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "a closing tag with another name stays text",
+    "input": "<bash-input>ls</bash-output>",
+    "expected": {
+      "text": "<bash-input>ls</bash-output>",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "look-alike tags stay text",
+    "input": "<Bash-Input>ls</Bash-Input> <bash-input-x>y</bash-input-x> <bash_input>z</bash_input>",
+    "expected": {
+      "text": "<Bash-Input>ls</Bash-Input> <bash-input-x>y</bash-input-x> <bash_input>z</bash_input>",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "harness tags inside a paste stay in the paste",
+    "input": "<pasted_content id=\"p9\">\n<bash-input>ls</bash-input>\nx\n</pasted_content id=\"p9\">",
+    "expected": {
+      "text": "<bash-input>ls</bash-input>\nx",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "paste",
+          "id": "p9",
+          "text": "<bash-input>ls</bash-input>\nx"
+        }
+      ]
+    }
+  },
+  {
+    "name": "a nested tag of the same name closes at the first closer",
+    "input": "<bash-stdout>a<bash-stdout>b</bash-stdout>c</bash-stdout>",
+    "expected": {
+      "text": "a<bash-stdout>b\n\nc</bash-stdout>",
+      "via": null,
+      "blocks": [
+        {
+          "kind": "output",
+          "stream": "stdout",
+          "text": "a<bash-stdout>b"
+        },
+        {
+          "kind": "text",
+          "text": "c</bash-stdout>"
+        }
+      ]
+    }
+  },
+  {
+    "name": "every harness tag around a plain message is stripped",
+    "input": "<system-reminder>one</system-reminder><ide_opened_file>two</ide_opened_file><local-command-caveat>three</local-command-caveat>hello<system-reminder>four</system-reminder>",
+    "expected": {
+      "text": "hello",
+      "via": null,
+      "blocks": []
+    }
+  },
+  {
+    "name": "a shell escape inside an hc relay keeps the sender",
+    "input": "<hc from=\"t2\"><bash-input>ls</bash-input><bash-stdout>a</bash-stdout></hc>",
+    "expected": {
+      "text": "!ls\n\na",
+      "via": "t2",
+      "blocks": [
+        {
+          "kind": "bash",
+          "text": "ls"
+        },
+        {
+          "kind": "output",
+          "stream": "stdout",
+          "text": "a"
+        }
+      ]
+    }
+  }
+]

@@ -1,0 +1,40 @@
+export const BUSY_OVERRIDE_PRIORITY = 85;
+
+export const SOUND_EVENTS = {
+  blocked: { file: "SE/Exclaim", on: false, priority: 100 },
+  agentFail: { file: "SE/Pkmn faint", on: true, priority: 90 },
+  gateFail: { file: "SE/GUI sel buzzer", on: true, priority: 85 },
+  allDone: { file: "ME/Badge get", on: true, priority: 80 },
+  done: { file: "ME/Item get", on: false, priority: 70 },
+  gatePass: { file: "SE/Pkmn level up", on: true, priority: 60 },
+  commit: { file: "ME/Key item get", on: true, priority: 55 },
+  compact: { file: "ME/GUI save game", on: true, priority: 50 },
+  agentDone: { file: "SE/Battle recall", on: true, priority: 40 },
+  sessionStart: { file: "SE/PC open", on: true, priority: 35 },
+  sessionEnd: { file: "SE/PC close", on: true, priority: 35 },
+  windowOpen: {
+    file: "SE/GUI menu open",
+    on: true,
+    priority: 35,
+    instant: true,
+    pair: "windowClose",
+  },
+  windowClose: {
+    file: "SE/GUI menu close",
+    on: true,
+    priority: 35,
+    instant: true,
+    pair: "windowOpen",
+  },
+  agentStart: { file: "SE/Battle throw", on: true, priority: 30 },
+  send: { file: "SE/GUI sel decision", on: false, priority: 20, instant: true },
+  tabSwitch: { file: "SE/Fly", on: false, priority: 15, instant: true },
+  menuOpen: { file: "SE/GUI menu open", on: false, priority: 10, instant: true, pair: "menuClose" },
+  menuClose: {
+    file: "SE/GUI menu close",
+    on: false,
+    priority: 10,
+    instant: true,
+    pair: "menuOpen",
+  },
+};

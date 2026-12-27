@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PokeCode Sounds</title>
+<style>
+:root{--bg:#1f2335;--card:#24283b;--line:#3b4261;--text:#c0caf5;--dim:#7a82a6;--accent:#7aa2f7;--pick:#9ece6a;--warn:#e0af68}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f1ea;--card:#fffdf8;--line:#d9d2c3;--text:#2b2f3a;--dim:#6b7080;--accent:#2e5bd8;--pick:#3f8f2a;--warn:#a86a00}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 16px}
+h1{margin:0 0 4px;font-size:20px}header p{margin:0 0 4px;color:var(--dim);font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:6px;padding:6px 10px}
+button:hover{border-color:var(--accent)}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:22px 0 8px}
+.event{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.name{font-weight:600;flex:1 1 220px}.when{color:var(--dim);font-size:13px;margin-top:2px;font-weight:400}
+.chosen{display:flex;align-items:center;gap:8px;border:1px solid var(--pick);border-radius:6px;padding:4px 6px 4px 10px}
+.chosen b{color:var(--pick)}.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.why{color:var(--dim);font-size:13px;margin-top:6px}.flag{color:var(--warn);font-size:12px;margin-top:4px}
+.grid{display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.event.open .grid{display:block}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.filters button.on{border-color:var(--accent);color:var(--accent)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:13px}
+.chip.sel{border-color:var(--pick);background:color-mix(in srgb,var(--pick) 14%,transparent)}
+.chip span{flex:1;cursor:pointer}.play{padding:2px 8px}
+.playing{border-color:var(--accent)!important;color:var(--accent)}
+footer{color:var(--dim);font-size:12px;padding:20px 16px 40px;text-align:center}
+textarea{width:100%;height:160px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;font:12px ui-monospace,monospace;padding:8px;display:none;margin-top:10px}
+@media (max-width:600px){.chips{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>PokeCode sounds</h1>
+<p>The default is set for every event. ▶ plays a sound. "Change" opens all __COUNT__ sounds; click a name to choose it. Your choices save in this browser.</p>
+<p>When you are done, press "Copy my choices" and paste it into <b>.sounds.json</b> in the PokeCode mod folder.</p>
+<div class="bar"><button class="primary" id="copy">Copy my choices</button><button id="reset">Back to defaults</button><button id="stop">■ Stop sound</button></div>
+<textarea id="out" readonly></textarea></header>
+<main id="main"></main>
+<footer>Sounds from Pokémon Essentials v21.1 (ME = jingles, SE = effects), converted to MP3 in the mod's sounds folder.</footer>
+<script>
+const BASE="../../assets/sounds/";
+const SOUNDS=__SOUNDS__;
+const groupOf=([d,n])=>d==="ME"?"Jingles":/^GUI|^PC |^Mart|^Tile|^Use item/.test(n)?"Menus & UI":/^Battle|^Pkmn|^Vs /.test(n)?"Battle & Pokémon":/^Mining|^Voltorb|^Slots/.test(n)?"Minigames":"Field";
+const GROUPS=["All","Jingles","Menus & UI","Battle & Pokémon","Field","Minigames"];
+const EVENTS=__EVENTS__;
+const KEY="pokecode-sound-picks";
+const DEF={};EVENTS.forEach(([,ev])=>ev.forEach(e=>DEF[e[0]]=[e[3],e[4]]));
+let picks={};try{picks=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(picks))}catch(e){}};
+const pickOf=id=>picks[id]||DEF[id];
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+const audio=new Audio();let playingBtn=null;
+function play([d,n],btn){
+  if(!d){return}
+  if(playingBtn===btn&&!audio.paused){audio.pause();btn.classList.remove("playing");playingBtn=null;return}
+  if(playingBtn)playingBtn.classList.remove("playing");
+  audio.src=BASE+d+"/"+encodeURIComponent(n)+".mp3";audio.currentTime=0;audio.play().catch(()=>{});
+  playingBtn=btn;btn&&btn.classList.add("playing");
+}
+audio.onended=()=>{playingBtn&&playingBtn.classList.remove("playing");playingBtn=null};
+function el(t,a={},...k){const e=document.createElement(t);Object.entries(a).forEach(([x,v])=>x==="class"?e.className=v:x.startsWith("on")?e[x]=v:e.setAttribute(x,v));k.forEach(c=>e.append(c));return e}
+function render(){
+  const main=document.getElementById("main");main.innerHTML="";
+  EVENTS.forEach(([title,evs])=>{
+    main.append(el("h2",{},title));
+    evs.forEach(([id,name,when,d0,n0,why,flag])=>{
+      const cur=pickOf(id);const card=el("div",{class:"event"});
+      const pb=el("button",{class:"play",title:"Play"},"▶");pb.onclick=()=>play(cur,pb);
+      const label=cur[0]?el("b",{},cur[1]):el("b",{},"No sound");
+      const mine=same(cur,DEF[id])?el("span",{class:"tag"},"default"):el("span",{class:"tag"},"your choice");
+      const chg=el("button",{},"Change");chg.onclick=()=>card.classList.toggle("open");
+      card.append(el("div",{class:"row"},el("div",{class:"name"},name,el("div",{class:"when"},when)),el("div",{class:"chosen"},label,mine,pb),chg));
+      if(why)card.append(el("div",{class:"why"},"Why: "+why));
+      if(flag)card.append(el("div",{class:"flag"},flag));
+      const grid=el("div",{class:"grid"});const f=el("div",{class:"filters"});const chips=el("div",{class:"chips"});
+      let g="All";
+      const fill=()=>{chips.innerHTML="";
+        const none=el("div",{class:"chip"+(!cur[0]?" sel":"")},el("span",{},"No sound"));none.querySelector("span").onclick=()=>{picks[id]=[null,null];save();render()};chips.append(none);
+        SOUNDS.filter(s=>g==="All"||groupOf(s)===g).forEach(s=>{
+          const b=el("button",{class:"play"},"▶");b.onclick=()=>play(s,b);
+          const sp=el("span",{title:s[0]==="ME"?"Jingle":"Effect"},s[1]);sp.onclick=()=>{picks[id]=s;save();render()};
+          chips.append(el("div",{class:"chip"+(same(s,cur)?" sel":"")},b,sp));
+        })};
+      GROUPS.forEach(x=>{const b=el("button",{class:x===g?"on":""},x);b.onclick=()=>{g=x;f.querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===b));fill()};f.append(b)});
+      fill();grid.append(f,chips);card.append(grid);main.append(card);
+    });
+  });
+}
+document.getElementById("copy").onclick=()=>{const o={};Object.keys(DEF).forEach(k=>{const p=pickOf(k);o[k]=p[0]?p[0]+"/"+p[1]:null});const t=document.getElementById("out");t.style.display="block";t.value=JSON.stringify(o,null,2);t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}};
+document.getElementById("reset").onclick=()=>{picks={};save();render()};
+document.getElementById("stop").onclick=()=>{audio.pause();playingBtn&&playingBtn.classList.remove("playing");playingBtn=null};
+render();
+</script></body></html>

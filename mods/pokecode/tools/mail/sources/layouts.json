@@ -1,0 +1,985 @@
+{
+ "layouts": [
+  {
+   "id": "AIR",
+   "label": "AIRMAIL",
+   "set": "Essentials",
+   "mode": "nine",
+   "top": [
+    0,
+    32
+   ],
+   "band": [
+    32,
+    128
+   ],
+   "bottom": [
+    224,
+    384
+   ],
+   "text": {
+    "left": 58,
+    "right": 454,
+    "firstLine": 46,
+    "lastLine": 222,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#26324d",
+   "ruled": true,
+   "nine": {
+    "left": 34,
+    "right": 478,
+    "period": {
+     "left": 96,
+     "center": 16,
+     "right": 96
+    },
+    "step": 96,
+    "stepPitches": 6.0,
+    "compromise": null
+   },
+   "notes": "Red/blue border stripes repeat every 96 px on all four sides; step 96 = 6 pitches, so stripes and rules both tile seamlessly. Rules below the stretch stay in the fixed bottom slice with the stamps.",
+   "border": {
+    "side": {
+     "period": 96,
+     "x0": 0,
+     "x1": 34,
+     "right": {
+      "period": 96,
+      "x0": 478,
+      "x1": 512
+     }
+    },
+    "topBottom": {
+     "period": 96,
+     "top": 96,
+     "bottom": 96
+    }
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-sakura-pikachu",
+   "label": "sakura-pikachu",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    80
+   ],
+   "band": [
+    80,
+    144
+   ],
+   "bottom": [
+    208,
+    384
+   ],
+   "text": {
+    "left": 30,
+    "right": 452,
+    "firstLine": 94,
+    "lastLine": 206,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#2a2540",
+   "ruled": true,
+   "notes": "Eight clean rules; petals and Pikachu stay in the bottom slice.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-meowth-bubbles",
+   "label": "meowth-bubbles",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    112
+   ],
+   "band": [
+    112,
+    128
+   ],
+   "bottom": [
+    208,
+    384
+   ],
+   "text": {
+    "left": 34,
+    "right": 480,
+    "firstLine": 126,
+    "lastLine": 206,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#2b1a45",
+   "ruled": true,
+   "notes": "Six clean rules between the top and bottom bubbles.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-music",
+   "label": "music",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    64
+   ],
+   "band": [
+    64,
+    80
+   ],
+   "bottom": [
+    272,
+    384
+   ],
+   "text": {
+    "left": 24,
+    "right": 488,
+    "firstLine": 78,
+    "lastLine": 270,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#4b1030",
+   "ruled": true,
+   "notes": "Stretches. The faint clef is cut out of the art and pinned as an overlay at the top (natural look kept); the staff band repeats every 16 px (one rule), the notes row is the fixed top slice, Jigglypuff and the lower notes the fixed bottom slice. Two rules (top and bottom) sit in the slices, so text has 13 rows at natural height.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true,
+   "file": "mail/b2w2-music-base.png",
+   "original": "mail/b2w2-music.png",
+   "overlay": {
+    "file": "mail/b2w2-music-clef.png",
+    "anchor": "top"
+   }
+  },
+  {
+   "id": "b2w2-green-vine",
+   "label": "green-vine",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    112
+   ],
+   "band": [
+    112,
+    144
+   ],
+   "bottom": [
+    272,
+    384
+   ],
+   "text": {
+    "left": 50,
+    "right": 460,
+    "firstLine": 126,
+    "lastLine": 270,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#1f4a22",
+   "ruled": true,
+   "notes": "Ten clean rules between the corner ornaments; band is 2 pitches.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-question",
+   "label": "question",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    48
+   ],
+   "band": [
+    48,
+    64
+   ],
+   "bottom": [
+    272,
+    384
+   ],
+   "text": {
+    "left": 32,
+    "right": 376,
+    "firstLine": 62,
+    "lastLine": 270,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#0b2a6b",
+   "ruled": true,
+   "notes": "Stretches. The centre Wobbuffet is moved 174 px right into the right margin as a top-pinned overlay; rules run the full width, text column x 32 to 376. Question-mark row is the top slice, the six Wobbuffets the bottom slice.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true,
+   "file": "mail/b2w2-question-base.png",
+   "original": "mail/b2w2-question.png",
+   "overlay": {
+    "file": "mail/b2w2-question-figure.png",
+    "anchor": "top"
+   }
+  },
+  {
+   "id": "b2w2-globe",
+   "label": "globe",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    240
+   ],
+   "band": [
+    240,
+    256
+   ],
+   "bottom": [
+    256,
+    384
+   ],
+   "text": {
+    "left": 32,
+    "right": 480,
+    "firstLine": 254,
+    "lastLine": 254,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#07302c",
+   "ruled": true,
+   "notes": "Stretches. Banner, sphere and both arms are one fixed top slice (rows 0 to 239); the teal grid repeats every 16 px below it with text on its lines, full width; Jirachi, stars and signature lines are the fixed bottom slice. At natural height the text area is one row below the sphere.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-airmail-mirrored",
+   "label": "Airmail (B2W2)",
+   "set": "Black 2 / White 2",
+   "mode": "nine",
+   "top": [
+    0,
+    48
+   ],
+   "band": [
+    48,
+    192
+   ],
+   "bottom": [
+    192,
+    384
+   ],
+   "text": {
+    "left": 32,
+    "right": 480,
+    "firstLine": 62,
+    "lastLine": 190,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#12306a",
+   "ruled": true,
+   "nine": {
+    "left": 30,
+    "right": 482,
+    "period": {
+     "left": 72,
+     "center": 16,
+     "right": 72
+    },
+    "step": 144,
+    "stepPitches": 9.0,
+    "compromise": null
+   },
+   "notes": "Left stripe strip (x 0 to 25) mirrored onto the right edge so both sides tile on 72 px; top and bottom border rows mirrored left to right so the corners meet at the centre; shadow rows meet the frame. Piece: mail/b2w2-airmail-mirrored.png (mirror_airmail.py).",
+   "border": {
+    "side": {
+     "period": 72,
+     "x0": 0,
+     "x1": 26,
+     "right": {
+      "period": 72,
+      "x0": 486,
+      "x1": 512
+     }
+    },
+    "topBottom": null
+   },
+   "works": true,
+   "file": "mail/b2w2-airmail-mirrored.png"
+  },
+  {
+   "id": "b2w2-orange-crane",
+   "label": "orange-crane",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    48
+   ],
+   "band": [
+    48,
+    64
+   ],
+   "bottom": [
+    64,
+    384
+   ],
+   "text": {
+    "left": 32,
+    "right": 480,
+    "firstLine": 62,
+    "lastLine": 62,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#4a1408",
+   "ruled": true,
+   "notes": "Stretches like the bridges. Full-width ruled band on top (one 16 px row cut from the crane-free rows 48 to 63, upper rule colour), the whole unmodified crane scene with its arms and the bottom frame as the fixed footer (rows 64 to 383). Text sits on the band rows only; the footer rules stay decorative. At natural height there is one text row; the sheet grows upward from the footer.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-sky-bridge",
+   "label": "sky-bridge",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    48
+   ],
+   "band": [
+    48,
+    80
+   ],
+   "bottom": [
+    176,
+    384
+   ],
+   "text": {
+    "left": 30,
+    "right": 482,
+    "firstLine": 62,
+    "lastLine": 174,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#0c2a55",
+   "ruled": true,
+   "notes": "Eight clean rules above the towers; the bridge stays at the bottom.",
+   "border": {
+    "side": null,
+    "topBottom": {
+     "period": 96,
+     "top": 96,
+     "bottom": null
+    }
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-blue-bridge",
+   "label": "blue-bridge",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    48
+   ],
+   "band": [
+    48,
+    64
+   ],
+   "bottom": [
+    192,
+    384
+   ],
+   "text": {
+    "left": 30,
+    "right": 482,
+    "firstLine": 62,
+    "lastLine": 190,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#0d2f5e",
+   "ruled": true,
+   "notes": "Nine clean rules above the bridge deck.",
+   "border": {
+    "side": null,
+    "topBottom": {
+     "period": 144,
+     "top": 144,
+     "bottom": null
+    }
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-green-bridge",
+   "label": "green-bridge",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    48
+   ],
+   "band": [
+    48,
+    96
+   ],
+   "bottom": [
+    144,
+    384
+   ],
+   "text": {
+    "left": 20,
+    "right": 492,
+    "firstLine": 62,
+    "lastLine": 142,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#0a4a30",
+   "ruled": true,
+   "notes": "Six clean rules above the spire; band is 3 pitches.",
+   "border": {
+    "side": {
+     "period": 16,
+     "x0": 0,
+     "x1": 26
+    },
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-purple-arches",
+   "label": "purple-arches",
+   "set": "Black 2 / White 2",
+   "mode": "stretch",
+   "top": [
+    0,
+    48
+   ],
+   "band": [
+    48,
+    64
+   ],
+   "bottom": [
+    272,
+    384
+   ],
+   "text": {
+    "left": 30,
+    "right": 482,
+    "firstLine": 62,
+    "lastLine": 270,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#2d2060",
+   "ruled": true,
+   "notes": "Fourteen clean rules; arches stay at the bottom.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  }
+ ],
+ "excluded": [
+  {
+   "id": "BLOOM",
+   "label": "BLOOMMAIL",
+   "set": "Essentials",
+   "mode": "pages",
+   "top": [
+    0,
+    44
+   ],
+   "band": null,
+   "bottom": [
+    268,
+    384
+   ],
+   "text": {
+    "left": 50,
+    "right": 460,
+    "firstLine": 59,
+    "lastLine": 267,
+    "pitch": 16,
+    "t": 1
+   },
+   "ink": "#4a1633",
+   "ruled": false,
+   "notes": "No rules; virtual 16 px grid over the four pink panels, text crosses the panel gaps.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "BRICK",
+   "label": "BRICKMAIL",
+   "set": "Essentials",
+   "mode": "pages",
+   "top": [
+    0,
+    45
+   ],
+   "band": null,
+   "bottom": [
+    269,
+    384
+   ],
+   "text": {
+    "left": 48,
+    "right": 464,
+    "firstLine": 60,
+    "lastLine": 268,
+    "pitch": 16,
+    "t": 1
+   },
+   "ink": "#fbf0dc",
+   "ruled": false,
+   "notes": "No rules; virtual grid inside the dark brick panel.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "BUBBLE",
+   "label": "BUBBLEMAIL",
+   "set": "Essentials",
+   "mode": "pages",
+   "top": [
+    0,
+    69
+   ],
+   "band": null,
+   "bottom": [
+    245,
+    384
+   ],
+   "text": {
+    "left": 40,
+    "right": 472,
+    "firstLine": 84,
+    "lastLine": 244,
+    "pitch": 16,
+    "t": 1
+   },
+   "ink": "#0d2a52",
+   "ruled": false,
+   "notes": "No rules; virtual grid in the open water above the bubbles.",
+   "border": {
+    "side": null,
+    "topBottom": {
+     "period": 4,
+     "top": 4,
+     "bottom": null
+    }
+   },
+   "works": true
+  },
+  {
+   "id": "FLAME",
+   "label": "FLAMEMAIL",
+   "set": "Essentials",
+   "mode": "stretch",
+   "top": [
+    0,
+    60
+   ],
+   "band": [
+    60,
+    140
+   ],
+   "bottom": [
+    220,
+    384
+   ],
+   "text": {
+    "left": 60,
+    "right": 450,
+    "firstLine": 75,
+    "lastLine": 219,
+    "pitch": 16,
+    "t": 1
+   },
+   "ink": "#5a2a10",
+   "ruled": false,
+   "notes": "No rules; the zigzag repeats every 80 px (5 pitches) down the yellow field, so the band is 80 px and the swirls stay in the bottom slice. Virtual 16 px grid.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "GRASS",
+   "label": "GRASSMAIL",
+   "set": "Essentials",
+   "mode": "pages",
+   "top": [
+    0,
+    48
+   ],
+   "band": null,
+   "bottom": [
+    256,
+    384
+   ],
+   "text": {
+    "left": 56,
+    "right": 452,
+    "firstLine": 62,
+    "lastLine": 254,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#17304f",
+   "ruled": true,
+   "notes": "Ruled pink lines inside the pale blue clearing; grass border breaks any band.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "HEART",
+   "label": "HEARTMAIL",
+   "set": "Essentials",
+   "mode": "pages",
+   "top": [
+    0,
+    47
+   ],
+   "band": null,
+   "bottom": [
+    255,
+    384
+   ],
+   "text": {
+    "left": 52,
+    "right": 460,
+    "firstLine": 62,
+    "lastLine": 254,
+    "pitch": 16,
+    "t": 1
+   },
+   "ink": "#ffffff",
+   "ruled": false,
+   "notes": "No rules; virtual grid on the dark pink panel, heart art stays behind the text.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "MOSAIC",
+   "label": "MOSAICMAIL",
+   "set": "Essentials",
+   "mode": "pages",
+   "top": [
+    0,
+    32
+   ],
+   "band": null,
+   "bottom": [
+    272,
+    384
+   ],
+   "text": {
+    "left": 42,
+    "right": 470,
+    "firstLine": 46,
+    "lastLine": 270,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#26324d",
+   "ruled": true,
+   "notes": "Pastel tile texture with white grid lines; text sits on every second grid line.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "SNOW",
+   "label": "SNOWMAIL",
+   "set": "Essentials",
+   "mode": "pages",
+   "top": [
+    0,
+    61
+   ],
+   "band": null,
+   "bottom": [
+    237,
+    384
+   ],
+   "text": {
+    "left": 66,
+    "right": 450,
+    "firstLine": 76,
+    "lastLine": 236,
+    "pitch": 16,
+    "t": 1
+   },
+   "ink": "#0d2a52",
+   "ruled": false,
+   "notes": "No rules; virtual grid in the clear sky above the snowbank.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "SPACE",
+   "label": "SPACEMAIL",
+   "set": "Essentials",
+   "mode": "pages",
+   "top": [
+    0,
+    43
+   ],
+   "band": null,
+   "bottom": [
+    283,
+    384
+   ],
+   "text": {
+    "left": 50,
+    "right": 462,
+    "firstLine": 58,
+    "lastLine": 282,
+    "pitch": 16,
+    "t": 1
+   },
+   "ink": "#ffffff",
+   "ruled": false,
+   "notes": "No rules; virtual grid across the galaxy, white ink.",
+   "border": {
+    "side": {
+     "period": 8,
+     "x0": 0,
+     "x1": 26
+    },
+    "topBottom": {
+     "period": 8,
+     "top": 8,
+     "bottom": 8
+    }
+   },
+   "works": true
+  },
+  {
+   "id": "STEEL",
+   "label": "STEELMAIL",
+   "set": "Essentials",
+   "mode": "nine",
+   "top": [
+    0,
+    42
+   ],
+   "band": [
+    42,
+    122
+   ],
+   "bottom": [
+    282,
+    384
+   ],
+   "text": {
+    "left": 50,
+    "right": 462,
+    "firstLine": 57,
+    "lastLine": 281,
+    "pitch": 16,
+    "t": 1,
+    "cells": [
+     {
+      "left": 50,
+      "right": 462,
+      "top": 6,
+      "rows": 4
+     }
+    ]
+   },
+   "ink": "#ffffff",
+   "ruled": false,
+   "nine": {
+    "left": 34,
+    "right": 478,
+    "period": {
+     "left": 1,
+     "center": 80,
+     "right": 1
+    },
+    "step": 80,
+    "stepPitches": 5.0,
+    "compromise": null
+   },
+   "notes": "No rules; the three panels repeat every 80 px (5 pitches). Each panel is one text cell of 4 virtual rows, so text never crosses a panel gap and the sheet grows one panel at a time.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "TUNNEL",
+   "label": "TUNNELMAIL",
+   "set": "Essentials",
+   "mode": "pages",
+   "top": [
+    0,
+    48
+   ],
+   "band": null,
+   "bottom": [
+    256,
+    384
+   ],
+   "text": {
+    "left": 60,
+    "right": 438,
+    "firstLine": 62,
+    "lastLine": 254,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#f3ead3",
+   "ruled": true,
+   "notes": "Faint ruled lines on the dark rock panel; rough border breaks any band.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true
+  },
+  {
+   "id": "b2w2-airmail",
+   "label": "airmail",
+   "set": "Black 2 / White 2",
+   "mode": "nine",
+   "top": [
+    0,
+    48
+   ],
+   "band": [
+    48,
+    192
+   ],
+   "bottom": [
+    192,
+    384
+   ],
+   "text": {
+    "left": 32,
+    "right": 480,
+    "firstLine": 62,
+    "lastLine": 190,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#12306a",
+   "ruled": true,
+   "nine": {
+    "left": 30,
+    "right": 482,
+    "period": {
+     "left": 72,
+     "center": 16,
+     "right": 154
+    },
+    "step": 144,
+    "stepPitches": 9.0,
+    "compromise": "right edge 10 px stripe phase jump per tile"
+   },
+   "notes": "Left stripes repeat every 72 px, right stripes about every 154 px (not an integer multiple of the left); lcm is huge, so the step is 144 = lcm(72,16) = 9 pitches. Compromise: the right edge tiles seamlessly on its own 154 px period, but the bottom join shows a cut stripe whenever the sheet is taller than the original (the right phase is off by 10 px per extra 144 px step).",
+   "border": {
+    "side": {
+     "period": 72,
+     "x0": 0,
+     "x1": 26,
+     "right": {
+      "period": 154,
+      "x0": 486,
+      "x1": 512
+     }
+    },
+    "topBottom": null
+   },
+   "works": false
+  },
+  {
+   "id": "b2w2-airmail-pages",
+   "label": "airmail (pages)",
+   "set": "Black 2 / White 2",
+   "mode": "pages",
+   "top": [
+    0,
+    48
+   ],
+   "band": null,
+   "bottom": [
+    358,
+    384
+   ],
+   "text": {
+    "left": 32,
+    "right": 480,
+    "firstLine": 62,
+    "lastLine": 254,
+    "pitch": 16,
+    "t": 2
+   },
+   "ink": "#12306a",
+   "ruled": true,
+   "notes": "Unmodified b2w2-airmail in pages mode: 13 long rules per sheet (y 62 to 254). The two short rules at the bottom (x 144 to 480, beside the mouse) are skipped: they have another width and only 2 rows.",
+   "border": {
+    "side": null,
+    "topBottom": null
+   },
+   "works": true,
+   "file": "mail/b2w2-airmail.png"
+  }
+ ]
+}

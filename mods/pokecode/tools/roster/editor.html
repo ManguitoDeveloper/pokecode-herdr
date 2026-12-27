@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roster editor</title>
+<style>
+:root {
+  --ink: #e4e4f2;
+  --dim: #8a8aa8;
+  --back: #101018;
+  --panel: #1a1a27;
+  --edge: #3a3a5a;
+  --gold: #ffd84a;
+  --good: #3ddc84;
+  --bad: #ff4d5e;
+  --cyan: #29c8ff;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--back);
+  color: var(--ink);
+  font: 12px/1.4 ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 3px solid var(--edge);
+}
+h1 { margin: 0; font-size: 14px; color: var(--gold); text-shadow: 2px 2px 0 #000; white-space: nowrap; }
+#verdict { flex: 1; padding: 4px 10px; border: 2px solid var(--edge); background: #000; min-height: 26px; }
+#verdict.good { border-color: var(--good); color: var(--good); }
+#verdict.bad { border-color: var(--bad); color: var(--bad); }
+#verdict.note { border-color: var(--gold); color: var(--gold); }
+#bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 3px solid var(--edge);
+}
+#bar em { color: var(--dim); font-style: normal; margin-right: 4px; }
+select, input[type="text"], input[type="search"], textarea {
+  padding: 4px 8px;
+  color: var(--ink);
+  background: var(--back);
+  border: 2px solid var(--edge);
+  font: inherit;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--cyan); }
+button {
+  padding: 4px 9px;
+  color: var(--ink);
+  background: var(--back);
+  border: 2px solid var(--edge);
+  box-shadow: 2px 2px 0 #000;
+  cursor: pointer;
+  font: inherit;
+}
+button:hover { border-color: var(--dim); }
+button:active { transform: translate(2px, 2px); box-shadow: none; }
+button:disabled { opacity: 0.4; cursor: default; }
+button.go { border-color: var(--good); }
+button.warn { border-color: var(--bad); }
+#list { flex: 1; overflow-y: auto; padding: 0 14px 40px; }
+h2 { margin: 18px 0 8px; font-size: 13px; color: var(--cyan); }
+.row { margin: 0 0 8px; border: 2px solid var(--edge); background: var(--panel); }
+.row.pending { border-color: var(--gold); }
+.top { display: flex; align-items: center; gap: 14px; padding: 6px 10px; }
+.cell { display: flex; align-items: center; justify-content: center; height: 100px; min-width: 70px; background: #07070c; border: 2px solid var(--edge); }
+.cell.drop { border-style: dashed; border-color: var(--cyan); }
+.cell img { display: block; max-height: 96px; max-width: 150px; }
+.cell img.px { image-rendering: pixelated; max-height: none; max-width: none; }
+.walk { display: flex; gap: 4px; padding: 0 6px; }
+.dir { image-rendering: pixelated; background-repeat: no-repeat; }
+.who { flex: 1; min-width: 160px; }
+.who b { font-size: 13px; }
+.who small { display: block; color: var(--dim); }
+.tag { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--edge); color: var(--dim); }
+.tag.edited { color: var(--good); border-color: var(--good); }
+.tag.pending { color: var(--gold); border-color: var(--gold); }
+.editor { padding: 8px 10px 10px; border-top: 2px solid var(--edge); background: #14141f; }
+.line { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; }
+.line label { width: 56px; color: var(--dim); }
+.line input[type="text"], .line textarea { flex: 1; min-width: 0; }
+.line textarea { resize: vertical; }
+.line.drop input { border-color: var(--cyan); border-style: dashed; }
+.actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.preview { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; margin-top: 10px; padding: 8px; border: 2px solid var(--gold); background: #000; }
+.preview figure { margin: 0; }
+.preview figcaption { margin-top: 4px; color: var(--dim); }
+.sheetview img { image-rendering: pixelated; max-width: 360px; max-height: 240px; background: repeating-conic-gradient(#222 0 25%, #333 0 50%) 0 0 / 12px 12px; }
+.note { color: var(--dim); margin: 6px 0 0; }
+.badge { color: var(--gold); white-space: nowrap; }
+#askedBox em { margin-right: 0; }
+.asks:empty { display: none; }
+.asks { padding: 6px 10px; border-top: 2px solid var(--edge); background: #12121c; }
+.ask { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 2px 0; }
+.ask .text { flex: 1; min-width: 200px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ask .reply { flex-basis: 100%; padding-left: 8px; color: var(--dim); }
+.ask .state { white-space: nowrap; }
+.s-open { color: var(--gold); }
+.s-working { color: var(--cyan); }
+.s-done { color: var(--good); }
+.s-needs-you { color: var(--bad); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ROSTER EDITOR</h1>
+  <div id="verdict">loading the roster</div>
+  <span id="waiting" class="badge"></span>
+  <button class="go" id="applyAll" disabled>Apply all pending</button>
+</header>
+<div id="bar">
+  <span><em>category</em><select id="category"></select></span>
+  <span><em>game</em><select id="game"></select></span>
+  <span><em>sprite</em>
+    <select id="walker">
+      <option value="">any</option>
+      <option value="has">has walker</option>
+      <option value="missing">missing walker</option>
+      <option value="edited">edited by me</option>
+      <option value="pending">pending apply</option>
+    </select>
+  </span>
+  <label id="askedBox"><input type="checkbox" id="asked"> <em>has open requests</em></label>
+  <span><em>name</em><input type="search" id="query" placeholder="search by name"></span>
+  <span id="count"></span>
+</div>
+<div id="list"></div>
+<script>
+"use strict";
+const FRAMES = 4;
+const WALK_SCALE = 0.5;
+const TICK_MS = 160;
+const POLL_MS = 5000;
+const ASKS_SHOWN = 6;
+const FALLBACK = "something went wrong, try again";
+const EMPTY_WORDS = new Set(["", "null", "undefined", "[object Object]"]);
+const FIELD_NAMES = { art: "art", sheet: "sprite", comment: "comment" };
+const KIND_OF_FIELD = { art: "art", sprite: "sheet", comment: "comment" };
+const KINDS = ["art", "sheet", "comment"];
+const REPLACED = "replaced, check the preview then apply it to the mod";
+const STATUS_TEXT = { open: "waiting for the agent", working: "the agent is working on it", done: "done", "needs you": "needs you" };
+const WAITING = ["open", "working"];
+const $ = (id) => document.getElementById(id);
+const state = { groups: [], games: [], trainers: [], open: new Set(), staged: {}, typed: {}, stamp: {}, original: new Set(), sizes: new Map(), busy: false, requests: [], poll: null };
+const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function token() {
+  const found = /[#&]t=([\w-]+)/.exec(window.location.hash);
+  return found ? found[1] : "";
+}
+
+function messageOf(value, fallback) {
+  const text = value !== null && typeof value === "object" ? value.error ?? value.message : value;
+  const clean = typeof text === "string" ? text.trim() : "";
+  return EMPTY_WORDS.has(clean) ? fallback || FALLBACK : clean;
+}
+
+async function api(path, options) {
+  const headers = { "X-Roster-Token": token(), ...((options && options.headers) || {}) };
+  const response = await fetch(path, { ...(options || {}), headers });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(messageOf(payload, `the request failed with status ${response.status}`));
+  if (payload === null) throw new Error("the server sent an empty answer");
+  return payload;
+}
+
+
+function post(path, body) {
+  return api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+}
+
+function upload(path, file) {
+  return api(path, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file });
+}
+
+function say(text, kind) {
+  const box = $("verdict");
+  box.textContent = messageOf(text, kind === "bad" ? FALLBACK : "done");
+  box.className = kind || "";
+}
+
+function h(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props || {})) {
+    if (key === "class") node.className = value;
+    else if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (value !== false && value !== null && value !== undefined) node.setAttribute(key, value === true ? "" : value);
+  }
+  for (const child of children.flat()) {
+    if (child !== null && child !== undefined && child !== false) node.append(child);
+  }
+  return node;
+}
+
+function url(id, name) {
+  return `/img/${id}/${name}.png?v=${state.stamp[id] || 0}`;
+}
+
+function find(id) {
+  return state.trainers.find((item) => item.id === id);
+}
+
+function pendingIds() {
+  return state.trainers.filter((item) => item.pending).map((item) => item.id);
+}
+
+function shown(item) {
+  const query = $("query").value.trim().toLowerCase();
+  const category = $("category").value;
+  const game = $("game").value;
+  const mode = $("walker").value;
+  if (category && item.group !== category) return false;
+  if (game && item.debut !== game) return false;
+  if ($("asked").checked && !unresolved(item.id)) return false;
+  if (query && !item.name.toLowerCase().includes(query)) return false;
+  const rules = {
+    "": true,
+    has: item.walker,
+    missing: !item.walker,
+    edited: item.override !== null,
+    pending: item.pending,
+  };
+  return rules[mode];
+}
+
+function loadSize(name) {
+  if (state.sizes.has(name)) return state.sizes.get(name);
+  const entry = { width: 0, height: 0, ready: [] };
+  state.sizes.set(name, entry);
+  const image = new Image();
+  image.onload = () => {
+    entry.width = image.naturalWidth / FRAMES;
+    entry.height = image.naturalHeight / FRAMES;
+    entry.ready.splice(0).forEach((callback) => callback(entry));
+  };
+  image.src = name;
+  return entry;
+}
+
+function walker(id) {
+  const source = url(id, "walk");
+  const box = h("div", { class: "walk" });
+  const entry = loadSize(source);
+  const place = (size) => {
+    for (let row = 0; row < FRAMES; row += 1) {
+      const dir = h("div", { class: "dir" });
+      dir.style.width = `${size.width * WALK_SCALE}px`;
+      dir.style.height = `${size.height * WALK_SCALE}px`;
+      dir.style.backgroundImage = `url("${source}")`;
+      dir.style.backgroundSize = `${size.width * FRAMES * WALK_SCALE}px ${size.height * FRAMES * WALK_SCALE}px`;
+      dir.dataset.row = row;
+      dir.dataset.frame = 0;
+      dir.style.backgroundPosition = `0 ${-row * size.height * WALK_SCALE}px`;
+      dir.dataset.width = size.width * WALK_SCALE;
+      dir.dataset.height = size.height * WALK_SCALE;
+      box.append(dir);
+    }
+  };
+  if (entry.width) place(entry);
+  else entry.ready.push(place);
+  return box;
+}
+
+function tick() {
+  state.frame = ((state.frame || 0) + 1) % FRAMES;
+  for (const dir of document.querySelectorAll(".dir")) {
+    dir.style.backgroundPosition = `${-state.frame * dir.dataset.width}px ${-dir.dataset.row * dir.dataset.height}px`;
+  }
+}
+
+function picture(id, name, px) {
+  const image = h("img", { src: url(id, name), class: px ? "px" : "", loading: "lazy", alt: "" });
+  if (px) image.addEventListener("load", () => { image.style.width = `${image.naturalWidth * WALK_SCALE}px`; });
+  return image;
+}
+
+function stage(id, kind, file) {
+  state.staged[id] = { ...(state.staged[id] || {}), [kind]: file };
+  state.open.add(id);
+  render(id);
+}
+
+function dropTarget(node, id, kind) {
+  node.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    node.classList.add("drop");
+  });
+  node.addEventListener("dragleave", () => node.classList.remove("drop"));
+  node.addEventListener("drop", (event) => {
+    event.preventDefault();
+    node.classList.remove("drop");
+    const file = event.dataTransfer.files[0];
+    if (file) stage(id, kind, file);
+  });
+  return node;
+}
+
+function typedFor(id, kind) {
+  return (state.typed[id] || {})[kind] || "";
+}
+
+function remember(id, kind, value) {
+  state.typed[id] = { ...(state.typed[id] || {}), [kind]: value };
+}
+
+function commentLine(item) {
+  const box = h("textarea", { rows: "2", "data-kind": "comment", placeholder: "Anything else to fix?" });
+  box.value = typedFor(item.id, "comment");
+  box.addEventListener("input", () => remember(item.id, "comment", box.value));
+  return h("div", { class: "line" }, h("label", {}, "comment"), box);
+}
+
+function field(item, kind, label, placeholder) {
+  const staged = (state.staged[item.id] || {})[kind];
+  const input = h("input", { type: "text", "data-kind": kind, placeholder, value: staged ? `file: ${staged.name}` : typedFor(item.id, kind), readonly: Boolean(staged) });
+  input.addEventListener("input", () => remember(item.id, kind, input.value));
+
+  const picker = h("input", { type: "file", accept: "image/*", hidden: true });
+  picker.addEventListener("change", () => picker.files[0] && stage(item.id, kind, picker.files[0]));
+  const clear = h("button", { onclick: () => stage(item.id, kind, null) }, "Clear");
+  return dropTarget(h("div", { class: "line" }, h("label", {}, label), input, picker, h("button", { onclick: () => picker.click() }, "Browse"), staged ? clear : null), item.id, kind);
+}
+
+function jobOf(item, kind) {
+  return { kind, staged: (state.staged[item.id] || {})[kind], text: typedFor(item.id, kind).trim() };
+}
+
+function planOf(item) {
+  const jobs = KINDS.map((kind) => jobOf(item, kind));
+  const fields = {};
+  for (const job of jobs) {
+    if (!job.staged && job.text) fields[FIELD_NAMES[job.kind]] = job.text;
+  }
+  return { uploads: jobs.filter((job) => job.staged), fields };
+}
+
+function forget(id, kinds) {
+  for (const bucket of [state.staged, state.typed]) {
+    for (const kind of kinds) if (bucket[id]) delete bucket[id][kind];
+  }
+}
+
+function absorb(detail, kinds) {
+  const at = state.trainers.findIndex((item) => item.id === detail.id);
+  state.trainers[at] = detail;
+  state.stamp[detail.id] = Date.now();
+  forget(detail.id, kinds || KINDS);
+  render(detail.id);
+  refreshBar();
+}
+
+async function guard(label, work) {
+  if (state.busy) return;
+  state.busy = true;
+  say(`${label}...`, "note");
+  try {
+    await work();
+  } catch (error) {
+    say(error, "bad");
+  } finally {
+    state.busy = false;
+  }
+}
+
+function submit(item) {
+  const { uploads, fields } = planOf(item);
+  if (!uploads.length && !Object.keys(fields).length) {
+    say("fill a field, drop a file or write a comment first", "bad");
+    return;
+  }
+  return guard(`sending ${item.name}`, async () => {
+    const lines = [];
+    for (const job of uploads) {
+      absorb(await upload(`/api/upload/${item.id}/${job.kind}?name=${encodeURIComponent(job.staged.name)}`, job.staged), [job.kind]);
+      lines.push(`${item.name} ${FIELD_NAMES[job.kind]}: ${REPLACED}`);
+    }
+    if (Object.keys(fields).length) {
+      const reply = await post(`/api/ask/${item.id}`, { fields });
+      absorb(reply.trainer, reply.results.map((result) => KIND_OF_FIELD[result.field]));
+      takeRequests(reply);
+      lines.push(...reply.results.map((result) => `${item.name} ${result.field}: ${messageOf(result.message, "sent")}`));
+    }
+    say(lines.join(" | "), "good");
+  });
+}
+
+function requestsOf(id) {
+  return state.requests.filter((entry) => entry.trainer.id === id);
+}
+
+function unresolved(id) {
+  return requestsOf(id).some((entry) => entry.status !== "done");
+}
+
+function waitingCount() {
+  return state.requests.filter((entry) => WAITING.includes(entry.status)).length;
+}
+
+function signature(entries) {
+  return JSON.stringify(entries.map((entry) => [entry.id, entry.status, entry.note]));
+}
+
+function askLine(entry) {
+  return h(
+    "div",
+    { class: "ask" },
+    h("span", { class: "tag" }, entry.field),
+    h("span", { class: "text" }, entry.text),
+    h("span", { class: `state s-${entry.status.replace(" ", "-")}` }, STATUS_TEXT[entry.status] || entry.status),
+    entry.note ? h("span", { class: "reply" }, entry.note) : null
+  );
+}
+
+function asksOf(id) {
+  return h("div", { class: "asks", id: `asks-${id}` }, requestsOf(id).slice(-ASKS_SHOWN).reverse().map(askLine));
+}
+
+function refreshAsks(id) {
+  const old = document.getElementById(`asks-${id}`);
+  if (old) old.replaceWith(asksOf(id));
+}
+
+function schedulePoll() {
+  clearTimeout(state.poll);
+  state.poll = waitingCount() > 0 ? setTimeout(pollRequests, POLL_MS) : null;
+}
+
+function takeRequests(payload) {
+  const before = new Set(state.requests.filter((entry) => entry.status !== "done").map((entry) => entry.trainer.id));
+  const old = state.requests;
+  state.requests = payload.requests;
+  const ids = new Set([...old, ...payload.requests].map((entry) => entry.trainer.id));
+  const same = (id) => signature(old.filter((entry) => entry.trainer.id === id)) === signature(requestsOf(id));
+  for (const id of ids) if (!same(id)) refreshAsks(id);
+  const flipped = [...ids].some((id) => before.has(id) !== unresolved(id));
+  if (flipped && $("asked").checked) renderAll();
+  refreshBar();
+  schedulePoll();
+}
+
+async function pollRequests() {
+  try {
+    takeRequests(await api("/api/requests"));
+  } catch (error) {
+    schedulePoll();
+  }
+}
+
+function act(item, path, text, confirmation) {
+  if (confirmation && !window.confirm(confirmation)) return;
+  guard(text, async () => {
+    absorb(await post(`${path}/${item.id}`));
+    say(`${item.name}: done`, "good");
+  });
+}
+
+function applyMany(ids) {
+  guard(`applying ${ids.length} trainer${ids.length === 1 ? "" : "s"} to the mod`, async () => {
+    const result = await post("/api/apply", { ids });
+    result.rows.forEach((row) => absorb(row));
+    say(`applied ${result.applied.length} to the mod, ${result.pending.length} still pending`, "good");
+  });
+}
+
+function sheetView(item) {
+  const original = state.original.has(item.id);
+  const flip = h("button", { onclick: () => { original ? state.original.delete(item.id) : state.original.add(item.id); render(item.id); } }, original ? "Show background removed" : "Show original");
+  const note = item.override.keyed ? `background ${item.override.keyed} removed` : "no solid background found, used as is";
+  return h("figure", { class: "sheetview" }, picture(item.id, original ? "sheet" : "keyed", false), h("figcaption", {}, note, " ", flip));
+}
+
+function previewPanel(item) {
+  const name = (suffix) => (item.pending ? `preview-${suffix}` : suffix);
+  return h(
+    "div",
+    { class: "preview" },
+    h("figure", {}, picture(item.id, name("portrait")), h("figcaption", {}, item.pending ? "new bust" : "bust in the mod")),
+    h("figure", {}, walker(item.id), h("figcaption", {}, item.pending ? "new walk" : "walk in the mod")),
+    item.override && item.override.sheet ? sheetView(item) : null,
+    h(
+      "div",
+      {},
+      item.pending ? h("button", { class: "go", onclick: () => applyMany([item.id]) }, "Apply to mod") : null,
+      " ",
+      item.undo ? h("button", { onclick: () => act(item, "/api/undo", `undoing the last change for ${item.name}`) }, "Undo") : null
+    )
+  );
+}
+
+function sourceNote(item) {
+  if (!item.override) return null;
+  const lines = Object.entries(item.override.sources).filter(([, source]) => source).map(([kind, source]) => `${kind}: ${source}`);
+  if (item.override.default_walker) lines.push("sprite: default walker chosen");
+  return h("p", { class: "note" }, `edited ${item.override.time}`, lines.length ? ` | ${lines.join(" | ")}` : "");
+}
+
+function editorOf(item) {
+  const box = h("div", { class: "editor" });
+  box.append(
+    field(item, "art", "art", "image link, DeviantArt page link, file path or a note for the agent"),
+    field(item, "sheet", "sprite", "walking sheet link, file path or a note for the agent (4x4 grid)"),
+    commentLine(item)
+  );
+  box.append(
+    h(
+      "div",
+      { class: "actions" },
+      h("button", { class: "go", onclick: () => submit(item) }, "Submit"),
+      h("button", { onclick: () => act(item, "/api/default-walker", `giving ${item.name} the default walker`) }, "Use default walker"),
+      h("button", { class: "warn", onclick: () => act(item, "/api/reset", `resetting ${item.name}`, `Reset ${item.name} to the original art and sprite?`) }, "Reset to original")
+    ),
+    sourceNote(item)
+  );
+  if (item.pending || item.undo || (item.override && item.override.sheet)) box.append(previewPanel(item));
+  return box;
+}
+
+function rowOf(item) {
+  const art = dropTarget(h("div", { class: "cell", title: "drop an image to replace the art" }, picture(item.id, "art")), item.id, "art");
+  const sprite = dropTarget(
+    h("div", { class: "cell", title: "drop a sheet to replace the sprite" }, picture(item.id, "still-0", true), item.pending ? null : walker(item.id)),
+    item.id,
+    "sheet"
+  );
+  const open = state.open.has(item.id);
+  const tags = [h("span", { class: "tag" }, item.source), item.debut ? h("span", { class: "tag" }, item.debut) : null];
+  if (item.override) tags.push(h("span", { class: "tag edited" }, "edited"));
+  if (item.pending) tags.push(h("span", { class: "tag pending" }, "pending"));
+  const top = h(
+    "div",
+    { class: "top" },
+    h("div", { class: "cell" }, picture(item.id, "portrait")),
+    art,
+    sprite,
+    h("div", { class: "who" }, h("b", {}, item.name), h("small", {}, [item.region, item.id].filter(Boolean).join(" | ")), h("div", {}, tags)),
+    h("button", { onclick: () => toggle(item.id) }, open ? "Close" : "Edit")
+  );
+  const row = h("div", { class: item.pending ? "row pending" : "row", id: `row-${item.id}` }, top, asksOf(item.id));
+  if (open) row.append(editorOf(item));
+  return row;
+}
+
+function toggle(id) {
+  if (state.open.has(id)) state.open.delete(id);
+  else state.open.add(id);
+  render(id);
+}
+
+function render(id) {
+  const old = document.getElementById(`row-${id}`);
+  const item = find(id);
+  if (old && item) old.replaceWith(rowOf(item));
+}
+
+function renderAll() {
+  const list = $("list");
+  list.replaceChildren();
+  let total = 0;
+  for (const group of state.groups) {
+    const members = state.trainers.filter((item) => item.group === group.key && shown(item));
+    if (!members.length) continue;
+    total += members.length;
+    list.append(h("h2", {}, `${group.label} (${members.length})`), ...members.map(rowOf));
+  }
+  $("count").textContent = `${total} of ${state.trainers.length} trainers`;
+  refreshBar();
+}
+
+function refreshBar() {
+  const count = pendingIds().length;
+  $("applyAll").disabled = count === 0;
+  $("applyAll").textContent = count ? `Apply all pending (${count})` : "Apply all pending";
+  const waiting = waitingCount();
+  $("waiting").textContent = waiting ? `${waiting} waiting for the agent` : "";
+}
+
+function gameOptions() {
+  const counted = state.games.map((game) => [game, state.trainers.filter((item) => item.debut === game).length]);
+  return counted.filter(([, count]) => count > 0).map(([game, count]) => h("option", { value: game }, `${game} (${count})`));
+}
+
+async function boot() {
+  const data = await api("/api/trainers");
+  state.groups = data.groups;
+  state.games = data.games;
+  state.trainers = data.trainers;
+  $("category").replaceChildren(h("option", { value: "" }, "all categories"), ...data.groups.map((group) => h("option", { value: group.key }, group.label)));
+  $("game").replaceChildren(h("option", { value: "" }, "all games"), ...gameOptions());
+  await pollRequests();
+  renderAll();
+  say(`${data.trainers.length} trainers, ${data.pending.length} pending`, data.pending.length ? "note" : "");
+}
+
+for (const id of ["category", "game", "walker", "asked"]) $(id).addEventListener("change", renderAll);
+$("query").addEventListener("input", renderAll);
+$("applyAll").addEventListener("click", () => applyMany(pendingIds()));
+window.addEventListener("dragover", (event) => event.preventDefault());
+window.addEventListener("drop", (event) => event.preventDefault());
+if (!reduced) setInterval(tick, TICK_MS);
+boot().catch((error) => say(error, "bad"));
+</script>
+</body>
+</html>

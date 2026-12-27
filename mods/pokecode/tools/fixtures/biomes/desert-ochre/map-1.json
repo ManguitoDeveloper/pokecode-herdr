@@ -1,0 +1,38 @@
+{
+ "name": "Sample",
+ "seed": 5,
+ "camp": {
+  "at": [
+   14,
+   12
+  ]
+ },
+ "theme": "desert-ochre-sample",
+ "biome": "desert",
+ "variant": "ochre",
+ "family": "palm",
+ "tiers": 1,
+ "landmark": {
+  "cave": [
+   32,
+   9
+  ]
+ },
+ "props": [
+  [
+   "desert-plant",
+   20,
+   8
+  ],
+  [
+   "desert-boulder",
+   38,
+   14
+  ],
+  [
+   "desert-plant",
+   26,
+   10
+  ]
+ ]
+}

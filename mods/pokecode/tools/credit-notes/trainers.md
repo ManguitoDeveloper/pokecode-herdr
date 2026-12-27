@@ -1,0 +1,107 @@
+Trainer dialog portraits and map sprites come from the scraped roster (`assets/sprites/trainer/<group>_<name>/`, built by `tools/sprites/roster.py`). The portraits are the head and shoulders of the official artwork from Bulbapedia (Bulbagarden Archives; characters © Nintendo / Creatures / GAME FREAK), cropped, trimmed and downscaled by the same script. Where a character first had 3D renders, the 2D artwork of the original games replaced them (listed below). Artwork credit: The Pokémon Company, Ken Sugimori and Game Freak artists, via Bulbagarden Archives. The "debut game" shown for each trainer is the game they first appear in, grouped as Bulbapedia groups the games, compiled by hand in `tools/sprites/debut.py`. For the official artwork there is no permission stated; included as fan work, see NOTICE.
+
+The map sprites are 4-direction walking sheets, picked in this order: the fan game Pokémon Indigo, the fan game Pokémon Insurgence (their own sprite credits apply; the individual artists are not named in the download), then the web sources below. Sheets in the DS layout (a small and a large panel on a solid background) and sheets that carry a picture panel beside the walk column are cropped and keyed by the same script. Trainers without a sheet walk with the default walker, the Iberia sheet listed under Trainer. No permission stated; included as fan work, see NOTICE.
+
+- Gen 4 overworld sprites (Ethan, Lyra, Lucas, Will, Karen, Aaron, Bertha, Lucian, Professor Elm, Professor Rowan): https://www.eeveeexpo.com/resources/404/ , compiled by Vanilla Sunshine; sprites by Neo-Spriteman, Purple Zaffre, Maicerochico and Atomic Reactor.
+- Gen 5 characters in Gen 4 style, OW PACK v2 (Chili, Cilan, Cress, Lenora, Burgh, Elesa, Clay, Skyla, Brycen, Drayden, Iris, Cheren, Roxie, Marlon, Shauntal, Grimsley, Caitlin, Marshal, Alder, Emmet, Hilbert, Hilda, Nate, Rosa): https://eeveeexpo.com/threads/2461/ , by DiegoWT.
+- Alola, Galar, Paldea, Kalos, Hoenn and Blueberry League trainers (Kahili, Lacey, Poppy, Allister, Avery, Bea, Bede, Peony, Kabu, Klara, Marnie, Melony, Milo, Nessa, Opal, Piers, Raihan, Grant, Valerie, Clemont, Wallace, Brassius, Grusha, Katy, Larry, Ryme, Tulip, Gloria, Victor, Professor Sada, Professor Turo): https://www.deviantart.com/diegowt , by DiegoWT.
+- Phoebe sprite: https://www.deviantart.com/zender1752/art/Pokemon-ORAS---Phoebe---Overorld-sprite-1368663086 , by zender1752.
+- Hala sprite (Google Images, author unknown): https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/i/86c8f45c-c100-4cf7-a5a6-d6400ae02a56/dbfzcar-98537e8e-d2be-4bba-95ba-c937198e06ca.png
+- Professor Burnet sprite (Google Images, author unknown): https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/i/86c8f45c-c100-4cf7-a5a6-d6400ae02a56/dbgapt7-cc69dc6a-2828-45c4-8e8d-3dd2bd921c6f.png
+- Selene sprite (Google Images, author unknown): https://fc08.deviantart.net/fs71/f/2013/039/6/d/the_champion__alice_overworld_sprite_by_rayd12smitty-d5uac9a.png
+- Akari sprite (Google Images, author unknown): https://i.redd.it/pt202xvowsff1.png
+- May sprite: supplied by the maintainer, DS layout; author not recorded.
+- Agatha artwork: https://archives.bulbagarden.net/wiki/File:FireRed_LeafGreen_Agatha.png
+- Blaine artwork: https://archives.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Blaine.png
+- Brock artwork: https://archives.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Brock.png
+- Byron artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Byron.png
+- Candice artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Candice.png
+- Crasher Wake artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Crasher_Wake.png
+- Erika artwork: https://archives.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Erika.png
+- Fantina artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Fantina.png
+- Gardenia artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Gardenia.png
+- Giovanni artwork: https://archives.bulbagarden.net/wiki/File:FireRed_LeafGreen_Giovanni.png
+- Koga artwork: https://archives.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Koga.png
+- Maylene artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Maylene.png
+- Misty artwork: https://archives.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Misty.png
+- Roark artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Roark.png
+- Sabrina artwork: https://archives.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Sabrina.png
+- Volkner artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Volkner.png
+- Bruno artwork: https://archives.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Bruno.png
+- Lance artwork: https://archives.bulbagarden.net/wiki/File:HeartGold_SoulSilver_Lance.png
+- Lorelei artwork: https://archives.bulbagarden.net/wiki/File:FireRed_LeafGreen_Lorelei.png
+- Cynthia artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Cynthia.png
+- Lucas artwork: https://archives.bulbagarden.net/wiki/File:Platinum_Lucas.png
+- Professor Oak artwork: https://archives.bulbagarden.net/wiki/File:FireRed_LeafGreen_Professor_Oak.png
+- Professor Rowan artwork: https://archives.bulbagarden.net/wiki/File:Diamond_Pearl_Rowan.png
+- Kris artwork: https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/d304f3f3-baf0-43e9-8049-8674a1873404/de02d99-f4a35d82-2098-4d30-b628-d4620ee839cc.png/v1/fill/w_600,h_1038/pokemon_kris_by_bhalsketchit_de02d99-fullview.png
+- Calem sprite: tedbited15, updated by mohammadataya (DeviantArt), hand-cut to a 4×4 walk sheet
+- Lucas sprite: tebited15 (DeviantArt), hand-cut to a 4×4 walk sheet
+- Dawn sprite: DS overworld rip supplied by the maintainer, hand-cut to a 4×4 walk sheet
+- Akari sprite: DS-style overworld rip supplied by the maintainer, hand-cut to a 4×4 walk sheet
+- Hilbert sprite: Black/White overworld sheet supplied by the maintainer, hand-cut to a 4×4 walk sheet
+- Selene sprite: https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/5daa3a21-2cb9-46d9-a555-5f2cfbb700e8/da7g85d-feba1d1b-f227-43ec-9093-1e5af3d94956.png (DeviantArt, by zender1752: the same uploader folder as the Bea sheet), hand-cut to a 4×4 walk sheet
+- Rei sprite: https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/5daa3a21-2cb9-46d9-a555-5f2cfbb700e8/deezppe-a9794343-b7fb-4399-9b0b-4e6ae24bb0ed.png
+- Elio sprite: https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/5daa3a21-2cb9-46d9-a555-5f2cfbb700e8/daa7ewa-575338f5-303c-4e3b-a5cc-855cb8343767.png
+- Gloria and Victor sprites: DS-style overworld rips supplied by the maintainer, cleaned and hand-cut to 4×4 walk sheets
+- Florian and Juliana sprites: DS-style overworld rips supplied by the maintainer (blue-hat outfit, matching the artwork), hand-cut to 4×4 walk sheets
+- Nate sprite: Black 2/White 2 overworld sheet supplied by the maintainer (rip credited to Dazz), hand-cut to a 4×4 walk sheet
+- Rosa sprite: Black 2/White 2 overworld sheet supplied by the maintainer (rip credited to redblueyellow), hand-cut to a 4×4 walk sheet
+- Bea sprite: Sword/Shield overworld sprite by zender1752 (DeviantArt, https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/5daa3a21-2cb9-46d9-a555-5f2cfbb700e8/ddlc7mu-80fefe34-0e70-47b9-bff6-719be9ed0792.png), hand-cut to a 4×4 walk sheet
+- Brock sprite: overworld sprite by zender1752 (DeviantArt, https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/5daa3a21-2cb9-46d9-a555-5f2cfbb700e8/daddjre-414f6912-fc52-462d-aafd-28dcdb9e179f.png), hand-cut to a 4×4 walk sheet
+- The Rei and Elio sprites above come from the same zender1752 uploader folder.
+- Johto gym leaders (Bugsy, Whitney, Morty, Chuck, Jasmine, Pryce, Clair) sprites: one HGSS-style overworld sheet supplied by the maintainer, author not recorded, hand-cut to 4×4 walk sheets
+- Falkner artwork (HeartGold/SoulSilver, via the Pokémon Shipping Fandom wiki): https://static.wikia.nocookie.net/shipping/images/8/83/Falkner_Cover.png ; sprite from the maintainer's Johto gym leader sheet
+- Clemont sprite: overworld sprite by zender1752 (DeviantArt, https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/5daa3a21-2cb9-46d9-a555-5f2cfbb700e8/dacmr0u-94c037fb-70fd-46ab-a93e-7349e448d122.png), hand-cut to a 4×4 walk sheet
+- Cilan artwork: https://static.wikia.nocookie.net/pokemon/images/7/79/Cilan.png/revision/latest?cb=20250131181212
+- Drayden sprite: https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/3843343d-0c8a-43a4-ae18-88ea99f60557/dcu0eer-f3618d90-2f83-411d-8844-78cb79bea0a3.png
+- Professor Rowan sprite: DPPt overworld sprite by zender1752 (DeviantArt, https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/5daa3a21-2cb9-46d9-a555-5f2cfbb700e8/desfngr-207c3693-5f86-4084-9c72-21b867c8b3f8.png), hand-cut to a 4×4 walk sheet
+- Iris sprite: Black 2/White 2 champion outfit from an overworld sheet supplied by the maintainer, author not recorded, colour-cleaned and hand-cut to a 4×4 walk sheet
+- Klara sprite: Sword/Shield overworld sprite by zender1752 (DeviantArt, https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/5daa3a21-2cb9-46d9-a555-5f2cfbb700e8/de60ezk-44b87979-8583-4acd-951e-c22658190c59.png), hand-cut to a 4×4 walk sheet
+- Korrina sprite: overworld sheet supplied by the maintainer, author not recorded, foot shadow removed and cut to a 4×4 walk sheet
+- Marnie sprite: overworld sheet supplied by the maintainer, author not recorded, colour-cleaned and cut to a 4×4 walk sheet
+- Nessa, Olympia, Peony and Ramos sprites: overworld sheets supplied by the maintainer, author not recorded, halved to native size and cut to 4×4 walk sheets
+- Roark sprite: DS-style overworld panel supplied by the maintainer, author not recorded; seven frames rebuilt into a 4×4 walk sheet (right side mirrored from left)
+- Roxie sprite: overworld sheet supplied by the maintainer, author not recorded, colour-cleaned and cut to a 4×4 walk sheet
+- Marnie art: white gaps beside the neck cleared
+- Skyla sprite: "Skyla Sprite Remake" overworld frames by Mid117 ("Give credit if used"), rebuilt into a 4×4 walk sheet
+- Valerie and Viola sprites: overworld sheets supplied by the maintainer, author not recorded, halved to native size and cut to 4×4 walk sheets (Valerie in wider frames for her sleeves)
+- Tate and Liza sprite: both twins from the Indigo sheets (hoennVito and hoennLeti) walking side by side; the sheets have no back view, so walking up reuses the front frame
+- Volkner sprite: Game Boy-size overworld sheet supplied by the maintainer, author not recorded, shown at 3× so he matches the other trainers' height
+- Ethan sprite: DS-style overworld sheet supplied by the maintainer, author not recorded, colour-cleaned from the large panel and cut to a 4×4 walk sheet
+- Wulfric sprite: overworld sheet supplied by the maintainer, author not recorded; the picture was shrunk and compressed, rebuilt at native size by palette snapping
+- Aaron sprite: NPC 78 from the Gen 4 OW Collection compiled by Vanilla Sunshine (with Neo-Spriteman, Purple Zaffre, Maicerochico and Atomic Reactor), replacing the wrong teal-haired NPC 58
+- Acerola sprite: DS-style overworld sheet supplied by the maintainer, author not recorded, colour-cleaned from the large panel and cut to a 4×4 walk sheet
+- Caitlin sprite: Game Boy-size overworld sheet supplied by the maintainer, author not recorded, shown at 3× so she matches the other trainers' height
+- Katy sprite: DS-style overworld sheet supplied by the maintainer, author not recorded, cut from the large panel to a 4×4 walk sheet
+- Drake sprite: Game Boy-size overworld sheet supplied by the maintainer, author not recorded, cleaned to native pixels and shown at 3×; no other Drake sprite was on disk
+- Sabrina sprite: DS-style overworld sheet supplied by the maintainer, author not recorded, colour-cleaned from the large panel and cut to a 4×4 walk sheet
+- Drayton sprite: Game Boy-size overworld sheet supplied by the maintainer, author not recorded, shown at 3× so he matches the other trainers' height
+- Rika sprite: Indigo "cayena" overworld (Rika's Spanish name), moved from Hassel, who had it by mistake
+- Grimsley art: supplied by the maintainer, source not recorded, white outline removed
+- Hop, Volo and Dendra: new trainers (Hop and Volo in the new Rivals group); art and DS-style overworld sheets supplied by the maintainer, authors not recorded, cut from the large panels to 4×4 walk sheets
+- Bede sprite: Game Boy-size overworld sheet supplied by the maintainer, author not recorded, shown at 3× so he matches the other trainers' height
+- Professor Turo sprite: DS-style overworld sheet supplied by the maintainer, author not recorded, colour-cleaned from the large panel and cut to a 4×4 walk sheet
+- Emma: new trainer in the Rivals group; art supplied by the maintainer (black background and white sticker border removed), overworld sheet supplied by the maintainer, authors not recorded
+- Kofu sprite: "Kofu Trainer Sprite" overworld frames by Mid117 ("Give credit if used"), used as supplied (small, compressed) and rebuilt into a 4×4 walk sheet
+- Professor Sada sprite: DS-style overworld sheet supplied by the maintainer, author not recorded, cut from the large panel to a 4×4 walk sheet
+- Professor Magnolia sprite: Game Boy-size overworld sheet supplied by the maintainer, author not recorded, shown at 3× so she matches the other trainers' height
+- Professor Juniper sprite: overworld sheet supplied by the maintainer, author not recorded, halved to native size and cut to a 4×4 walk sheet
+- Professor Birch sprite: overworld sheet supplied by the maintainer, author not recorded, halved to native size and cut to a 4×4 walk sheet
+- Cynthia sprite: overworld sheet supplied by the maintainer, author not recorded, halved to native size, foot shadow removed and cut to a 4×4 walk sheet
+- Blue: art and overworld sheet supplied by the maintainer, sources not recorded, sheet halved to native size and cut to a 4×4 walk sheet
+- Leaf sprite: DS-style overworld sheet supplied by the maintainer, author not recorded, colour-cleaned from the large panel and cut to a 4×4 walk sheet
+- Green: new trainer in the Rivals group; art supplied by the maintainer (white background removed), DS-style overworld sheet supplied by the maintainer, authors not recorded
+- Wikstrom sprite: DS-style overworld sheet supplied by the maintainer, author not recorded, cut from the large panel to a 4×4 walk sheet
+- Siebold sprite: DS-style overworld sheet supplied by the maintainer, author not recorded, cut from the large panel to a 4×4 walk sheet
+- Lillie: new trainer in the Rivals group; art and DS-style overworld sheet supplied by the maintainer, authors not recorded, sheet cut from the large panel to a 4×4 walk sheet
+- Brendan, Lyra: walk sheets from the maintainer (DS overworld rips), cut and applied 2026-11-18.
+- Flint: walk sheet from the maintainer (Game Boy-size overworld), cut at 3x and applied 2026-11-18.
+- Hassel: walk sheet from the maintainer (DS overworld rip), cut and applied 2026-11-18.
+- Mallow (art + walk), Olivia (walk): from the maintainer, cut and applied 2026-11-18.
+- Sidney: walk sheet from the maintainer (2x RMXP sheet, re-aligned, ground shadow removed), applied 2026-11-18.
+- Nemona: walk sheet from the maintainer (2x RMXP sheet), applied 2026-11-18.
+- Larry: walk sheet from the maintainer (DS overworld rip), cut and applied 2026-11-18.
+- Rivals Silver, Barry, Bianca, Hugh, N: walk sheets from the Gen 4 pack by Vanilla Sunshine et al. and from DiegoWT's OW pack v2; 14 rival artworks from Bulbagarden Archives.
+- Rivals Arven, Barry, Bianca, Carmine, Gladion, Hau, N, Penny, Shauna, Silver, Tierno, Trevor, Wally: walk sheets supplied by the maintainer 2026-11-18 (N: Luckygirl88 et al.; Silver: SakuraMota; authors of the other sheets not recorded), cut and applied. Palmer (frontier brains): Gen 4 pack NPC-43 (Vanilla Sunshine et al.), official art.
+- Juan sprite: https://images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com/f/3843343d-0c8a-43a4-ae18-88ea99f60557/dbitowy-156d2167-cc39-4c75-b097-77be77fe1569.png

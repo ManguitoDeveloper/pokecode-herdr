@@ -1,0 +1,780 @@
+{
+ "source": "tilesetnorte",
+ "pieces": {
+  "rim-nw": [
+   3,
+   72
+  ],
+  "rim": [
+   4,
+   72
+  ],
+  "rim-ne": [
+   5,
+   72
+  ],
+  "wall-w": [
+   3,
+   73
+  ],
+  "fill": [
+   4,
+   73
+  ],
+  "wall-e": [
+   5,
+   73
+  ],
+  "face-upper-w": [
+   3,
+   74
+  ],
+  "face-upper": [
+   4,
+   74
+  ],
+  "face-upper-e": [
+   5,
+   74
+  ],
+  "face-lower-w": [
+   3,
+   75
+  ],
+  "face-lower": [
+   4,
+   75
+  ],
+  "face-lower-e": [
+   5,
+   75
+  ],
+  "inner-se-upper": [
+   6,
+   71
+  ],
+  "inner-sw-upper": [
+   7,
+   71
+  ],
+  "inner-se-lower": [
+   6,
+   72
+  ],
+  "inner-sw-lower": [
+   7,
+   72
+  ]
+ },
+ "outer": {
+  "nw": "rim-nw",
+  "ne": "rim-ne",
+  "sw": [
+   "face-upper-w",
+   "face-lower-w"
+  ],
+  "se": [
+   "face-upper-e",
+   "face-lower-e"
+  ]
+ },
+ "inner": {
+  "se": [
+   "inner-se-upper",
+   "inner-se-lower"
+  ],
+  "sw": [
+   "inner-sw-upper",
+   "inner-sw-lower"
+  ],
+  "ne": null,
+  "nw": null
+ },
+ "cave": {
+  "col": 4,
+  "row": 67,
+  "w": 3,
+  "h": 3
+ },
+ "levels": 3,
+ "kits": {
+  "ice-mass": {
+   "sheet": "tileset2",
+   "shape": "B",
+   "pieces": {
+    "rim-nw": [
+     0,
+     678
+    ],
+    "rim": [
+     1,
+     678
+    ],
+    "rim-ne": [
+     2,
+     678
+    ],
+    "wall-w": [
+     0,
+     679
+    ],
+    "fill": [
+     1,
+     679
+    ],
+    "wall-e": [
+     2,
+     679
+    ],
+    "face-upper-w": [
+     0,
+     680
+    ],
+    "face-upper": [
+     1,
+     680
+    ],
+    "face-upper-e": [
+     2,
+     680
+    ],
+    "face-lower-w": [
+     0,
+     681
+    ],
+    "face-lower": [
+     1,
+     681
+    ],
+    "face-lower-e": [
+     2,
+     681
+    ],
+    "inner-se-lower": [
+     3,
+     680
+    ],
+    "inner-sw-lower": [
+     4,
+     680
+    ],
+    "inner-se-upper": [
+     3,
+     679
+    ],
+    "inner-sw-upper": [
+     4,
+     679
+    ]
+   }
+  },
+  "snow-terrace": {
+   "sheet": "tileset2",
+   "shape": "B",
+   "pieces": {
+    "rim-nw": [
+     5,
+     678
+    ],
+    "rim": [
+     6,
+     678
+    ],
+    "rim-ne": [
+     7,
+     678
+    ],
+    "wall-w": [
+     5,
+     679
+    ],
+    "fill": [
+     1,
+     675
+    ],
+    "wall-e": [
+     7,
+     679
+    ],
+    "face-upper-w": [
+     5,
+     680
+    ],
+    "face-upper": [
+     6,
+     680
+    ],
+    "face-upper-e": [
+     7,
+     680
+    ],
+    "face-lower-w": [
+     5,
+     681
+    ],
+    "face-lower": [
+     6,
+     681
+    ],
+    "face-lower-e": [
+     7,
+     681
+    ],
+    "inner-se-lower": [
+     6,
+     683
+    ],
+    "inner-sw-lower": [
+     7,
+     683
+    ],
+    "inner-se-upper": [
+     6,
+     682
+    ],
+    "inner-sw-upper": [
+     7,
+     682
+    ]
+   }
+  },
+  "ice-pyramid": {
+   "sheet": "tileset2",
+   "shape": "A",
+   "pieces": {
+    "rim-nw": [
+     5,
+     719
+    ],
+    "rim": [
+     6,
+     719
+    ],
+    "rim-ne": [
+     7,
+     719
+    ],
+    "wall-w": [
+     5,
+     720
+    ],
+    "fill": [
+     6,
+     720
+    ],
+    "wall-e": [
+     7,
+     720
+    ],
+    "face-w": [
+     5,
+     721
+    ],
+    "face": [
+     6,
+     721
+    ],
+    "face-e": [
+     7,
+     721
+    ]
+   }
+  },
+  "wall-brown-A": {
+   "sheet": "tileset",
+   "shape": "A",
+   "pieces": {
+    "rim-nw": [
+     0,
+     476
+    ],
+    "rim": [
+     1,
+     476
+    ],
+    "rim-ne": [
+     2,
+     476
+    ],
+    "wall-w": [
+     0,
+     477
+    ],
+    "fill": [
+     1,
+     477
+    ],
+    "wall-e": [
+     2,
+     477
+    ],
+    "face-w": [
+     0,
+     478
+    ],
+    "face": [
+     1,
+     478
+    ],
+    "face-e": [
+     2,
+     478
+    ],
+    "inner-se": [
+     3,
+     476
+    ],
+    "inner-sw": [
+     4,
+     476
+    ],
+    "inner-ne": [
+     3,
+     477
+    ],
+    "inner-nw": [
+     4,
+     477
+    ]
+   }
+  },
+  "wall-brown-B": {
+   "sheet": "tileset",
+   "shape": "A",
+   "pieces": {
+    "rim-nw": [
+     2,
+     723
+    ],
+    "rim": [
+     3,
+     723
+    ],
+    "rim-ne": [
+     4,
+     723
+    ],
+    "wall-w": [
+     2,
+     724
+    ],
+    "fill": [
+     3,
+     724
+    ],
+    "wall-e": [
+     4,
+     724
+    ],
+    "face-w": [
+     2,
+     725
+    ],
+    "face": [
+     3,
+     725
+    ],
+    "face-e": [
+     4,
+     725
+    ],
+    "inner-se": [
+     0,
+     728
+    ],
+    "inner-sw": [
+     1,
+     728
+    ],
+    "inner-ne": [
+     0,
+     729
+    ],
+    "inner-nw": [
+     1,
+     729
+    ]
+   }
+  },
+  "wall-grey-blue": {
+   "sheet": "tileset",
+   "shape": "A",
+   "pieces": {
+    "rim-nw": [
+     0,
+     851
+    ],
+    "rim": [
+     1,
+     851
+    ],
+    "rim-ne": [
+     2,
+     851
+    ],
+    "wall-w": [
+     0,
+     852
+    ],
+    "fill": [
+     1,
+     852
+    ],
+    "wall-e": [
+     2,
+     852
+    ],
+    "face-w": [
+     0,
+     853
+    ],
+    "face": [
+     1,
+     853
+    ],
+    "face-e": [
+     2,
+     853
+    ],
+    "inner-sw": [
+     5,
+     852
+    ],
+    "inner-se": [
+     6,
+     852
+    ],
+    "inner-nw": [
+     5,
+     853
+    ],
+    "inner-ne": [
+     6,
+     853
+    ]
+   }
+  },
+  "plateau-orange": {
+   "sheet": "tileset",
+   "shape": "B",
+   "pieces": {
+    "rim-nw": [
+     3,
+     72
+    ],
+    "rim": [
+     4,
+     72
+    ],
+    "rim-ne": [
+     5,
+     72
+    ],
+    "wall-w": [
+     3,
+     73
+    ],
+    "fill": [
+     4,
+     73
+    ],
+    "wall-e": [
+     5,
+     73
+    ],
+    "face-upper-w": [
+     3,
+     74
+    ],
+    "face-upper": [
+     4,
+     74
+    ],
+    "face-upper-e": [
+     5,
+     74
+    ],
+    "face-lower-w": [
+     3,
+     75
+    ],
+    "face-lower": [
+     4,
+     75
+    ],
+    "face-lower-e": [
+     5,
+     75
+    ],
+    "inner-se-lower": [
+     6,
+     72
+    ],
+    "inner-sw-lower": [
+     7,
+     72
+    ],
+    "inner-se-upper": [
+     6,
+     71
+    ],
+    "inner-sw-upper": [
+     7,
+     71
+    ]
+   }
+  },
+  "plateau-ochre-altamira": {
+   "sheet": "altamira",
+   "shape": "B",
+   "pieces": {
+    "rim-nw": [
+     0,
+     785
+    ],
+    "rim": [
+     1,
+     785
+    ],
+    "rim-ne": [
+     2,
+     785
+    ],
+    "wall-w": [
+     0,
+     786
+    ],
+    "fill": [
+     1,
+     786
+    ],
+    "wall-e": [
+     2,
+     786
+    ],
+    "face-upper-w": [
+     0,
+     787
+    ],
+    "face-upper": [
+     1,
+     787
+    ],
+    "face-upper-e": [
+     2,
+     787
+    ],
+    "face-lower-w": [
+     0,
+     788
+    ],
+    "face-lower": [
+     1,
+     788
+    ],
+    "face-lower-e": [
+     2,
+     788
+    ],
+    "inner-se-lower": [
+     3,
+     786
+    ],
+    "inner-sw-lower": [
+     4,
+     786
+    ],
+    "inner-se-upper": [
+     3,
+     785
+    ],
+    "inner-sw-upper": [
+     4,
+     785
+    ]
+   }
+  },
+  "plateau-volcanic": {
+   "sheet": "cinereo",
+   "shape": "B",
+   "pieces": {
+    "rim-nw": [
+     3,
+     72
+    ],
+    "rim": [
+     4,
+     72
+    ],
+    "rim-ne": [
+     5,
+     72
+    ],
+    "wall-w": [
+     3,
+     73
+    ],
+    "fill": [
+     4,
+     73
+    ],
+    "wall-e": [
+     5,
+     73
+    ],
+    "face-upper-w": [
+     3,
+     74
+    ],
+    "face-upper": [
+     4,
+     74
+    ],
+    "face-upper-e": [
+     5,
+     74
+    ],
+    "face-lower-w": [
+     3,
+     75
+    ],
+    "face-lower": [
+     4,
+     75
+    ],
+    "face-lower-e": [
+     5,
+     75
+    ],
+    "inner-se-lower": [
+     6,
+     72
+    ],
+    "inner-sw-lower": [
+     7,
+     72
+    ],
+    "inner-se-upper": [
+     6,
+     71
+    ],
+    "inner-sw-upper": [
+     7,
+     71
+    ]
+   }
+  },
+  "lava-mound": {
+   "sheet": "cinereo",
+   "shape": "B",
+   "pieces": {
+    "rim-nw": [
+     1,
+     83
+    ],
+    "rim": [
+     2,
+     83
+    ],
+    "rim-ne": [
+     3,
+     83
+    ],
+    "wall-w": [
+     1,
+     84
+    ],
+    "fill": [
+     2,
+     84
+    ],
+    "wall-e": [
+     3,
+     84
+    ],
+    "face-upper-w": [
+     1,
+     85
+    ],
+    "face-upper": [
+     2,
+     85
+    ],
+    "face-upper-e": [
+     3,
+     85
+    ],
+    "face-lower-w": [
+     1,
+     86
+    ],
+    "face-lower": [
+     2,
+     86
+    ],
+    "face-lower-e": [
+     3,
+     86
+    ]
+   }
+  },
+  "wall-tan-slate": {
+   "sheet": "madrid",
+   "shape": "A",
+   "pieces": {
+    "rim-nw": [
+     0,
+     851
+    ],
+    "rim": [
+     1,
+     851
+    ],
+    "rim-ne": [
+     2,
+     851
+    ],
+    "wall-w": [
+     0,
+     852
+    ],
+    "fill": [
+     1,
+     852
+    ],
+    "wall-e": [
+     2,
+     852
+    ],
+    "face-w": [
+     0,
+     853
+    ],
+    "face": [
+     1,
+     853
+    ],
+    "face-e": [
+     2,
+     853
+    ],
+    "inner-sw": [
+     5,
+     852
+    ],
+    "inner-se": [
+     6,
+     852
+    ],
+    "inner-nw": [
+     5,
+     853
+    ],
+    "inner-ne": [
+     6,
+     853
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,14 @@
+{
+  "version": 2,
+  "source": { "repo": "PMDCollab/SpriteCollab", "ref": "1fe2c7c054fb9bb2ba492eb4a96288c229176348" },
+  "scale": 2,
+  "density": 2,
+  "format": "webp",
+  "species": {
+    "0065": { "key": "alakazam", "name": "Alakazam", "size": [64, 96], "anchor": [32, 84], "form": null, "shiny": false, "anims": { "hop": { "dirs": 8, "ms": 600 } }, "hash": "5c1f0a8e3b7d4296a0e1d8f2c4b6a937e0d5f81c2a4b6e8091d3f5a7c9e1b30" },
+    "0161": { "key": "sentret", "name": "Sentret", "size": [48, 64], "anchor": [24, 56], "form": null, "shiny": false, "hash": "a94e2d7b0c3f61588e4a1b9d6f20c7e35b8d1a4f9e6c203b7d5a8f1e4c9b6027" }
+  },
+  "trainer": { "size": [32, 48], "anchor": [16, 46] },
+  "pool": ["0065", "0161"],
+  "missing": { "species": [], "icons": [] }
+}

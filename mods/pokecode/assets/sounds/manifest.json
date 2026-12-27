@@ -1,0 +1,329 @@
+{
+  "v": 1,
+  "files": {
+    "ME/BP get": {
+      "ms": 4142
+    },
+    "ME/Badge get": {
+      "ms": 5225
+    },
+    "ME/Battle capture success": {
+      "ms": 4033
+    },
+    "ME/Berry get": {
+      "ms": 1766
+    },
+    "ME/Bug catching 1st": {
+      "ms": 4017
+    },
+    "ME/Bug catching 2nd": {
+      "ms": 3595
+    },
+    "ME/Bug catching 3rd": {
+      "ms": 1912
+    },
+    "ME/Egg get": {
+      "ms": 2646
+    },
+    "ME/Evolution start": {
+      "ms": 1298
+    },
+    "ME/Evolution success": {
+      "ms": 4033
+    },
+    "ME/Forget move": {
+      "ms": 2287
+    },
+    "ME/GUI save game": {
+      "ms": 1287
+    },
+    "ME/Item get": {
+      "ms": 2324
+    },
+    "ME/Key item get": {
+      "ms": 2407
+    },
+    "ME/Machine get": {
+      "ms": 3361
+    },
+    "ME/Pkmn get": {
+      "ms": 4033
+    },
+    "ME/Pkmn healing": {
+      "ms": 2422
+    },
+    "ME/Register phone": {
+      "ms": 2964
+    },
+    "ME/Slots big win": {
+      "ms": 5083
+    },
+    "ME/Slots win": {
+      "ms": 3084
+    },
+    "ME/Voltorb Flip game over": {
+      "ms": 4069
+    },
+    "ME/Voltorb Flip win": {
+      "ms": 1912
+    },
+    "SE/Battle ability": {
+      "ms": 1016
+    },
+    "SE/Battle ball drop": {
+      "ms": 969
+    },
+    "SE/Battle ball hit": {
+      "ms": 850
+    },
+    "SE/Battle ball shake": {
+      "ms": 170
+    },
+    "SE/Battle catch click": {
+      "ms": 437
+    },
+    "SE/Battle critical catch throw": {
+      "ms": 828
+    },
+    "SE/Battle damage normal": {
+      "ms": 1214
+    },
+    "SE/Battle damage super": {
+      "ms": 1777
+    },
+    "SE/Battle damage weak": {
+      "ms": 537
+    },
+    "SE/Battle flee": {
+      "ms": 1203
+    },
+    "SE/Battle jump to ball": {
+      "ms": 1240
+    },
+    "SE/Battle recall": {
+      "ms": 594
+    },
+    "SE/Battle throw": {
+      "ms": 1094
+    },
+    "SE/Bicycle": {
+      "ms": 766
+    },
+    "SE/Cut": {
+      "ms": 651
+    },
+    "SE/Door enter": {
+      "ms": 604
+    },
+    "SE/Door exit": {
+      "ms": 1443
+    },
+    "SE/Door slide": {
+      "ms": 856
+    },
+    "SE/Elevator end": {
+      "ms": 1678
+    },
+    "SE/Elevator moving": {
+      "ms": 12519
+    },
+    "SE/Exclaim": {
+      "ms": 387
+    },
+    "SE/Fly": {
+      "ms": 828
+    },
+    "SE/GUI menu close": {
+      "ms": 531
+    },
+    "SE/GUI menu open": {
+      "ms": 542
+    },
+    "SE/GUI naming confirm": {
+      "ms": 943
+    },
+    "SE/GUI naming tab swap end": {
+      "ms": 693
+    },
+    "SE/GUI naming tab swap start": {
+      "ms": 677
+    },
+    "SE/GUI party switch": {
+      "ms": 347
+    },
+    "SE/GUI pokedex open": {
+      "ms": 766
+    },
+    "SE/GUI save choice": {
+      "ms": 1052
+    },
+    "SE/GUI sel buzzer": {
+      "ms": 349
+    },
+    "SE/GUI sel cancel": {
+      "ms": 417
+    },
+    "SE/GUI sel cursor": {
+      "ms": 451
+    },
+    "SE/GUI sel decision": {
+      "ms": 417
+    },
+    "SE/GUI storage hide party panel": {
+      "ms": 625
+    },
+    "SE/GUI storage pick up": {
+      "ms": 149
+    },
+    "SE/GUI storage put down": {
+      "ms": 149
+    },
+    "SE/GUI storage show party panel": {
+      "ms": 673
+    },
+    "SE/GUI summary change page": {
+      "ms": 453
+    },
+    "SE/GUI trainer card open": {
+      "ms": 714
+    },
+    "SE/Headbutt": {
+      "ms": 1469
+    },
+    "SE/Itemfinder": {
+      "ms": 1693
+    },
+    "SE/Mart buy item": {
+      "ms": 1016
+    },
+    "SE/Mining collapse": {
+      "ms": 1500
+    },
+    "SE/Mining cursor": {
+      "ms": 451
+    },
+    "SE/Mining found all": {
+      "ms": 964
+    },
+    "SE/Mining hammer": {
+      "ms": 650
+    },
+    "SE/Mining iron": {
+      "ms": 415
+    },
+    "SE/Mining item get": {
+      "ms": 1007
+    },
+    "SE/Mining pick": {
+      "ms": 546
+    },
+    "SE/Mining ping": {
+      "ms": 1672
+    },
+    "SE/Mining reveal": {
+      "ms": 1328
+    },
+    "SE/Mining reveal full": {
+      "ms": 1427
+    },
+    "SE/Mining tool change": {
+      "ms": 451
+    },
+    "SE/PC access": {
+      "ms": 448
+    },
+    "SE/PC close": {
+      "ms": 359
+    },
+    "SE/PC open": {
+      "ms": 1016
+    },
+    "SE/Pkmn exp full": {
+      "ms": 1287
+    },
+    "SE/Pkmn exp gain": {
+      "ms": 2683
+    },
+    "SE/Pkmn faint": {
+      "ms": 808
+    },
+    "SE/Pkmn level up": {
+      "ms": 1167
+    },
+    "SE/Pkmn move learnt": {
+      "ms": 1167
+    },
+    "SE/Player bump": {
+      "ms": 240
+    },
+    "SE/Player fall": {
+      "ms": 703
+    },
+    "SE/Player jump": {
+      "ms": 243
+    },
+    "SE/Poison step": {
+      "ms": 709
+    },
+    "SE/Repel": {
+      "ms": 651
+    },
+    "SE/Rock Smash": {
+      "ms": 1058
+    },
+    "SE/Safari Zone end": {
+      "ms": 1678
+    },
+    "SE/Slots coin": {
+      "ms": 1547
+    },
+    "SE/Slots stop": {
+      "ms": 1573
+    },
+    "SE/Strength push": {
+      "ms": 1214
+    },
+    "SE/Sweet Scent": {
+      "ms": 3027
+    },
+    "SE/Tile Game cursor": {
+      "ms": 451
+    },
+    "SE/Use item in party": {
+      "ms": 589
+    },
+    "SE/Vending machine dispense": {
+      "ms": 495
+    },
+    "SE/Voltorb Flip explosion": {
+      "ms": 1110
+    },
+    "SE/Voltorb Flip gain coins": {
+      "ms": 1219
+    },
+    "SE/Voltorb Flip level down": {
+      "ms": 1068
+    },
+    "SE/Voltorb Flip level up": {
+      "ms": 745
+    },
+    "SE/Voltorb Flip mark": {
+      "ms": 151
+    },
+    "SE/Voltorb Flip point": {
+      "ms": 579
+    },
+    "SE/Voltorb Flip tile": {
+      "ms": 427
+    },
+    "SE/Vs flash": {
+      "ms": 1649
+    },
+    "SE/Vs sword": {
+      "ms": 1358
+    },
+    "SE/Water berry plant": {
+      "ms": 994
+    }
+  }
+}

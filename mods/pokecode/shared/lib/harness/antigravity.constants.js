@@ -1,0 +1,46 @@
+/** @import { Harness } from "./harness.types.js" */
+
+/** @type {Readonly<Harness>} */
+export const ANTIGRAVITY = Object.freeze({
+  id: "antigravity",
+  name: "Antigravity",
+  team: Object.freeze({ id: "amaura", name: "Team Amaura", tone: "teamAmaura" }),
+  mascot: Object.freeze({ id: "amaura", species: "0698" }),
+  run: Object.freeze(["agy"]),
+  programKeys: Object.freeze(["antigravity", "agy"]),
+  herdrApps: Object.freeze(["antigravity"]),
+  resume: Object.freeze({
+    flag: "--conversation",
+    id: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+  }),
+  askTools: Object.freeze(["ask_question"]),
+  planTools: Object.freeze([]),
+  modelPrefix: "gemini-",
+  modelFamilies: Object.freeze([
+    "hydrogen",
+    "neon",
+    "carbon",
+    "helium",
+    "flash",
+    "pro",
+    "opus",
+    "sonnet",
+  ]),
+  roleFolders: Object.freeze([Object.freeze({ folder: ".agents/agents", suffix: "/agent.md" })]),
+  builtinTypes: Object.freeze(["self", "browser", "research", "image-generator"]),
+  capabilities: Object.freeze({
+    engineChat: false,
+    compose: true,
+    stop: true,
+    answer: true,
+    modeSwitch: true,
+    modelPicker: true,
+    slashCommands: true,
+    usageQuota: true,
+    usageTokens: false,
+    progressTasks: false,
+    compactCue: false,
+    sessionEnd: false,
+    toolFailureCue: true,
+  }),
+});

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PokeCode Sounds</title>
+<style>
+:root{--bg:#1f2335;--card:#24283b;--line:#3b4261;--text:#c0caf5;--dim:#7a82a6;--accent:#7aa2f7;--pick:#9ece6a;--warn:#e0af68}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){--bg:#f4f1ea;--card:#fffdf8;--line:#d9d2c3;--text:#2b2f3a;--dim:#6b7080;--accent:#2e5bd8;--pick:#3f8f2a;--warn:#a86a00}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:14px 16px}
+h1{margin:0 0 4px;font-size:20px}header p{margin:0 0 4px;color:var(--dim);font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:6px;padding:6px 10px}
+button:hover{border-color:var(--accent)}button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin:22px 0 8px}
+.event{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.name{font-weight:600;flex:1 1 220px}.when{color:var(--dim);font-size:13px;margin-top:2px;font-weight:400}
+.chosen{display:flex;align-items:center;gap:8px;border:1px solid var(--pick);border-radius:6px;padding:4px 6px 4px 10px}
+.chosen b{color:var(--pick)}.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.why{color:var(--dim);font-size:13px;margin-top:6px}.flag{color:var(--warn);font-size:12px;margin-top:4px}
+.grid{display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
+.event.open .grid{display:block}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.filters button.on{border-color:var(--accent);color:var(--accent)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.chip{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:13px}
+.chip.sel{border-color:var(--pick);background:color-mix(in srgb,var(--pick) 14%,transparent)}
+.chip span{flex:1;cursor:pointer}.play{padding:2px 8px}
+.playing{border-color:var(--accent)!important;color:var(--accent)}
+footer{color:var(--dim);font-size:12px;padding:20px 16px 40px;text-align:center}
+textarea{width:100%;height:160px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;font:12px ui-monospace,monospace;padding:8px;display:none;margin-top:10px}
+@media (max-width:600px){.chips{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>PokeCode sounds</h1>
+<p>The default is set for every event. ▶ plays a sound. "Change" opens all 108 sounds; click a name to choose it. Your choices save in this browser.</p>
+<p>When you are done, press "Copy my choices" and paste it into <b>.sounds.json</b> in the PokeCode mod folder.</p>
+<div class="bar"><button class="primary" id="copy">Copy my choices</button><button id="reset">Back to defaults</button><button id="stop">■ Stop sound</button></div>
+<textarea id="out" readonly></textarea></header>
+<main id="main"></main>
+<footer>Sounds from Pokémon Essentials v21.1 (ME = jingles, SE = effects), converted to MP3 in the mod's sounds folder.</footer>
+<script>
+const BASE="../../assets/sounds/";
+const SOUNDS=[["ME","BP get"],["ME","Badge get"],["ME","Battle capture success"],["ME","Berry get"],["ME","Bug catching 1st"],["ME","Bug catching 2nd"],["ME","Bug catching 3rd"],["ME","Egg get"],["ME","Evolution start"],["ME","Evolution success"],["ME","Forget move"],["ME","GUI save game"],["ME","Item get"],["ME","Key item get"],["ME","Machine get"],["ME","Pkmn get"],["ME","Pkmn healing"],["ME","Register phone"],["ME","Slots big win"],["ME","Slots win"],["ME","Voltorb Flip game over"],["ME","Voltorb Flip win"],["SE","Battle ability"],["SE","Battle ball drop"],["SE","Battle ball hit"],["SE","Battle ball shake"],["SE","Battle catch click"],["SE","Battle critical catch throw"],["SE","Battle damage normal"],["SE","Battle damage super"],["SE","Battle damage weak"],["SE","Battle flee"],["SE","Battle jump to ball"],["SE","Battle recall"],["SE","Battle throw"],["SE","Bicycle"],["SE","Cut"],["SE","Door enter"],["SE","Door exit"],["SE","Door slide"],["SE","Elevator end"],["SE","Elevator moving"],["SE","Exclaim"],["SE","Fly"],["SE","GUI menu close"],["SE","GUI menu open"],["SE","GUI naming confirm"],["SE","GUI naming tab swap end"],["SE","GUI naming tab swap start"],["SE","GUI party switch"],["SE","GUI pokedex open"],["SE","GUI save choice"],["SE","GUI sel buzzer"],["SE","GUI sel cancel"],["SE","GUI sel cursor"],["SE","GUI sel decision"],["SE","GUI storage hide party panel"],["SE","GUI storage pick up"],["SE","GUI storage put down"],["SE","GUI storage show party panel"],["SE","GUI summary change page"],["SE","GUI trainer card open"],["SE","Headbutt"],["SE","Itemfinder"],["SE","Mart buy item"],["SE","Mining collapse"],["SE","Mining cursor"],["SE","Mining found all"],["SE","Mining hammer"],["SE","Mining iron"],["SE","Mining item get"],["SE","Mining pick"],["SE","Mining ping"],["SE","Mining reveal"],["SE","Mining reveal full"],["SE","Mining tool change"],["SE","PC access"],["SE","PC close"],["SE","PC open"],["SE","Pkmn exp full"],["SE","Pkmn exp gain"],["SE","Pkmn faint"],["SE","Pkmn level up"],["SE","Pkmn move learnt"],["SE","Player bump"],["SE","Player fall"],["SE","Player jump"],["SE","Poison step"],["SE","Repel"],["SE","Rock Smash"],["SE","Safari Zone end"],["SE","Slots coin"],["SE","Slots stop"],["SE","Strength push"],["SE","Sweet Scent"],["SE","Tile Game cursor"],["SE","Use item in party"],["SE","Vending machine dispense"],["SE","Voltorb Flip explosion"],["SE","Voltorb Flip gain coins"],["SE","Voltorb Flip level down"],["SE","Voltorb Flip level up"],["SE","Voltorb Flip mark"],["SE","Voltorb Flip point"],["SE","Voltorb Flip tile"],["SE","Vs flash"],["SE","Vs sword"],["SE","Water berry plant"]];
+const groupOf=([d,n])=>d==="ME"?"Jingles":/^GUI|^PC |^Mart|^Tile|^Use item/.test(n)?"Menus & UI":/^Battle|^Pkmn|^Vs /.test(n)?"Battle & Pokémon":/^Mining|^Voltorb|^Slots/.test(n)?"Minigames":"Field";
+const GROUPS=["All","Jingles","Menus & UI","Battle & Pokémon","Field","Minigames"];
+const EVENTS=[["Helper agents",[["agentStart","Helper starts","A helper agent (builder, reviewer, explorer…) is sent out.","SE","Battle throw","Throwing the ball: the helper is sent out.",""],["agentDone","Helper returns","A helper finishes and reports back.","SE","Battle recall","Back into the ball.",""],["agentFail","Helper fails","A helper stops with an error or is cancelled.","SE","Pkmn faint","The faint sound: clearly bad, not loud.",""],["allDone","Whole team done","The last running helper finishes.","ME","Badge get","The badge fanfare for the big finish.",""]]],["Checks",[["gatePass","Checks pass","Tests, lint or review come back green.","SE","Pkmn level up","Level up: progress.",""],["gateFail","Checks fail","A test run or review comes back red.","SE","GUI sel buzzer","The \"can't do that\" buzzer.",""],["commit","Commit made","A git commit lands.","ME","Key item get","Key item: something worth keeping.",""]]],["Chat",[["sessionStart","Chat opens","A new Claude chat starts in a tab.","SE","PC open","Turning on the PC.",""],["sessionEnd","Chat closes","A Claude chat ends.","SE","PC close","Turning off the PC.",""],["send","Message sent","You send a message.",null,null,"The menu \"confirm\" click.","Off by default: plays on every message."],["compact","Memory squeezed","The chat compacts its history to keep going.","ME","GUI save game","The save-game jingle.",""]]],["Field",[["tabSwitch","Map change","You switch tabs and the field changes.",null,null,"Walking through a door.","Off by default: plays on every switch."],["menuOpen","Menu opens","A PokeCode menu or card opens.",null,null,"The start-menu sound.","Off by default."],["menuClose","Menu closes","A PokeCode menu or card closes.",null,null,"","Off by default."],["windowOpen","Window opens","A PokeCode window opens: the chat, the bench, a dialog.","SE","GUI menu open","The soft menu-open blip.",""],["windowClose","Window closes","A PokeCode window closes.","SE","GUI menu close","The soft menu-close blip.",""]]]];
+const KEY="pokecode-sound-picks";
+const DEF={};EVENTS.forEach(([,ev])=>ev.forEach(e=>DEF[e[0]]=[e[3],e[4]]));
+let picks={};try{picks=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(picks))}catch(e){}};
+const pickOf=id=>picks[id]||DEF[id];
+const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
+const audio=new Audio();let playingBtn=null;
+function play([d,n],btn){
+  if(!d){return}
+  if(playingBtn===btn&&!audio.paused){audio.pause();btn.classList.remove("playing");playingBtn=null;return}
+  if(playingBtn)playingBtn.classList.remove("playing");
+  audio.src=BASE+d+"/"+encodeURIComponent(n)+".mp3";audio.currentTime=0;audio.play().catch(()=>{});
+  playingBtn=btn;btn&&btn.classList.add("playing");
+}
+audio.onended=()=>{playingBtn&&playingBtn.classList.remove("playing");playingBtn=null};
+function el(t,a={},...k){const e=document.createElement(t);Object.entries(a).forEach(([x,v])=>x==="class"?e.className=v:x.startsWith("on")?e[x]=v:e.setAttribute(x,v));k.forEach(c=>e.append(c));return e}
+function render(){
+  const main=document.getElementById("main");main.innerHTML="";
+  EVENTS.forEach(([title,evs])=>{
+    main.append(el("h2",{},title));
+    evs.forEach(([id,name,when,d0,n0,why,flag])=>{
+      const cur=pickOf(id);const card=el("div",{class:"event"});
+      const pb=el("button",{class:"play",title:"Play"},"▶");pb.onclick=()=>play(cur,pb);
+      const label=cur[0]?el("b",{},cur[1]):el("b",{},"No sound");
+      const mine=same(cur,DEF[id])?el("span",{class:"tag"},"default"):el("span",{class:"tag"},"your choice");
+      const chg=el("button",{},"Change");chg.onclick=()=>card.classList.toggle("open");
+      card.append(el("div",{class:"row"},el("div",{class:"name"},name,el("div",{class:"when"},when)),el("div",{class:"chosen"},label,mine,pb),chg));
+      if(why)card.append(el("div",{class:"why"},"Why: "+why));
+      if(flag)card.append(el("div",{class:"flag"},flag));
+      const grid=el("div",{class:"grid"});const f=el("div",{class:"filters"});const chips=el("div",{class:"chips"});
+      let g="All";
+      const fill=()=>{chips.innerHTML="";
+        const none=el("div",{class:"chip"+(!cur[0]?" sel":"")},el("span",{},"No sound"));none.querySelector("span").onclick=()=>{picks[id]=[null,null];save();render()};chips.append(none);
+        SOUNDS.filter(s=>g==="All"||groupOf(s)===g).forEach(s=>{
+          const b=el("button",{class:"play"},"▶");b.onclick=()=>play(s,b);
+          const sp=el("span",{title:s[0]==="ME"?"Jingle":"Effect"},s[1]);sp.onclick=()=>{picks[id]=s;save();render()};
+          chips.append(el("div",{class:"chip"+(same(s,cur)?" sel":"")},b,sp));
+        })};
+      GROUPS.forEach(x=>{const b=el("button",{class:x===g?"on":""},x);b.onclick=()=>{g=x;f.querySelectorAll("button").forEach(y=>y.classList.toggle("on",y===b));fill()};f.append(b)});
+      fill();grid.append(f,chips);card.append(grid);main.append(card);
+    });
+  });
+}
+document.getElementById("copy").onclick=()=>{const o={};Object.keys(DEF).forEach(k=>{const p=pickOf(k);o[k]=p[0]?p[0]+"/"+p[1]:null});const t=document.getElementById("out");t.style.display="block";t.value=JSON.stringify(o,null,2);t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}};
+document.getElementById("reset").onclick=()=>{picks={};save();render()};
+document.getElementById("stop").onclick=()=>{audio.pause();playingBtn&&playingBtn.classList.remove("playing");playingBtn=null};
+render();
+</script></body></html>

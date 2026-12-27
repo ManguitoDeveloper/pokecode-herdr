@@ -1,0 +1,55 @@
+{
+  "workspaceRoot": "",
+  "readOnlyRepos": [],
+  "extraRepos": [],
+  "repoSpecies": {},
+  "pokecodeDir": "mods/pokecode",
+  "terminalLayout": "terminals",
+  "window": {
+    "viewWidth": 300,
+    "viewMinWidth": 220,
+    "viewMaxWidth": 480
+  },
+  "gallery": {
+    "screenshotsFallback": "~/Desktop",
+    "downloads": "~/Downloads",
+    "types": ["png", "jpg", "jpeg", "gif", "webp", "heic", "tiff", "bmp", "svg"],
+    "maxItems": 300,
+    "boxSize": 24,
+    "maxBytes": 52428800,
+    "thumbConcurrency": 3,
+    "cacheMaxDays": 14,
+    "cacheMaxMegabytes": 500
+  },
+  "github": {
+    "queries": {
+      "needsReview": "is:open is:pr review-requested:@me archived:false",
+      "yours": "is:open is:pr author:@me archived:false"
+    },
+    "hosts": [],
+    "listLimit": 50,
+    "pollMs": 180000,
+    "detailCacheMs": 180000,
+    "errorBackoffMs": 600000
+  },
+  "scm": {
+    "maxFilesPerRepo": 1000,
+    "debounceMs": 1500,
+    "idlePollMs": 60000,
+    "statusConcurrency": 3,
+    "maxWatches": 12,
+    "commitTimeoutMs": 600000,
+    "ignoredPaths": ["node_modules/", ".expo/", "ios/Pods/", "android/build/", ".git/objects/"]
+  },
+  "explorer": {
+    "maxPerFolder": 500,
+    "maxTotal": 5000,
+    "dimmedFolders": ["node_modules", ".expo", "Pods", "build", "dist", ".next", ".turbo"]
+  },
+  "editor": {
+    "maxEditableBytes": 409600,
+    "maxReadBytes": 1048576,
+    "maxCatBytes": 8388608,
+    "externalEditor": { "argv": ["code", "-g"], "appName": "Visual Studio Code" }
+  }
+}
