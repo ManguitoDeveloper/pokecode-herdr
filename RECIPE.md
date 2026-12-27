@@ -138,7 +138,7 @@ PokeCode itself sends no usage data. Claude Code, Antigravity, `gh` and Herdr fo
 - The hook's Antigravity command uses a path relative to the project, so that setup is per project.
 - A chat needs a Claude subscription sign-in. An API key is refused. A folder must be trusted in Claude Code first.
 - `/usr/bin/python3` needs the Xcode Command Line Tools. Zoom and pixel-sharp pictures also need Pillow.
-- Songs are not included. The radio is empty until you add MP3 files and press "Refresh songs".
+- Herdr's own "add layout" does not copy the example songs in `songs/`. The radio is empty until you copy them (INSTALL.md, step 2.6) or add your own MP3 files and press "Refresh songs".
 - The first copy is large: about 130 to 180 MB to download and 350 MB on disk, in about 65,000 small files, plus 400 MB of engine packages.
 - macOS on Apple Silicon only, tested with Herdr 0.1.21. A second Mac has not been tried.
 

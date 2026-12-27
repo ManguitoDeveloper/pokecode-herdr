@@ -40,7 +40,7 @@ Authors, links and versions are in [CREDITS.md](CREDITS.md) and [`mods/pokecode/
 | `docs/captures/`, `preview.png` | screenshots of PokeCode | they show the art above, which stays under its own terms |
 | `layouts/pokecode.svg` | a sketch of the layout made of flat rectangles | **author not recorded** |
 
-No songs are included.
+Eight example songs are in [`songs/`](songs/README.md). Their authors allow sharing them: CC BY 3.0 (Kevin MacLeod, Skip Cloud) and CC0 1.0 (HydroGene). No music from the games is included.
 
 ## Code from others
 

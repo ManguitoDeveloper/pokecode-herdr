@@ -2,7 +2,7 @@
 
 PokeCode is a fan project. Pokémon and its names, characters and artwork are © Nintendo / Creatures / GAME FREAK. It is not affiliated with or endorsed by Nintendo, Creatures, GAME FREAK, The Pokémon Company, Anthropic, Google or Herdr.
 
-The code in this repository is MIT (see [LICENSE](LICENSE)). The art is not covered by that licence. Each source below keeps its own terms. Much of the art has no stated permission and is included as fan work (see [NOTICE.md](NOTICE.md)). No songs are included.
+The code in this repository is MIT (see [LICENSE](LICENSE)). The art is not covered by that licence. Each source below keeps its own terms. Much of the art has no stated permission and is included as fan work (see [NOTICE.md](NOTICE.md)). The only songs are eight example songs that their authors allow to share; [songs/README.md](songs/README.md) names each author and licence.
 
 The detailed credits are the source of truth: [`mods/pokecode/CREDITS.md`](mods/pokecode/CREDITS.md) lists every species with its contributors, every contributor link, every commit and every derived file. This page is the summary.
 

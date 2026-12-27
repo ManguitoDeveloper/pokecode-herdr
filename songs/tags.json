@@ -1,0 +1,50 @@
+{
+ "Adventure Meme.mp3": {
+  "album": "Free example songs",
+  "duration": 101.12,
+  "title": "Adventure Meme",
+  "track": 1
+ },
+ "Airship Serenity.mp3": {
+  "album": "Free example songs",
+  "duration": 240.065,
+  "title": "Airship Serenity",
+  "track": 5
+ },
+ "Bit Quest.mp3": {
+  "album": "Free example songs",
+  "duration": 192.052,
+  "title": "Bit Quest",
+  "track": 2
+ },
+ "Itty Bitty 8 Bit.mp3": {
+  "album": "Free example songs",
+  "duration": 193.824,
+  "title": "Itty Bitty 8 Bit",
+  "track": 3
+ },
+ "Perilous Dungeon.mp3": {
+  "album": "Free example songs",
+  "duration": 121.554,
+  "title": "Perilous Dungeon",
+  "track": 7
+ },
+ "Salty Ditty.mp3": {
+  "album": "Free example songs",
+  "duration": 128.052,
+  "title": "Salty Ditty",
+  "track": 4
+ },
+ "Slay The Evil.mp3": {
+  "album": "Free example songs",
+  "duration": 91.314,
+  "title": "Slay The Evil",
+  "track": 8
+ },
+ "The Adventure Lights.mp3": {
+  "album": "Free example songs",
+  "duration": 213.76,
+  "title": "The Adventure Lights",
+  "track": 6
+ }
+}

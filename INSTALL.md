@@ -122,7 +122,14 @@ EOF
 
 You can also do it by hand: copy the entries of [keys.json](keys.json) into `~/.config/herdr-app/keys.json`. Herdr keeps an edited keys file as yours, so new Herdr default keys are not added to it later.
 
-### 2.6 Optional Herdr extras
+### 2.6 Optional extras
+
+- **Example songs for the radio.** Eight free songs, about 21 MB ([authors and licences](songs/README.md)). This never replaces a song you already have:
+
+  ```sh
+  mkdir -p ~/.config/herdr-app/mods/pokecode/assets/music
+  rsync -a --ignore-existing --exclude README.md songs/ ~/.config/herdr-app/mods/pokecode/assets/music/
+  ```
 
 - **Program icons.** [programs.json](programs.json) gives Claude and Antigravity their PokeCode icons. If `~/.config/herdr-app/programs.json` does not exist, run `cp -n programs.json ~/.config/herdr-app/programs.json`. If it exists, add the two entries inside its `programs` group by hand.
 - **Readable terminal text.** Add `"minimum_contrast": 4.5` to `~/.config/herdr-app/settings.json`.
@@ -248,7 +255,7 @@ PokeCode starts in dark mode, Glass style, with sound off. Open the menu with `c
 
 **Problems list.** Opening a code file in the Workbench starts that project's own `eslint` by itself on its changed files, so open only projects you trust, or list them in `readOnlyRepos` below. `tsc` runs only when you press a key.
 
-**Radio.** No songs are included. The radio page names the folder for your own MP3 files, `~/.config/herdr-app/mods/pokecode/assets/music`. Create it, put your files in, and press "Refresh songs".
+**Radio.** The example songs from step 2.6 are the only ones included. Put your own MP3 files in `~/.config/herdr-app/mods/pokecode/assets/music` (create it if it is not there) and press "Refresh songs" on the radio page.
 
 ## Make it yours
 

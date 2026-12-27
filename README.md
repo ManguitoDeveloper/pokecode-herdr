@@ -64,7 +64,7 @@
 | 🐳 **Containers** | Your Docker containers, with logs, shell, start, restart and stop. |
 | 📋 **Progress** | The plan and checklist of the chat you have open, for workspaces that keep them in `.claude` or in `.agents/state`. |
 | 📊 **Usage page** | Your Claude usage with game HP bars, also shown in the corner when the chat is hidden. |
-| 📻 **Radio** | Plays your own MP3 files, with filters and a mini-player. |
+| 📻 **Radio** | Plays MP3 files, with filters and a mini-player. Comes with eight free example songs; add your own. |
 | 🔔 **Sounds** | Game sounds for agents, chat and menus. They are off at first; one switch turns them on. |
 
 ### What works with what
@@ -256,7 +256,7 @@ From [keys.json](keys.json). `herdr-app commands` lists Herdr's own commands, no
 
 ## What is not included
 
-- **Songs.** The radio plays your own MP3 files. Put them in `~/.config/herdr-app/mods/pokecode/assets/music` after you install.
+- **Music from the games.** The radio comes with eight [free example songs](songs/README.md) by other authors. Put your own MP3 files in `~/.config/herdr-app/mods/pokecode/assets/music`.
 - **Some maps.** You get the 10 generated maps.
 - **Automated tests.** They are not part of this copy. The scripts that build the art are in `mods/pokecode/tools/`; you do not need them to use PokeCode.
 
