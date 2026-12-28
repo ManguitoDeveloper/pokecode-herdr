@@ -1,3 +1,8 @@
+<picture>
+  <source media="(max-width: 767px)" srcset="docs/banner-phone.webp" />
+  <img src="docs/banner.webp" width="100%" alt="PokeCode. An extension for Herdr that turns your coding agents into characters walking on a map." />
+</picture>
+
 <h1 align="center">PokeCode</h1>
 
 <p align="center">
