@@ -1,7 +1,7 @@
 import { dirRow, trainerRow } from "../field.js";
 import { DEFAULT_ID, harnessOf, mascotOf } from "../../../shared/lib/harness/harness.js";
 import { chainStart, place, walking, where } from "./bodies.js";
-import { clearDelay, cutBefore, lineOpen, walkOf } from "./heel.js";
+import { clearDelay, cutBefore, walkOf } from "./heel.js";
 import {
   detour,
   giveUp,
@@ -13,10 +13,13 @@ import {
   approach,
   cutsIn,
   inSight,
+  steer,
+  along,
+  headOn,
+  passed,
+  SAME_PX,
 } from "./retreat.js";
 import { legMs, lengthOf } from "./stroll.js";
-
-const SAME_PX = 0.5;
 
 function followerId(leadKey) {
   return `follower:${leadKey}`;
@@ -46,16 +49,6 @@ function remember(follower, point) {
   if (follower.leg !== null || !near(follower.pos, point)) follower.trail.push(point);
 }
 
-function along(point, { from, to }) {
-  const length = gap(from, to) || 1;
-  return ((point.x - from.x) * (to.x - from.x) + (point.y - from.y) * (to.y - from.y)) / length;
-}
-
-function passed(follower, leg, ctx) {
-  if (follower.trail.length > 0 || follower.leg !== null) return false;
-  return along(follower.pos, leg) > 0 && lineOpen(ctx, follower.pos, leg.to);
-}
-
 function joinAt(follower, point, ctx) {
   remember(follower, point);
   const [next] = follower.trail;
@@ -81,10 +74,11 @@ function holdFor(follower, trainer, ctx) {
   const cuts = !through && cutsIn(follower, leg, ctx);
   if (!through && !cuts) joinAt(follower, leg.from, ctx);
   if (follower.leg !== null) return 0;
-  follower.crossAt = through ? crossingAt(follower, leg, ctx) : 0;
+  const goesBy = through || headOn(follower, leg, ctx);
+  follower.crossAt = goesBy ? crossingAt(follower, leg, ctx) : 0;
   const walk = walkOf(follower, trainer, leg);
   const behind = cuts ? gap(follower.pos, leg.from) : lengthOf(follower.pos, follower.trail);
-  const lag = through ? -along(follower.pos, leg) : behind;
+  const lag = goesBy ? -along(follower.pos, leg) : behind;
   const delay = clearDelay(walk, Math.max(0, walk.gap - lag));
   return leg.start + Math.round((delay / ctx.trainerSpeed) * 1000);
 }
@@ -133,7 +127,9 @@ function redirect(follower, ctx) {
   const from = where(follower, ctx.now);
   const route = ahead(follower, from);
   if (route.length === 0 || near(route[0], follower.leg.to)) return false;
-  legTo(follower, route[0], { from, start: ctx.now, ctx });
+  const to = steer(follower, from, route[0], ctx);
+  if (to === null) return false;
+  legTo(follower, to, { from, start: ctx.now, ctx });
   return true;
 }
 
@@ -149,7 +145,9 @@ function proceed(follower, trainer, ctx) {
     return true;
   }
   const start = chainStart(follower.leg ?? { end: follower.holdUntil }, ctx.now);
-  legTo(follower, route[0], { from: follower.pos, start, ctx });
+  const to = steer(follower, follower.pos, route[0], ctx);
+  if (to === null) return false;
+  legTo(follower, to, { from: follower.pos, start, ctx });
   return true;
 }
 
@@ -172,6 +170,7 @@ function setOut(follower, trainer, way, ctx) {
   follower.trail = way.slice(0, -1);
   follower.final = false;
   follower.resting = true;
+  follower.holdUntil = 0;
   legTo(follower, way[0], { from: follower.pos, start: ctx.now, ctx });
 }
 

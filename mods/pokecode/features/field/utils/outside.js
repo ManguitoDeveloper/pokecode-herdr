@@ -20,6 +20,11 @@ const ROOM_STEP = 0.1;
 const ROOM_MAX = 2.2;
 const TRIES = 40;
 const LANE_GAP = 28;
+const FIGURE = { w: 32, h: 36 };
+const COVER_LIMIT = 0.33;
+const FILL_STEP = 2;
+const FILL_REACHES = [7, 12, 16];
+const FILL_BAND = 5;
 
 function generator(seed) {
   let state = seed || 1;
@@ -71,6 +76,22 @@ function openAt(mask, point) {
   const [col, row] = tileOf(mask, point);
   if (col < 0 || row < 0 || col >= mask.cols || row >= mask.rows) return false;
   return mask.cells[row * mask.cols + col] === 1;
+}
+
+function coveredShare(layout, point) {
+  const { covered, tile } = layout;
+  const left = point.x - FIGURE.w / 2;
+  const top = point.y - FIGURE.h;
+  let area = 0;
+  for (let row = Math.floor(top / tile); row * tile < point.y; row++) {
+    for (let col = Math.floor(left / tile); col * tile < left + FIGURE.w; col++) {
+      if (covered[row]?.[col] !== "1") continue;
+      const width = Math.min(left + FIGURE.w, (col + 1) * tile) - Math.max(left, col * tile);
+      const height = Math.min(point.y, (row + 1) * tile) - Math.max(top, row * tile);
+      area += width * height;
+    }
+  }
+  return area / (FIGURE.w * FIGURE.h);
 }
 
 function reachFrom(mask, point) {
@@ -146,7 +167,7 @@ function laneOf(layout, mask, shelter) {
 }
 
 export function seatOutside(scene) {
-  const { layout, mask, kit, shelter, seed } = scene;
+  const { layout, mask, kit, shelter, seed, loose } = scene;
   const tile = layout.tile;
   const [rectCol, rectRow, rectCols, rectRows] = layout.camp.rect;
   const rect = { col: rectCol, row: rectRow };
@@ -181,7 +202,8 @@ export function seatOutside(scene) {
   const clearOf = (point, body, spots) =>
     spots.every((other) => apart(point, body, other, RESIDENT, AIR));
 
-  const valid = (point, body, spots, reach) => {
+  const valid = (point, body, spots, reach, shun) => {
+    if (shun && coveredShare(layout, point) > COVER_LIMIT) return false;
     const [col, row] = tileOf(mask, point);
     if (floor.set.has(`${col},${row}`) || floorGap(floor, col, row) > reach) return false;
     if (
@@ -204,23 +226,27 @@ export function seatOutside(scene) {
     return clearOf(point, body, spots);
   };
 
-  const attempt = (reach, limit) => {
-    const spots = [];
-    const centres = [];
-    const lattice = [];
+  const lattice = (reach, step) => {
+    const points = [];
     for (
       let y = origin.y - reach * tile;
       y < origin.y + rectRows * tile + reach * tile;
-      y += STEP
+      y += step
     ) {
       for (
         let x = origin.x - reach * tile;
         x < origin.x + rectCols * tile + reach * tile;
-        x += STEP
+        x += step
       )
-        lattice.push({ x, y });
+        points.push({ x, y });
     }
-    const pool = lattice.filter((point) => valid(point, RESIDENT, [], reach));
+    return points;
+  };
+
+  const attempt = (reach, limit, shun) => {
+    const spots = [];
+    const centres = [];
+    const pool = lattice(reach, STEP).filter((point) => valid(point, RESIDENT, [], reach, shun));
     const weigh = (point) => {
       const [col, row] = tileOf(mask, point);
       const near = floorGap(floor, col, row);
@@ -259,7 +285,7 @@ export function seatOutside(scene) {
             y: Math.round((centre.y + Math.sin(angle) * radius * 0.8) / 2) * 2,
           };
           if (
-            !valid(point, RESIDENT, [...spots, ...group], reach) ||
+            !valid(point, RESIDENT, [...spots, ...group], reach, shun) ||
             banded(point, [...inside, ...spots, ...group], limit)
           )
             continue;
@@ -274,13 +300,40 @@ export function seatOutside(scene) {
     return spots;
   };
 
-  let best = [];
-  for (const limit of BAND_LIMITS) {
-    for (const reach of REACHES) {
-      best = attempt(reach, limit);
-      if (best.length >= need) break;
+  const search = (shun) => {
+    let found = [];
+    for (const limit of BAND_LIMITS) {
+      for (const reach of REACHES) {
+        found = attempt(reach, limit, shun);
+        if (found.length >= need) break;
+      }
+      if (found.length >= need) break;
     }
-    if (best.length >= need) break;
+    return found;
+  };
+
+  let best = search(Boolean(layout.covered));
+  if (layout.covered && best.length < need) {
+    const hidden = search(false);
+    if (hidden.length > best.length) best = hidden;
+  }
+  const fill = (found, shun) => {
+    const spots = [...found];
+    for (const reach of FILL_REACHES) {
+      for (const point of lattice(reach, FILL_STEP)) {
+        if (spots.length >= need) return spots;
+        if (
+          valid(point, RESIDENT, spots, reach, shun) &&
+          !banded(point, [...inside, ...spots], FILL_BAND)
+        )
+          spots.push(point);
+      }
+    }
+    return spots;
+  };
+  if (loose) {
+    if (layout.covered) best = fill(best, true);
+    best = fill(best, false);
   }
   const roomOf = (point) => {
     let room = 1;
@@ -299,6 +352,7 @@ export function seatOutside(scene) {
         boxPoints(point.x, point.y, body).some(
           (p) =>
             boxes.some((box) => inBox(p, box, 0)) ||
+            (shelterArea && inBox(p, shelterArea, 0)) ||
             !openAt(mask, { x: p.x, y: Math.max(p.y, point.y - tile) })
         )
       )

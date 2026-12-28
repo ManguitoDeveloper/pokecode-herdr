@@ -77,7 +77,7 @@ The `pokecode` layout has two columns: the main column, and a terminal column th
 - `daemon/` (`pokecoded`): the chat engine, Node 24, using `@anthropic-ai/claude-agent-sdk` and `ws`. The mod starts it with `hc run --bg` through `/bin/zsh -lic`.
 - `hook/pokecode.mjs`: the script Claude Code and Antigravity run; it writes JSON records in `~/.local/state/pokecode`. In a Herdr terminal it also adds one line to each prompt you send to Claude Code: whether the Progress page is open.
 
-**Art**: creature sprites (SpriteCollab), trainers, 10 generated maps and 10 camps, window frames, mail papers, sounds and two fonts. Sources and terms: NOTICE.md and CREDITS.md.
+**Art**: creature sprites (SpriteCollab), trainers, 11 generated maps and 10 camps, window frames, mail papers, sounds and two fonts. Sources and terms: NOTICE.md and CREDITS.md.
 
 ### Programs it runs
 

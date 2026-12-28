@@ -1,6 +1,7 @@
 import { MOTION } from "../../../shared/theme/tokens.js";
 import { BUBBLE_FADE_MS } from "./callout.js";
 import { APPEAR_MS, footY, walking, where } from "./bodies.js";
+import { coverTimes } from "./cover.js";
 import { flipTimes, lineId, walkersOf } from "./order.js";
 import { talkOf } from "./talk.js";
 
@@ -75,13 +76,14 @@ export function nextWake(times, now, exact = []) {
 }
 
 /**
- * @param {{ herd: any, bubbles: Map<string, any>, says: Map<string, any>, clocked: boolean, lines: { x0: number, x1: number, y: number }[], ranks: Map<string, number>, marks: number[], now: number }} state
+ * @param {{ herd: any, bubbles: Map<string, any>, says: Map<string, any>, clocked: boolean, lines: { x0: number, x1: number, y: number }[], ranks: Map<string, number>, marks: number[], now: number, grid?: any }} state
  * @returns {number | null}
  */
 export function wakeAt(state) {
   const exact = [
     ...legEnds(state.herd, state.now),
     ...flipTimes(state),
+    ...coverTimes(state.grid, state.herd, state.now),
     ...state.marks.filter((at) => at > state.now),
   ];
   return nextWake([...eventTimes(state), ...exact], state.now, exact);

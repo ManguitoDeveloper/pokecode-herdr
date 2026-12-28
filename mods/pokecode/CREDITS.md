@@ -1059,7 +1059,7 @@ Every progress bar in the mod is assembled at runtime from the 26 pieces in `ass
 
 ## Field tileset: ETS v2.5
 
-The field art is cut from ETS v2.5, from the PokéCommunity resource thread "ETS" (attachment `ets-v2-5-png.97193`). The thread states no licence. The tileset sheet itself is not in this repository; the art cut from it has no permission stated; included as fan work, see NOTICE. Credits listed by the thread: Bhagya Jyoti, Floofy Panther, Ultimo Spriter, Shiney570, Wesley FG, Klein Studio, Jax Luxray, Tyranitar Dark, Warox, Rising Tempest, Dark Darkrai, Juliorain.
+Part of the field art is cut from ETS v2.5, from the PokéCommunity resource thread "ETS" (attachment `ets-v2-5-png.97193`). The thread states no licence. The tileset sheet itself is not in this repository; the art cut from it has no permission stated; included as fan work, see NOTICE. Credits listed by the thread: Bhagya Jyoti, Floofy Panther, Ultimo Spriter, Shiney570, Wesley FG, Klein Studio, Jax Luxray, Tyranitar Dark, Warox, Rising Tempest, Dark Darkrai, Juliorain.
 
 ## Font
 
@@ -1077,9 +1077,9 @@ Cursor hands from the fan game "Pokémon Iberia" (storage screen, folder `storag
 
 The agent tag frames are sliced from the HGSS speech windowskins of the fan game "Pokémon Iberia" (folder `Graphics/Windowskins`, built by `tools/windowskin/build.py` into `assets/ui/windowskin`). Art: Nintendo; no permission stated; included as fan work, see NOTICE.
 
-## Field autotiles: Pokémon Iberia
+## Field maps and camps
 
-The field maps use autotiles from the fan game "Pokémon Iberia" (folder `Graphics/Autotiles`). Art: Nintendo; no permission stated; included as fan work, see NOTICE.
+The eleven maps and ten camps under `assets/field/` are laid out in the map builder from the tilesets and autotiles of ETS v2.5 (above), Pokémon Essentials v21.1 (CC BY-NC-SA 4.0 pack) and the fan games Pokémon Iberia v2.03, Pokémon Indigo v4.0.2, Pokémon Insurgence v1.2.7 and Pokémon Zeta v1.5.5.2; camps also use the Iberia smoke frames. The sheets themselves are not in this repository. Art: Nintendo / Creatures / GAME FREAK and the fan games' artists; no permission stated; included as fan work, see NOTICE.
 
 ## Interface transitions: Pokémon Iberia
 

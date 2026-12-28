@@ -1,9 +1,11 @@
-import { walkable } from "../field.js";
+import { route, tileCenter, tileOf, walkable } from "../field.js";
+import { openRun } from "./clip.js";
 import { RESIDENT, TRAINER, WALKER, apart, walking } from "./bodies.js";
 import { clearOf, gapAhead, lineOpen, restSpots } from "./heel.js";
 import { gridKey, lengthOf, openAt, pathBetween, walkDistances } from "./stroll.js";
 
-const NEAR = 124;
+export const NEAR = 124;
+export const SAME_PX = 0.5;
 const MAX_WALK = 200;
 const CHECKS = 2;
 const LEDGE = 32;
@@ -16,9 +18,9 @@ export function freeFor(trainer, species, herd, ctx) {
   const trainers = [...herd.trainers.values()].filter((other) => other.key !== trainer.key);
   const mascots = [...herd.followers.values()].filter((other) => other.id !== id && !other.hidden);
   const seated = [...herd.creatures.values()].filter((other) => STILL.has(other.mode));
+  const ground = (point) => walkable(ctx.mask, point) && openAt(ctx, point);
   const open = (point) =>
-    walkable(ctx.mask, point) &&
-    openAt(ctx, point) &&
+    ground(point) &&
     trainers.every(
       (other) => apart(point, WALKER, other.pos, TRAINER, 0) && clearOf(point, other.pos, species)
     );
@@ -26,7 +28,7 @@ export function freeFor(trainer, species, herd, ctx) {
     open(point) &&
     mascots.every((other) => apart(point, WALKER, other.pos, WALKER, 0)) &&
     seated.every((other) => apart(point, WALKER, other.pos, RESIDENT, 0));
-  return { open, alone };
+  return { ground, open, alone };
 }
 
 function distancesFrom(ctx, from) {
@@ -47,7 +49,7 @@ function shortPath(ctx, from, to) {
 }
 
 export function spotsFor(trainer, species, herd, ctx) {
-  const { open, alone } = freeFor(trainer, species, herd, ctx);
+  const { ground, open, alone } = freeFor(trainer, species, herd, ctx);
   const all = restSpots(trainer, species);
   const close = all.filter((spot) => distance(spot, trainer.pos) <= NEAR);
   const reach = distancesFrom(ctx, trainer.pos);
@@ -55,6 +57,8 @@ export function spotsFor(trainer, species, herd, ctx) {
     () => close.filter(alone),
     () => close.filter(open),
     () => all.filter((spot) => distance(spot, trainer.pos) > NEAR && alone(spot)),
+    () => all.filter(open),
+    () => all.filter(ground),
   ];
   const lined = (spot) => lineOpen(ctx, trainer.pos, spot);
   const usable = (spot) => lined(spot) || reach(spot) <= MAX_WALK;
@@ -83,11 +87,24 @@ function walkTo(walker, spots, ctx) {
   return null;
 }
 
+function anyWay(walker, spots, ctx) {
+  for (const spot of spots) {
+    const path = wayBetween(ctx, walker, spot);
+    if (path && lengthOf(walker, path) <= MAX_WALK) return path;
+  }
+  return null;
+}
+
 export function approach(follower, trainer, spots, ctx) {
   if (!ctx.stroll || follower.hidden) return [];
-  const way = walkTo(follower.pos, spots, ctx);
+  const under = stacked(follower, trainer);
+  const limit = under ? Infinity : distance(follower.pos, trainer.pos);
+  const gains = spots.filter(
+    (spot) => distance(follower.pos, spot) > SAME_PX && distance(spot, trainer.pos) < limit
+  );
+  const way = walkTo(follower.pos, gains, ctx);
   if (way) return way;
-  if (stacked(follower, trainer)) return [];
+  if (under) return anyWay(follower.pos, gains, ctx) ?? [];
   return distance(follower.pos, trainer.pos) > MAX_WALK ? [] : null;
 }
 
@@ -97,9 +114,31 @@ export function detour(follower, next, ctx) {
   if (path !== null) follower.trail.splice(0, 1, ...path);
 }
 
+export function wayBetween(ctx, from, to) {
+  const centred = () => {
+    const centre = tileCenter(ctx.mask, tileOf(ctx.mask, from));
+    const rest = route(ctx.mask, centre, to);
+    return rest && [centre, ...rest];
+  };
+  for (const way of [() => pathBetween(ctx, from, to), () => route(ctx.mask, from, to), centred]) {
+    const found = way() ?? [];
+    const path = found.filter((point, at) => at > 0 || distance(from, point) > SAME_PX);
+    if (path.length && openRun(ctx.mask, from, path[0])) return path;
+  }
+  return null;
+}
+
+export function steer(follower, from, to, ctx) {
+  if (openRun(ctx.mask, from, to)) return to;
+  const path = wayBetween(ctx, from, to);
+  if (path === null) return null;
+  follower.trail.unshift(...path.slice(1, -1));
+  return path[0];
+}
+
 export function idle(follower, trainer, now) {
   if (follower.heldAt === now || walking(follower, now) || walking(trainer, now)) return false;
-  return trainer.legs.length === 0 && now >= follower.holdUntil;
+  return trainer.legs.length === 0 && (now >= follower.holdUntil || stacked(follower, trainer));
 }
 
 export function stacked(follower, trainer) {
@@ -116,6 +155,21 @@ export function giveUp(follower, trainer, search) {
   follower.hidden = true;
   follower.leg = null;
   return true;
+}
+
+export function along(point, { from, to }) {
+  const length = distance(from, to) || 1;
+  return ((point.x - from.x) * (to.x - from.x) + (point.y - from.y) * (to.y - from.y)) / length;
+}
+
+export function passed(follower, leg, ctx) {
+  if (follower.trail.length > 0 || follower.leg !== null) return false;
+  return along(follower.pos, leg) > 0 && lineOpen(ctx, follower.pos, leg.to);
+}
+
+export function headOn(follower, leg, ctx) {
+  if (lineOpen(ctx, follower.pos, leg.from) || along(follower.pos, leg) <= 0) return false;
+  return openRun(ctx.mask, follower.pos, leg.to);
 }
 
 export function cutsIn(follower, leg, ctx) {

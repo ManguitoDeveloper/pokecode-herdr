@@ -91,9 +91,9 @@ Everything here is in the menu (`cmd-shift-m`) or in the bar at the top.
 | | |
 | --- | --- |
 | **Team** | The creature of each agent kind, for Claude Code and for Antigravity, out of 970. Draw a random team if you like. |
-| **Map** | 10 maps, or a different one each time. |
+| **Map** | 11 maps, or a different one each time: Canyon, Lake, Deep Forest, Cove, Hillside, Meadow, Snow Route, Cave Lake, Mesa, Crater and Town. Tall grass covers the feet of whoever walks through it. |
 | **Trainer** | Protagonists, rivals, gym leaders, Elite Four, champions and more, with filters by group and game. |
-| **Camp** | 10 camps, from a campfire to a stone plaza. |
+| **Camp** | 10 camps, from a campfire to a stone plaza. Each one works on every map. |
 | **Style** | Glass, Solid or Game UI, each in light and dark. |
 | **Frames** | In the Game UI style, a game frame for each kind of box: windows, messages, answers, your own messages, the mini-player, portraits and map cards. |
 | **Paper** | 13 mail papers for the markdown reader, or none. |
@@ -262,7 +262,7 @@ From [keys.json](keys.json). `herdr-app commands` lists Herdr's own commands, no
 ## What is not included
 
 - **Music from the games.** The radio comes with eight [free example songs](songs/README.md) by other authors. Put your own MP3 files in `~/.config/herdr-app/mods/pokecode/assets/music`.
-- **Some maps.** You get the 10 generated maps.
+- **Some maps.** You get the 11 maps that ship with it.
 - **Automated tests.** They are not part of this copy. The scripts that build the art are in `mods/pokecode/tools/`; you do not need them to use PokeCode.
 
 ## Known limits

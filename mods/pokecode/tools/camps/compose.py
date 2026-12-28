@@ -3,14 +3,14 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageSequence
 
-import ground
-import kit as kitmod
+import gridsheet
+import kits
 import looks
-import parts
 
 MOD = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
@@ -82,8 +82,31 @@ def trainer_art(mod, manifest, ident, row, frame=None):
     return image.resize(tuple(entry["size"]), Image.NEAREST), entry["anchor"]
 
 
-def shelter_art(mod, shelter):
-    return Image.open(mod / "assets" / "field" / shelter["file"]).convert("RGBA")
+def field_art(mod, name):
+    with Image.open(mod / "assets" / "field" / name) as image:
+        return image.convert("RGBA")
+
+
+def moving_frames(mod, effect):
+    with Image.open(mod / "assets" / "field" / effect["file"]) as image:
+        return [frame.convert("RGBA") for frame in ImageSequence.Iterator(image)]
+
+
+def built_kits(mod):
+    return kits.entries_of(mod / "assets" / "field")
+
+
+def loaded_kit(mod, entry, ground_class):
+    def dressed(pieces):
+        return [dict(piece, image=field_art(mod, piece.get("variants", {}).get(ground_class, piece["file"]))) for piece in pieces]
+
+    return SimpleNamespace(
+        name=entry["name"],
+        ground=field_art(mod, entry["ground"].replace("{class}", ground_class)),
+        bodies=dressed(entry["bodies"]),
+        caps=dressed(entry["caps"]),
+        fx=[dict(effect, frames=moving_frames(mod, effect)) for effect in entry["fx"]],
+    )
 
 
 def bounds(rect, shelter, points, entry, sheet):
@@ -105,22 +128,17 @@ class Scene:
         self.mod = mod
         self.file = file
         self.manifest, self.ids = creature_ids(mod)
-        self.library = parts.Parts()
-        self.look = next(item for item in looks.load() if item.id == look_id)
-        self.kit = kitmod.Kit(self.look, self.library)
         self.sheet = read_json(mod / "assets" / "field" / "maps.json")
         self.entry = next(item for item in self.sheet["maps"] if item["file"] == file)
         self.placed = node("placement.mjs", "show", file, look_id)
         self.rect = self.placed["rect"]
         self.shelter = self.placed["shelter"]
         self.ground = class_of(mod, file)
+        self.kit = loaded_kit(mod, built_kits(mod)[look_id], self.ground)
         self.backdrop = Image.open(mod / "assets" / "field" / file).convert("RGBA")
         over = self.entry.get("over")
         self.over = Image.open(mod / "assets" / "field" / over).convert("RGBA") if over else None
         self.box = bounds(self.rect, self.shelter, self.placed["spots"] + self.placed["pois"], self.entry, self.sheet)
-
-    def dressed(self, piece):
-        return piece["variants"].get(self.ground, piece["image"])
 
     def crop(self, image):
         left, top, right, bottom = self.box
@@ -136,7 +154,7 @@ class Scene:
     def layers(self, walkers, frame=0):
         ox, oy = self.offset()
         cx, cy = self.camp_origin()
-        found = [(body["base"] + cy, self.dressed(body), cx + body["x"], cy + body["y"]) for body in self.kit.bodies]
+        found = [(body["base"] + cy, body["image"], cx + body["x"], cy + body["y"]) for body in self.kit.bodies]
         for name, spot in self.placed["seats"]:
             image, anchor = sleeping(self.mod, self.manifest, self.ids[name])
             found.append((spot["y"] - oy, image, spot["x"] - ox - anchor[0], spot["y"] - oy - anchor[1]))
@@ -144,9 +162,9 @@ class Scene:
             image, anchor = trainer_art(self.mod, self.manifest, ident, row, step)
             found.append((point["y"] - oy, image, point["x"] - ox - anchor[0], point["y"] - oy - anchor[1]))
         if self.shelter:
-            found.append(((self.shelter["row"] + self.shelter["rows"]) * TILE - oy, shelter_art(self.mod, self.shelter), self.shelter["col"] * TILE + self.shelter["x"] - ox, self.shelter["row"] * TILE + self.shelter["y"] - oy))
+            found.append(((self.shelter["row"] + self.shelter["rows"]) * TILE - oy, field_art(self.mod, self.shelter["file"]), self.shelter["col"] * TILE + self.shelter["x"] - ox, self.shelter["row"] * TILE + self.shelter["y"] - oy))
         for cap in self.kit.caps:
-            found.append((cap["base"] + cy, self.dressed(cap), cx + cap["x"], cy + cap["y"]))
+            found.append((cap["base"] + cy, cap["image"], cx + cap["x"], cy + cap["y"]))
         for effect in self.kit.fx:
             image = effect["frames"][frame % len(effect["frames"])]
             found.append((effect["base"] + cy, image, cx + effect["x"], cy + effect["y"]))
@@ -156,7 +174,7 @@ class Scene:
         canvas = self.crop(self.backdrop)
         ox, oy = self.offset()
         cx, cy = self.camp_origin()
-        canvas.alpha_composite(ground.bake(self.look, self.ground, self.library), (cx, cy))
+        canvas.alpha_composite(self.kit.ground, (cx, cy))
         for _, image, x, y in self.layers(walkers, frame):
             canvas.alpha_composite(image, (int(x), int(y)))
         if self.over is not None:
@@ -207,10 +225,10 @@ def counts(scene):
 
 def kits_sheet(mod, out, debug):
     panels = []
-    for item in looks.load():
-        scene = Scene(mod, item.id, KIT_MAPS[item.id])
+    for ident, kit in built_kits(mod).items():
+        scene = Scene(mod, ident, KIT_MAPS[ident])
         canvas = scene.paint(scene.standing(), rings(scene) if debug else None)
-        panels.append(labelled(canvas, f"{item.name} on {scene.file}: {counts(scene)}", 1))
+        panels.append(labelled(canvas, f"{kit['name']} on {scene.file}: {counts(scene)}", 1))
     sheet_of(panels, 2).convert("RGB").save(out)
 
 
@@ -269,17 +287,17 @@ def shelters_sheet(mod, out):
 
 def matrix_sheet(mod, out):
     panels = []
-    for item in looks.load():
+    for ident in built_kits(mod):
         for ground_class, file in MATRIX_MAPS:
-            scene = Scene(mod, item.id, file)
+            scene = Scene(mod, ident, file)
             name = scene.shelter["id"] if scene.shelter else "no shelter"
-            panels.append(shot(scene, camp_view(scene), 1, f"{item.id} on {ground_class} ({file}): {name}"))
+            panels.append(shot(scene, camp_view(scene), 1, f"{ident} on {ground_class} ({file}): {name}"))
     sheet_of(panels, len(MATRIX_MAPS)).convert("RGB").save(out)
 
 
 def closeup(mod, out, look_id, file):
     scene = Scene(mod, look_id, file)
-    shot(scene, camp_view(scene), CLOSEUP, f"{scene.look.name} on {file}").convert("RGB").save(out)
+    shot(scene, camp_view(scene), CLOSEUP, f"{scene.kit.name} on {file}").convert("RGB").save(out)
 
 
 NEW_MAP_LOOKS = (
@@ -293,6 +311,7 @@ NEW_MAP_LOOKS = (
     ("map-8.png", "topiary"),
     ("map-9.png", "restop"),
     ("map-10.png", "campfire"),
+    ("map-11.png", "picnic"),
     ("b2w2-4.png", "ranger"),
     ("b2w2-12.png", "picnic"),
 )
@@ -300,9 +319,11 @@ NEW_MAP_LOOKS = (
 
 def new_maps(mod, out):
     panels = []
-    for file, look_id in NEW_MAP_LOOKS:
+    sheet = read_json(mod / "assets" / "field" / "maps.json")
+    here = {entry["file"] for entry in sheet["maps"]}
+    for file, look_id in [pair for pair in NEW_MAP_LOOKS if pair[0] in here]:
         scene = Scene(mod, look_id, file)
-        panels.append(shot(scene, camp_view(scene), 2, f"{file}: {scene.look.name} on {scene.ground}"))
+        panels.append(shot(scene, camp_view(scene), 2, f"{file}: {scene.kit.name} on {scene.ground}"))
     sheet_of(panels, 3).convert("RGB").save(out)
 
 
@@ -336,7 +357,7 @@ def before_after(mod, out, previous):
 
 def spill(mod, out, file, look_id):
     scene = Scene(mod, look_id, file)
-    plain = labelled(scene.paint(scene.standing()), f"{scene.look.name} on {file}: {counts(scene)}", 2)
+    plain = labelled(scene.paint(scene.standing()), f"{scene.kit.name} on {file}: {counts(scene)}", 2)
     marked = labelled(scene.paint(scene.standing(), rings(scene)), "blue = inside, orange = outside, pink = points of interest", 2)
     sheet_of([plain, marked], 1).convert("RGB").save(out)
 
@@ -345,12 +366,13 @@ def campfire(mod, out):
     scene = Scene(mod, "campfire", "iberia-30.png")
     cx, cy = scene.camp_origin()
     flame = scene.kit.fx[0]
+    frames = len(flame["frames"])
     x, y = cx + flame["x"], cy + flame["y"]
     view = (int(x) - 150, int(y) - 100, int(x) + 190, int(y) + 130)
     shots = []
-    for number in range(len(flame["frames"])):
+    for number in range(frames):
         shot = scene.paint(scene.standing(), frame=number)
-        shots.append(labelled(shot.crop(view), f"frame {number + 1} of {len(flame['frames'])}", CLOSEUP))
+        shots.append(labelled(shot.crop(view), f"frame {number + 1} of {frames}", CLOSEUP))
     sheet_of(shots, 2).convert("RGB").save(out)
 
 
@@ -384,7 +406,7 @@ def stroll(mod, out, look_id, file, seconds=60):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="compose.py", description="Draw camp looks over real maps")
     parser.add_argument("--mod", default=str(MOD))
-    parser.add_argument("action", choices=("kits", "spill", "campfire", "stroll", "shelters", "matrix", "closeup", "beforeafter", "newmaps"))
+    parser.add_argument("action", choices=("kits", "spill", "campfire", "stroll", "shelters", "matrix", "grounds", "closeup", "beforeafter", "newmaps"))
     parser.add_argument("--out", required=True)
     parser.add_argument("--look")
     parser.add_argument("--map")
@@ -400,6 +422,9 @@ def main(argv=None):
         shelters_sheet(mod, args.out)
     if args.action == "matrix":
         matrix_sheet(mod, args.out)
+    if args.action == "grounds":
+        field = mod / "assets" / "field"
+        gridsheet.render(field, read_json(field / "camps" / "kits.json")["kits"], args.debug).save(args.out)
     if args.action == "closeup":
         closeup(mod, args.out, args.look, args.map)
     if args.action == "newmaps":

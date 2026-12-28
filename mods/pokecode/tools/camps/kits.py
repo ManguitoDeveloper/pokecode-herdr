@@ -4,6 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 import ground
@@ -23,6 +24,9 @@ THUMB_SCALE = 2
 THUMB_SIZE = (84, 56)
 THUMB_BACKDROP = (168, 232, 136, 255)
 THUMB_CLASS = "grass"
+RING = 2
+NEAREST_FIRST = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1))
+THEME_CLASSES = {"canyon": "earth", "forest": "teal"}
 
 
 def write_image(image, path):
@@ -38,14 +42,15 @@ def blocked_rows(blocked):
 
 def part_entry(folder, label, item):
     suffix = "-cap" if label == "cap" else ""
-    file = f"{CAMPS}/parts/{item['name']}{suffix}.png"
+    stem = item.get("stem", item["name"])
+    file = f"{CAMPS}/parts/{stem}{suffix}.png"
     write_image(item["image"], folder / file)
     width, height = item["image"].size
     entry = {"file": file, "x": item["x"], "y": item["y"], "w": width, "h": height}
     if item["variants"]:
         entry["variants"] = {}
         for ground_class, image in item["variants"].items():
-            entry["variants"][ground_class] = f"{CAMPS}/parts/{item['name']}{suffix}-{ground_class}.png"
+            entry["variants"][ground_class] = f"{CAMPS}/parts/{stem}{suffix}-{ground_class}.png"
             write_image(image, folder / entry["variants"][ground_class])
     return entry
 
@@ -64,14 +69,34 @@ def thumb_size(shelter):
     return [looks.COLS, looks.ROWS + shelter["rows"]]
 
 
+def ringed(frame, reach):
+    pixels = np.array(frame.convert("RGBA"))
+    known = pixels[..., 3] > 1
+    rows, cols = known.shape
+    for _ in range(reach):
+        wide, seen = np.pad(pixels, ((1, 1), (1, 1), (0, 0))), np.pad(known, 1)
+        for dx, dy in NEAREST_FIRST:
+            near = slice(1 + dy, 1 + dy + rows), slice(1 + dx, 1 + dx + cols)
+            taken = seen[near] & ~known
+            pixels[taken] = wide[near][taken]
+            pixels[taken, 3] = 1
+            known |= taken
+    return Image.fromarray(pixels)
+
+
+def save_moving(frames, path, ms, reach):
+    shown = [ringed(frame, reach) for frame in frames]
+    shown[0].save(path, save_all=True, append_images=shown[1:], duration=ms, loop=0, lossless=True)
+
+
 def fx_entry(folder, look, effect):
     stem = f"{CAMPS}/{look.id}/{effect['kind']}"
     width, height = effect["frames"][0].size
-    write_image(effect["frames"][0], folder / f"{stem}.png")
+    write_image(effect.get("still", effect["frames"][0]), folder / f"{stem}.png")
     frames = effect["frames"]
-    frames[0].save(folder / f"{stem}.webp", save_all=True, append_images=frames[1:], duration=effect["ms"], loop=0, lossless=True)
+    save_moving(frames, folder / f"{stem}.webp", effect["ms"], RING)
     smaller = [frame.resize((max(1, width // 2), max(1, height // 2)), Image.LANCZOS) for frame in frames]
-    smaller[0].save(folder / f"{stem}@half.webp", save_all=True, append_images=smaller[1:], duration=effect["ms"], loop=0, lossless=True)
+    save_moving(smaller, folder / f"{stem}@half.webp", effect["ms"], RING // 2)
     return {"file": f"{stem}.webp", "still": f"{stem}.png", "x": effect["x"], "y": effect["y"], "w": width, "h": height, "base": effect["base"]}
 
 
@@ -99,12 +124,12 @@ def seat_plan(kit):
         raise SystemExit(f"{kit.look.id}: no point of interest can be stood at")
     pois = pois + spotting.seat_pois(field, residents, pois)
     rows = spotting.walk_rows(field, residents)
-    homes = spotting.homes_of(pois, rows)
+    homes = spotting.homes_of(pois, rows, field)
     return field, pois, residents, homes, rows
 
 
-def build_kit(folder, look, library):
-    kit = kitmod.Kit(look, library)
+def build_kit(folder, kit):
+    look, library = kit.look, kit.library
     field, pois, residents, homes, rows = seat_plan(kit)
     stands = [(p["x"], p["y"]) for p in pois]
     trainers = [[p["x"], p["y"]] for p in homes]
@@ -141,24 +166,42 @@ def build_kit(folder, look, library):
     return entry
 
 
-def build(folder, only=None):
+def sheet_data(entries):
+    return {"version": VERSION, "tile": TILE, "size": [looks.COLS, looks.ROWS], "classes": list(ground.CLASSES), "kits": entries}
+
+
+def entries_of(folder):
+    path = folder / CAMPS / "kits.json"
+    if not path.is_file():
+        return {}
+    return {entry["id"]: entry for entry in json.loads(path.read_text())["kits"]}
+
+
+def build(folder, only=None, table=looks.TABLE):
     library = parts.Parts()
-    found = [look for look in looks.load() if only is None or look.id in only]
-    entries = [build_kit(folder, look, library) for look in found]
-    data = {"version": VERSION, "tile": TILE, "size": [looks.COLS, looks.ROWS], "classes": list(ground.CLASSES), "kits": entries}
-    target = folder / CAMPS / "kits.json"
-    return data, target
+    specs = looks.specs(table)
+    drawn = [spec["id"] for spec in specs if "props" not in spec]
+    old = entries_of(folder)
+    missing = [ident for ident in drawn if ident not in old]
+    if missing:
+        sys.exit(f"drawn camps without a kit, run campmap.py on their bundle first: {', '.join(missing)}")
+    entries = {ident: old[ident] for ident in drawn}
+    for look in looks.load(table):
+        if only is None or look.id in only:
+            entries[look.id] = build_kit(folder, kitmod.Kit(look, library))
+    return sheet_data([entries[spec["id"]] for spec in specs if spec["id"] in entries]), folder / CAMPS / "kits.json"
 
 
 def classes_for(folder):
     sheet = json.loads((folder / "assets" / "field" / "maps.json").read_text())
-    found = {}
+    held = folder / "assets" / "field" / GROUNDS
+    found = json.loads(held.read_text())["maps"] if held.is_file() else {}
     for entry in sheet["maps"]:
         camp = entry.get("camp", sheet["camp"])
         x, y, w, h = camp["rect"]
         with Image.open(folder / "assets" / "field" / entry["file"]) as source:
             crop = source.convert("RGB").crop((x * TILE, y * TILE, (x + w) * TILE, (y + h) * TILE))
-        found[entry["file"]] = ground.classify(crop)
+        found[entry["file"]] = THEME_CLASSES.get(entry.get("theme")) or ground.classify(crop)
     return {"version": VERSION, "maps": found}
 
 

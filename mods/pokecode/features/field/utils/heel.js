@@ -1,4 +1,5 @@
 import { walkable } from "../field.js";
+import { openRun } from "./clip.js";
 import { CELL, SEEN_MASCOT, SEEN_TRAINER } from "./bodies.js";
 import { lengthOf, openAt } from "./stroll.js";
 
@@ -151,7 +152,7 @@ export function lineOpen(ctx, from, to) {
     if (!open && (reached || n > LEDGE_STEPS)) return false;
     reached = reached || open;
   }
-  return reached;
+  return reached && openRun(ctx.mask, from, to);
 }
 
 function behindUnit(row, swing) {

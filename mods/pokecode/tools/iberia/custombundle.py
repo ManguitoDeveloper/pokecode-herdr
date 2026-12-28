@@ -14,6 +14,9 @@ VERSION = 1
 SOURCE = "custom"
 FILE = re.compile(r"custom-[a-z0-9-]{1,48}\.png")
 GRIDS = ("open", "walk")
+CLOSED_OPEN = "01"
+BUSH_CELLS = "012"
+SOLID_ALPHA = 128
 
 
 class BundleError(ValueError):
@@ -62,27 +65,32 @@ def size_of(key, raw, field):
     return value
 
 
-def grid_of(key, raw, field, cols, rows):
+def grid_of(key, raw, field, cols, rows, cells=CLOSED_OPEN):
     lines = raw.get(field)
     if not isinstance(lines, list) or len(lines) != rows:
         raise BundleError(f"{key}: {field} must have {rows} rows")
     for line in lines:
-        if not isinstance(line, str) or len(line) != cols or not set(line) <= {"0", "1"}:
-            raise BundleError(f"{key}: every {field} row must be {cols} characters of 0 and 1")
+        if not isinstance(line, str) or len(line) != cols or not set(line) <= set(cells):
+            raise BundleError(f"{key}: every {field} row must be {cols} characters of {' and '.join(cells)}")
     return lines
 
 
-def picture_size(key, folder, name, fits):
+def inside(key, folder, name):
     path = folder / name
-    if not path.is_file() or path.resolve() != folder.resolve() / name:
+    if Path(name).is_absolute() or not path.is_file() or path.resolve() != folder.resolve() / name:
         raise BundleError(f"{key}: {name} is missing or is a link")
+    return path
+
+
+def picture_size(key, folder, name, fits, kind="PNG"):
+    path = inside(key, folder, name)
     try:
-        with Image.open(path, formats=("PNG",)) as image:
+        with Image.open(path, formats=(kind,)) as image:
             if fits(image.size):
                 image.load()
             return image.size
     except (OSError, SyntaxError, ValueError, Image.DecompressionBombError) as error:
-        raise BundleError(f"{key}: {name} is not a readable PNG") from error
+        raise BundleError(f"{key}: {name} is not a readable {kind}") from error
 
 
 def thumb_fits(size):
@@ -104,6 +112,22 @@ def check_pictures(key, folder, names, full):
         raise BundleError(f"{key}: {names['thumb']} is larger than {thumbs.THUMB_WIDTH}x{thumbs.THUMB_HEIGHT}")
 
 
+def covered_rows(path, tile):
+    with Image.open(path) as image:
+        solid = image.convert("RGBA").getchannel("A").point(lambda alpha: 255 if alpha > SOLID_ALPHA else 0)
+    cells = solid.reduce(tile)
+    cols, rows = cells.size
+    return ["".join("1" if cells.getpixel((col, row)) > SOLID_ALPHA else "0" for col in range(cols)) for row in range(rows)]
+
+
+def add_covered(entry, folder, tile):
+    if "over" not in entry:
+        return
+    covered = covered_rows(folder / entry["over"], tile)
+    if any("1" in line for line in covered):
+        entry["covered"] = covered
+
+
 def checked(folder, raw, index, tile):
     key = key_of(raw, index)
     if raw.get("source") != SOURCE:
@@ -113,8 +137,12 @@ def checked(folder, raw, index, tile):
     names = names_of(key, raw)
     cols, rows = (size_of(key, raw, field) for field in ("cols", "rows"))
     grids = {field: grid_of(key, raw, field, cols, rows) for field in GRIDS}
+    if "bush" in raw:
+        grids["bush"] = grid_of(key, raw, "bush", cols, rows, BUSH_CELLS)
     check_pictures(key, folder, names, (cols * tile, rows * tile))
-    return {**names, **grids, "seed": 0, "theme": SOURCE, "source": SOURCE, "name": raw["name"], "cols": cols, "rows": rows}
+    entry = {**names, **grids, "seed": 0, "theme": SOURCE, "source": SOURCE, "name": raw["name"], "cols": cols, "rows": rows}
+    add_covered(entry, folder, tile)
+    return entry
 
 
 def read(folder, field):

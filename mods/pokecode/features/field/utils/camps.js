@@ -151,8 +151,8 @@ export function shelterChain(kit, grounds, file) {
   return kit.shelters[grounds?.[file]] ?? kit.shelters[DEFAULT_GROUND];
 }
 
-export function seatCamp(layout, mask, shelter, kit, seed, seats = null) {
-  const placed = seats ?? seatOutside({ layout, mask, kit, shelter, seed });
+export function seatCamp(layout, mask, shelter, kit, seed, seats = null, loose = false) {
+  const placed = seats ?? seatOutside({ layout, mask, kit, shelter, seed, loose });
   const pois = shelter?.doored
     ? [...layout.camp.pois, doorOf(shelter, layout.tile)]
     : layout.camp.pois;

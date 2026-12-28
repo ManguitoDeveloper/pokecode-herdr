@@ -1,11 +1,12 @@
 import { dirRow, walkable } from "../field.js";
 import { CELL, where } from "./bodies.js";
 import { clearOf, lineOpen } from "./heel.js";
-import { freeFor } from "./retreat.js";
-import { legMs, openAt } from "./stroll.js";
+import { NEAR, freeFor, wayBetween } from "./retreat.js";
+import { legMs, lengthOf, openAt } from "./stroll.js";
 
 const LOOK_AHEAD = 160;
 const FARTHEST = 96;
+const WALK_AROUND = 224;
 
 function ahead(from, legs) {
   const points = [];
@@ -14,7 +15,8 @@ function ahead(from, legs) {
   for (const to of legs) {
     const length = Math.hypot(to.x - start.x, to.y - start.y);
     const reach = Math.min(length, left);
-    for (let done = CELL; done <= reach; done += CELL) {
+    for (let n = 1; n <= Math.ceil(reach / CELL); n++) {
+      const done = Math.min(n * CELL, reach);
       points.push({
         x: start.x + ((to.x - start.x) * done) / length,
         y: start.y + ((to.y - start.y) * done) / length,
@@ -44,6 +46,19 @@ function sideSpots(from, to, at) {
   return spots;
 }
 
+function walkAround(trainer, from, spots, ctx) {
+  const short = (start, to) => {
+    const path = wayBetween(ctx, start, to);
+    return path !== null && lengthOf(start, path) <= WALK_AROUND ? path : null;
+  };
+  const nearby = (spot) => Math.hypot(spot.x - trainer.pos.x, spot.y - trainer.pos.y) <= NEAR;
+  for (const spot of [...spots.filter(nearby), ...spots.filter((other) => !nearby(other))]) {
+    const way = short(from, spot);
+    if (way && (nearby(spot) || short(spot, trainer.pos))) return way;
+  }
+  return null;
+}
+
 /**
  * @param {{ x: number, y: number }[]} legs
  * @returns {number}
@@ -59,15 +74,16 @@ export function makeWay(trainer, legs, ctx) {
   const { alone } = freeFor(trainer, mascot.species, ctx.herd, ctx);
   const spots = sideSpots(trainer.pos, legs[0], from).filter(passes);
   const reached = (open) => spots.find((spot) => open(spot) && lineOpen(ctx, from, spot));
-  const to = reached(alone) ?? reached(free);
-  if (!to) return 0;
-  const wait = legMs(from, to, ctx.trainerSpeed);
-  mascot.leg = { from, to, start: ctx.now, end: ctx.now + wait };
+  const straight = reached(alone) ?? reached(free);
+  const way = straight ? [straight] : walkAround(trainer, from, spots.filter(free), ctx);
+  if (!way) return 0;
+  const [to] = way;
+  mascot.leg = { from, to, start: ctx.now, end: ctx.now + legMs(from, to, ctx.trainerSpeed) };
   mascot.row = dirRow(to.x - from.x, to.y - from.y);
   mascot.pos = to;
-  mascot.dest = to;
-  mascot.trail = [];
+  mascot.dest = way[way.length - 1];
+  mascot.trail = way.slice(0, -1);
   mascot.final = false;
   mascot.resting = true;
-  return wait;
+  return Math.round((lengthOf(from, way) / ctx.trainerSpeed) * 1000);
 }

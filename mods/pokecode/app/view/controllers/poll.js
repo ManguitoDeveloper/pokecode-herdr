@@ -5,6 +5,7 @@ import { wakeAt } from "../../../features/field/utils/wake.js";
 import { shownTab } from "../../../features/transition/transition.js";
 import { bump } from "../../../shared/lib/io/stats.js";
 import { MOTION } from "../../../shared/theme/tokens.js";
+import { reduced } from "../utils/reduced.js";
 import { grid } from "../utils/viewport.js";
 import { DATA_MS } from "../view.constants.js";
 import { pruneCreatureMenu } from "./creatures.js";
@@ -31,6 +32,7 @@ function schedule(view) {
     ranks: view.stack,
     marks: view.marks,
     lines: view.maps && !still ? linesOf(grid(view), view.world.shelter) : [],
+    grid: view.maps && !still && !reduced(view) ? grid(view) : null,
     now,
   };
   const at = wakeAt(state);

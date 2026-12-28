@@ -39,6 +39,12 @@ function table() {
   return { version: PLACEMENTS_VERSION, pairs };
 }
 
+function elsewhere() {
+  const here = new Set(bare.sheet.maps.map((entry) => entry.file));
+  const rows = Object.entries(maps.placements ?? {});
+  return Object.fromEntries(rows.filter(([key]) => !here.has(key.split(":")[0])));
+}
+
 function stale() {
   const found = [];
   const fresh = table().pairs;
@@ -73,7 +79,8 @@ function report() {
 const [mode, file, id] = process.argv.slice(2);
 if (mode === "report") console.log(JSON.stringify(report()));
 if (mode === "build") {
-  const built = table();
+  const fresh = table();
+  const built = { ...fresh, pairs: { ...fresh.pairs, ...elsewhere() } };
   writeFileSync(new URL(`../../${PLACEMENTS_PATH}`, import.meta.url), `${JSON.stringify(built)}\n`);
   console.log(`${Object.keys(built.pairs).length} placements written`);
 }

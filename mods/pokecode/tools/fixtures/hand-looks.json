@@ -1,0 +1,1390 @@
+{
+ "looks": [
+  {
+   "id": "woodcutter",
+   "name": "Woodcutter's clearing",
+   "note": "Log pile and bench logs on worn earth",
+   "lobes": [
+    [
+     5.8,
+     3.9,
+     5.8,
+     3.6
+    ],
+    [
+     9.5,
+     5.4,
+     2.5,
+     2.2
+    ],
+    [
+     2.3,
+     5.8,
+     2.4,
+     2.0
+    ],
+    [
+     3.0,
+     1.6,
+     2.8,
+     1.8
+    ]
+   ],
+   "bites": [
+    [
+     11.9,
+     0.3,
+     1.4,
+     1.4
+    ]
+   ],
+   "floors": {
+    "default": "dirt"
+   },
+   "props": [
+    [
+     "log-pile",
+     3,
+     0
+    ],
+    [
+     "log-post-a",
+     1,
+     0
+    ],
+    [
+     "log-post-b",
+     7,
+     0
+    ],
+    [
+     "barrels",
+     8,
+     0
+    ],
+    [
+     "log-lying-a",
+     0,
+     4
+    ],
+    [
+     "log-lying-b",
+     5,
+     5
+    ]
+   ],
+   "decor": [
+    [
+     "twigs",
+     6,
+     2.5
+    ],
+    [
+     "pebbles-a",
+     2.4,
+     2.6
+    ],
+    [
+     "stones",
+     7.2,
+     4.2
+    ]
+   ],
+   "focus": [
+    150,
+    80
+   ],
+   "reach": [
+    70,
+    150
+   ],
+   "seed": 11,
+   "pois": [
+    {
+     "name": "log pile",
+     "prop": "log-pile",
+     "side": "below"
+    },
+    {
+     "name": "barrels",
+     "prop": "barrels",
+     "side": "below"
+    },
+    {
+     "name": "log bench",
+     "prop": "log-lying-a",
+     "side": "above"
+    },
+    {
+     "name": "log",
+     "prop": "log-lying-b",
+     "side": "above"
+    },
+    {
+     "name": "post",
+     "prop": "log-post-b",
+     "side": "below"
+    },
+    {
+     "name": "log bench",
+     "prop": "log-lying-a",
+     "side": "below"
+    },
+    {
+     "name": "barrels",
+     "prop": "barrels",
+     "side": "left"
+    }
+   ],
+   "shelter": {
+    "default": [
+     "cabin"
+    ],
+    "snow": [
+     "igloo"
+    ],
+    "sand": [
+     "cave-sand"
+    ]
+   }
+  },
+  {
+   "id": "picnic",
+   "name": "Picnic meadow",
+   "note": "Round table with wood benches and a green parasol",
+   "lobes": [
+    [
+     5.8,
+     3.9,
+     4.8,
+     3.3
+    ],
+    [
+     2.6,
+     2.2,
+     2.5,
+     2.0
+    ],
+    [
+     9.8,
+     5.8,
+     2.4,
+     1.9
+    ],
+    [
+     9.0,
+     1.8,
+     2.2,
+     1.5
+    ],
+    [
+     3.2,
+     6.2,
+     2.4,
+     1.7
+    ],
+    [
+     11.2,
+     3.6,
+     1.1,
+     1.5
+    ]
+   ],
+   "bites": [
+    [
+     11.9,
+     0.1,
+     1.2,
+     1.2
+    ],
+    [
+     0.2,
+     7.9,
+     1.4,
+     1.0
+    ],
+    [
+     6.8,
+     7.9,
+     1.8,
+     0.9
+    ]
+   ],
+   "floors": {
+    "default": "sand",
+    "grass": "lawn",
+    "teal": "lawn",
+    "snow": "dirt",
+    "stone": "dirt"
+   },
+   "props": [
+    [
+     "table-hex",
+     5,
+     1
+    ],
+    [
+     "bench-e",
+     4.5,
+     1
+    ],
+    [
+     "bench-w",
+     7.5,
+     1
+    ],
+    [
+     "bench-s",
+     5.5,
+     2.7
+    ],
+    [
+     "umbrella-green",
+     9,
+     1
+    ],
+    [
+     "flowerbed",
+     7,
+     0
+    ]
+   ],
+   "decor": [
+    [
+     "blossom-pink",
+     3.2,
+     4.4,
+     [
+      "grass"
+     ]
+    ],
+    [
+     "blossom-white",
+     7.5,
+     4.8,
+     [
+      "grass"
+     ]
+    ],
+    [
+     "tuft-a",
+     2,
+     6,
+     [
+      "grass"
+     ]
+    ]
+   ],
+   "focus": [
+    176,
+    90
+   ],
+   "reach": [
+    70,
+    140
+   ],
+   "seed": 21,
+   "pois": [
+    {
+     "name": "table",
+     "prop": "table-hex",
+     "side": "below"
+    },
+    {
+     "name": "parasol",
+     "prop": "umbrella-green",
+     "side": "below"
+    },
+    {
+     "name": "flowers",
+     "prop": "flowerbed",
+     "side": "below"
+    },
+    {
+     "name": "bench",
+     "prop": "bench-e",
+     "side": "left"
+    },
+    {
+     "name": "bench",
+     "prop": "bench-w",
+     "side": "right"
+    },
+    {
+     "name": "bench",
+     "prop": "bench-s",
+     "side": "left"
+    }
+   ],
+   "shelter": {
+    "default": [
+     "pavilion-green"
+    ],
+    "snow": [
+     "igloo"
+    ]
+   }
+  },
+  {
+   "id": "ranger",
+   "name": "Ranger outpost",
+   "note": "Notice board, lamp, barrels and a fence corner",
+   "lobes": [
+    [
+     5.8,
+     4.0,
+     5.8,
+     3.6
+    ],
+    [
+     2.0,
+     5.6,
+     2.2,
+     2.2
+    ],
+    [
+     9.8,
+     2.4,
+     2.2,
+     2.0
+    ]
+   ],
+   "bites": [
+    [
+     11.9,
+     7.6,
+     1.4,
+     1.4
+    ]
+   ],
+   "floors": {
+    "default": "dirt"
+   },
+   "props": [
+    [
+     "noticeboard",
+     1,
+     0
+    ],
+    [
+     "lamp-teal",
+     4,
+     0
+    ],
+    [
+     "fence-wood",
+     5,
+     0
+    ],
+    [
+     "barrels",
+     0,
+     3
+    ],
+    [
+     "barrel",
+     0,
+     5
+    ],
+    [
+     "bench-s",
+     9,
+     0
+    ]
+   ],
+   "decor": [
+    [
+     "pebbles-b",
+     6.5,
+     3.6
+    ],
+    [
+     "stones",
+     3.4,
+     3.2
+    ]
+   ],
+   "focus": [
+    100,
+    60
+   ],
+   "reach": [
+    80,
+    150
+   ],
+   "seed": 31,
+   "pois": [
+    {
+     "name": "notice board",
+     "prop": "noticeboard",
+     "side": "below"
+    },
+    {
+     "name": "lamp",
+     "prop": "lamp-teal",
+     "side": "left"
+    },
+    {
+     "name": "fence",
+     "prop": "fence-wood",
+     "side": "below"
+    },
+    {
+     "name": "barrels",
+     "prop": "barrels",
+     "side": "right"
+    },
+    {
+     "name": "bench",
+     "prop": "bench-s",
+     "side": "below"
+    },
+    {
+     "name": "notice board",
+     "prop": "noticeboard",
+     "side": "right"
+    },
+    {
+     "name": "bench",
+     "prop": "bench-s",
+     "side": "left"
+    }
+   ],
+   "shelter": {
+    "default": [
+     "cottage",
+     "cabin"
+    ],
+    "snow": [
+     "igloo"
+    ],
+    "sand": [
+     "cave-sand"
+    ]
+   }
+  },
+  {
+   "id": "garden",
+   "name": "Berry garden",
+   "note": "Soil beds with sprouts, flower boxes and berry bushes",
+   "lobes": [
+    [
+     6.2,
+     4.0,
+     5.8,
+     3.5
+    ],
+    [
+     2.2,
+     2.6,
+     2.6,
+     2.4
+    ],
+    [
+     9.6,
+     6.0,
+     2.4,
+     1.8
+    ]
+   ],
+   "bites": [
+    [
+     11.9,
+     0.3,
+     1.4,
+     1.4
+    ]
+   ],
+   "floors": {
+    "default": "dirt"
+   },
+   "props": [
+    [
+     "garden-bed",
+     -1.2,
+     0
+    ],
+    [
+     "flowerbed",
+     5,
+     0
+    ],
+    [
+     "berry-bush",
+     9,
+     0
+    ],
+    [
+     "pot-white",
+     10,
+     0
+    ],
+    [
+     "hedge-run",
+     8,
+     6.4
+    ]
+   ],
+   "decor": [
+    [
+     "blossom-red",
+     6,
+     3.5,
+     [
+      "grass"
+     ]
+    ]
+   ],
+   "focus": [
+    80,
+    120
+   ],
+   "reach": [
+    100,
+    190
+   ],
+   "seed": 41,
+   "pois": [
+    {
+     "name": "soil beds",
+     "prop": "garden-bed",
+     "side": "right"
+    },
+    {
+     "name": "flower boxes",
+     "prop": "flowerbed",
+     "side": "below"
+    },
+    {
+     "name": "berry bush",
+     "prop": "berry-bush",
+     "side": "below"
+    },
+    {
+     "name": "hedge",
+     "prop": "hedge-run",
+     "side": "above"
+    },
+    {
+     "name": "soil beds",
+     "prop": "garden-bed",
+     "side": "below"
+    }
+   ],
+   "shelter": {
+    "default": [
+     "hut"
+    ],
+    "snow": [
+     "igloo"
+    ],
+    "sand": [
+     "cave-sand"
+    ]
+   }
+  },
+  {
+   "id": "beach",
+   "name": "Beach camp",
+   "note": "Red parasol, loungers and a plank deck",
+   "lobes": [
+    [
+     5.8,
+     3.8,
+     5.6,
+     3.2
+    ],
+    [
+     2.4,
+     5.6,
+     2.4,
+     1.8
+    ],
+    [
+     9.4,
+     2.2,
+     2.4,
+     1.8
+    ]
+   ],
+   "bites": [
+    [
+     11.7,
+     7.5,
+     1.5,
+     1.6
+    ]
+   ],
+   "floors": {
+    "default": "sand",
+    "snow": "dirt"
+   },
+   "props": [
+    [
+     "umbrella-red",
+     1,
+     0
+    ],
+    [
+     "lounge-pair",
+     5,
+     1
+    ],
+    [
+     "umbrella-olive",
+     8,
+     0
+    ],
+    [
+     "table-set-parasol",
+     4,
+     3
+    ]
+   ],
+   "decor": [
+    [
+     "deck",
+     0.5,
+     2.5
+    ]
+   ],
+   "focus": [
+    150,
+    80
+   ],
+   "reach": [
+    80,
+    150
+   ],
+   "seed": 51,
+   "pois": [
+    {
+     "name": "red parasol",
+     "prop": "umbrella-red",
+     "side": "below"
+    },
+    {
+     "name": "loungers",
+     "prop": "lounge-pair",
+     "side": "below"
+    },
+    {
+     "name": "olive parasol",
+     "prop": "umbrella-olive",
+     "side": "below"
+    },
+    {
+     "name": "table",
+     "prop": "table-set-parasol",
+     "side": "right"
+    },
+    {
+     "name": "red parasol",
+     "prop": "umbrella-red",
+     "side": "right"
+    },
+    {
+     "name": "table",
+     "prop": "table-set-parasol",
+     "side": "below"
+    }
+   ],
+   "shelter": {
+    "default": [
+     "cabanas-4",
+     "cabanas-2",
+     "cabana"
+    ],
+    "snow": [
+     "igloo"
+    ]
+   }
+  },
+  {
+   "id": "plaza",
+   "name": "Stone plaza",
+   "note": "Grey flagstones around a stone well with lamps and benches",
+   "lobes": [
+    [
+     5.8,
+     3.8,
+     5.6,
+     3.2
+    ],
+    [
+     2.2,
+     2.0,
+     2.2,
+     1.8
+    ],
+    [
+     9.6,
+     6.0,
+     2.2,
+     1.6
+    ]
+   ],
+   "bites": [
+    [
+     11.7,
+     0.5,
+     1.5,
+     1.6
+    ]
+   ],
+   "floors": {
+    "default": "flagstone"
+   },
+   "props": [
+    [
+     "well",
+     5,
+     0
+    ],
+    [
+     "lamp-white",
+     2,
+     0
+    ],
+    [
+     "lamp-white",
+     8,
+     0
+    ],
+    [
+     "bench-e",
+     0,
+     3
+    ],
+    [
+     "planter-tall",
+     9,
+     3
+    ]
+   ],
+   "decor": [],
+   "focus": [
+    176,
+    80
+   ],
+   "reach": [
+    80,
+    150
+   ],
+   "seed": 61,
+   "pois": [
+    {
+     "name": "well",
+     "prop": "well",
+     "side": "below"
+    },
+    {
+     "name": "lamp",
+     "prop": "lamp-white",
+     "side": "right"
+    },
+    {
+     "name": "bench",
+     "prop": "bench-e",
+     "side": "right"
+    },
+    {
+     "name": "planter",
+     "prop": "planter-tall",
+     "side": "left"
+    },
+    {
+     "name": "well",
+     "prop": "well",
+     "side": "left"
+    },
+    {
+     "name": "well",
+     "prop": "well",
+     "side": "right"
+    }
+   ],
+   "shelter": {
+    "default": [
+     "gazebo"
+    ],
+    "snow": [
+     "igloo"
+    ]
+   }
+  },
+  {
+   "id": "topiary",
+   "name": "Hedge court",
+   "note": "Flowering hedge walls around a topiary and flower boxes",
+   "lobes": [
+    [
+     5.8,
+     3.8,
+     5.6,
+     3.2
+    ],
+    [
+     2.4,
+     2.4,
+     2.4,
+     2.0
+    ],
+    [
+     9.4,
+     5.6,
+     2.4,
+     1.6
+    ]
+   ],
+   "bites": [
+    [
+     11.7,
+     0.5,
+     1.5,
+     1.6
+    ]
+   ],
+   "floors": {
+    "default": "sand",
+    "grass": "lawn",
+    "teal": "lawn",
+    "snow": "dirt",
+    "stone": "dirt"
+   },
+   "props": [
+    [
+     "hedge-corner-tl",
+     0,
+     0
+    ],
+    [
+     "hedge-top",
+     1,
+     0
+    ],
+    [
+     "hedge-top",
+     2,
+     0
+    ],
+    [
+     "hedge-top",
+     3,
+     0
+    ],
+    [
+     "topiary",
+     5,
+     1
+    ],
+    [
+     "flowerbed",
+     7,
+     0
+    ],
+    [
+     "flowerbed-b",
+     0,
+     6
+    ]
+   ],
+   "decor": [],
+   "focus": [
+    180,
+    80
+   ],
+   "reach": [
+    80,
+    150
+   ],
+   "seed": 71,
+   "pois": [
+    {
+     "name": "topiary",
+     "prop": "topiary",
+     "side": "below"
+    },
+    {
+     "name": "flowers",
+     "prop": "flowerbed",
+     "side": "below"
+    },
+    {
+     "name": "hedge",
+     "prop": "hedge-top",
+     "side": "below"
+    },
+    {
+     "name": "flower box",
+     "prop": "flowerbed-b",
+     "side": "above"
+    },
+    {
+     "name": "topiary",
+     "prop": "topiary",
+     "side": "left"
+    },
+    {
+     "name": "topiary",
+     "prop": "topiary",
+     "side": "right"
+    }
+   ],
+   "shelter": {
+    "default": [
+     "pavilion-blue"
+    ],
+    "snow": [
+     "igloo"
+    ]
+   }
+  },
+  {
+   "id": "hideout",
+   "name": "Forest hideout",
+   "note": "Oak canopy, stump logs, a mossy rock and a small brazier",
+   "lobes": [
+    [
+     5.8,
+     4.0,
+     5.8,
+     3.5
+    ],
+    [
+     2.4,
+     2.6,
+     2.6,
+     2.3
+    ],
+    [
+     9.6,
+     5.6,
+     2.4,
+     2.0
+    ]
+   ],
+   "bites": [
+    [
+     11.9,
+     0.3,
+     1.4,
+     1.4
+    ]
+   ],
+   "floors": {
+    "default": "dirt"
+   },
+   "props": [
+    [
+     "oak",
+     0,
+     0
+    ],
+    [
+     "rock-mound",
+     5,
+     0
+    ],
+    [
+     "log-lying-a",
+     4,
+     3
+    ],
+    [
+     "log-post-a",
+     8,
+     0
+    ],
+    [
+     "brazier",
+     7.0,
+     2.8
+    ]
+   ],
+   "decor": [
+    [
+     "twigs",
+     3,
+     4.5
+    ]
+   ],
+   "focus": [
+    100,
+    90
+   ],
+   "reach": [
+    90,
+    160
+   ],
+   "seed": 81,
+   "pois": [
+    {
+     "name": "oak",
+     "prop": "oak",
+     "side": "right"
+    },
+    {
+     "name": "rock",
+     "prop": "rock-mound",
+     "side": "below"
+    },
+    {
+     "name": "log",
+     "prop": "log-lying-a",
+     "side": "below"
+    },
+    {
+     "name": "post",
+     "prop": "log-post-a",
+     "side": "below"
+    },
+    {
+     "name": "fire",
+     "prop": "brazier",
+     "side": "right"
+    },
+    {
+     "name": "log",
+     "prop": "log-lying-a",
+     "side": "above"
+    }
+   ],
+   "fx": [
+    {
+     "kind": "flame",
+     "prop": "brazier"
+    },
+    {
+     "kind": "smoke",
+     "prop": "brazier"
+    }
+   ],
+   "shelter": {
+    "default": [
+     "cave"
+    ],
+    "snow": [
+     "igloo"
+    ],
+    "sand": [
+     "cave-sand"
+    ]
+   }
+  },
+  {
+   "id": "restop",
+   "name": "Rest stop",
+   "note": "Bench, maroon parasol and a mailbox",
+   "lobes": [
+    [
+     5.8,
+     3.8,
+     5.6,
+     3.2
+    ],
+    [
+     2.4,
+     2.4,
+     2.4,
+     2.0
+    ],
+    [
+     9.4,
+     5.6,
+     2.4,
+     1.6
+    ]
+   ],
+   "bites": [
+    [
+     11.7,
+     0.5,
+     1.5,
+     1.6
+    ]
+   ],
+   "floors": {
+    "default": "dirt"
+   },
+   "props": [
+    [
+     "bench-s",
+     0,
+     0
+    ],
+    [
+     "umbrella-maroon",
+     3,
+     0
+    ],
+    [
+     "mailbox",
+     7,
+     0
+    ],
+    [
+     "lamp-teal",
+     9,
+     0
+    ],
+    [
+     "table-round",
+     7,
+     3
+    ]
+   ],
+   "decor": [],
+   "focus": [
+    100,
+    90
+   ],
+   "reach": [
+    80,
+    150
+   ],
+   "seed": 91,
+   "pois": [
+    {
+     "name": "bench",
+     "prop": "bench-s",
+     "side": "below"
+    },
+    {
+     "name": "parasol",
+     "prop": "umbrella-maroon",
+     "side": "below"
+    },
+    {
+     "name": "mailbox",
+     "prop": "mailbox",
+     "side": "below"
+    },
+    {
+     "name": "lamp",
+     "prop": "lamp-teal",
+     "side": "left"
+    },
+    {
+     "name": "table",
+     "prop": "table-round",
+     "side": "left"
+    },
+    {
+     "name": "mailbox",
+     "prop": "mailbox",
+     "side": "right"
+    },
+    {
+     "name": "parasol",
+     "prop": "umbrella-maroon",
+     "side": "left"
+    }
+   ],
+   "shelter": {
+    "default": [
+     "cottage",
+     "cabin"
+    ],
+    "snow": [
+     "igloo"
+    ]
+   }
+  },
+  {
+   "id": "campfire",
+   "name": "Campfire",
+   "note": "Stone fire ring with a brazier, log seats and hay bales",
+   "lobes": [
+    [
+     6.0,
+     4.0,
+     5.6,
+     3.4
+    ],
+    [
+     2.2,
+     2.6,
+     2.2,
+     1.9
+    ],
+    [
+     10.0,
+     5.6,
+     2.2,
+     1.8
+    ]
+   ],
+   "bites": [
+    [
+     11.9,
+     0.3,
+     1.4,
+     1.4
+    ]
+   ],
+   "floors": {
+    "default": "dirt"
+   },
+   "props": [
+    [
+     "brazier",
+     4.94,
+     2.5
+    ],
+    [
+     "log-lying-a",
+     4.3,
+     1.1
+    ],
+    [
+     "log-lying-b",
+     4.3,
+     5.3
+    ],
+    [
+     "log-post-b",
+     2.6,
+     2.9
+    ],
+    [
+     "hay-bale",
+     7,
+     0.5
+    ]
+   ],
+   "decor": [
+    [
+     "scorch",
+     4.5,
+     2.4
+    ],
+    [
+     "stone-big",
+     5.51,
+     2.893
+    ],
+    [
+     "stone-big",
+     4.672,
+     2.894
+    ],
+    [
+     "stone-big",
+     6.103,
+     3.247
+    ],
+    [
+     "stone-big",
+     4.082,
+     3.251
+    ],
+    [
+     "stone-big",
+     6.105,
+     3.749
+    ],
+    [
+     "stone-big",
+     4.084,
+     3.753
+    ],
+    [
+     "stone-big",
+     5.515,
+     4.106
+    ],
+    [
+     "stone-big",
+     4.678,
+     4.107
+    ],
+    [
+     "twigs",
+     8.6,
+     3.8
+    ],
+    [
+     "pebbles-a",
+     2.8,
+     3.8
+    ]
+   ],
+   "fx": [
+    {
+     "kind": "flame",
+     "prop": "brazier"
+    },
+    {
+     "kind": "smoke",
+     "prop": "brazier"
+    }
+   ],
+   "pois": [
+    {
+     "name": "fire",
+     "prop": "brazier",
+     "side": "left"
+    },
+    {
+     "name": "fire",
+     "prop": "brazier",
+     "side": "right"
+    },
+    {
+     "name": "log bench",
+     "prop": "log-lying-a",
+     "side": "left"
+    },
+    {
+     "name": "log bench",
+     "prop": "log-lying-b",
+     "side": "below"
+    },
+    {
+     "name": "hay",
+     "prop": "hay-bale",
+     "side": "below"
+    },
+    {
+     "name": "post",
+     "prop": "log-post-b",
+     "side": "below"
+    },
+    {
+     "name": "post",
+     "prop": "log-post-b",
+     "side": "right"
+    }
+   ],
+   "focus": [
+    190,
+    150
+   ],
+   "reach": [
+    80,
+    170
+   ],
+   "seed": 101,
+   "shelter": {
+    "default": [
+     "tent"
+    ],
+    "snow": [
+     "igloo"
+    ],
+    "sand": [
+     "cave-sand"
+    ]
+   },
+   "blocks": [
+    [
+     4,
+     2,
+     3,
+     3
+    ]
+   ]
+  }
+ ]
+}

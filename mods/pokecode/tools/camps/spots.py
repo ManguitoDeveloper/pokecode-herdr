@@ -5,7 +5,6 @@ import random
 import numpy as np
 
 import looks
-import parts
 
 TILE = looks.TILE
 COLS = looks.COLS
@@ -40,6 +39,10 @@ CELL = 8
 GRID = (WIDTH // CELL, HEIGHT // CELL)
 FACES = {"down": 0, "right": 2, "up": 4, "left": 6}
 STAND_REACH = 72
+HEEL_REACH = (52, 64)
+HEEL_WAYS = 8
+ROOMY = 2
+BEHIND = {"down": (0, -1), "up": (0, 1), "left": (1, 0), "right": (-1, 0)}
 SEAT_POIS = 2
 POI_APART = 56
 WALK_CAP = 340
@@ -94,7 +97,7 @@ class Field:
         for cap in kit.caps:
             self.cap |= self.mask(cap["image"], cap["x"], cap["y"])
         for body in kit.bodies:
-            if parts.PARTS[body["name"]].get("keep"):
+            if body.get("keep"):
                 self.cap |= self.solid[id(body)]
         for effect in kit.fx:
             self.cap |= self.mask(effect["frames"][0], effect["x"], effect["y"])
@@ -340,15 +343,42 @@ def stand_candidates(box, side, shift):
     return (right + TRAINER["rx"] + 2, bottom - 4 + shift), (4, 0)
 
 
+def open_ground(field, x, y):
+    if not standable(field, x, y, TRAINER):
+        return False
+    return not field.touching([(px, py) for px, py in box_points(x, y, TRAINER) if 0 <= px < WIDTH and 0 <= py < HEIGHT])
+
+
+def beside(point, box):
+    left, top, right, bottom = box
+    x, y = point
+    sideways = x + TRAINER["rx"] + PROP_MARGIN <= left or x - TRAINER["rx"] - PROP_MARGIN >= right
+    above_or_below = y + PROP_MARGIN <= top or y + TRAINER["cy"] - TRAINER["ry"] - PROP_MARGIN >= bottom
+    return sideways or above_or_below
+
+
+def heeled(field, point, box):
+    dx, dy = BEHIND[facing_of(point, box)]
+    return any(field.valid(point[0] + dx * reach, point[1] + dy * reach, WALKER) for reach in HEEL_REACH)
+
+
 def stand_by(field, box, side, taken):
+    sides = [side] + [other for other in ("left", "right", "below", "above") if other != side]
     shifts = sorted(range(-48, 49, 8), key=abs)
+    plain = None
     for reach in range(0, STAND_REACH, 4):
-        for shift in shifts:
-            (x, y), (dx, dy) = stand_candidates(box, side, shift)
-            point = (int(x + dx * reach / 4), int(y + dy * reach / 4))
-            if standable(field, point[0], point[1], TRAINER) and free_of(point, taken, TRAINER, TRAINER, 6):
-                return point
-    return None
+        for name in sides:
+            for shift in shifts:
+                (x, y), (dx, dy) = stand_candidates(box, name, shift)
+                point = (int(x + dx * reach / 4), int(y + dy * reach / 4))
+                if not beside(point, box) or not field.rooted(*point) or not standable(field, point[0], point[1], TRAINER):
+                    continue
+                if not free_of(point, taken, TRAINER, TRAINER, 6):
+                    continue
+                if heeled(field, point, box):
+                    return point
+                plain = plain or point
+    return plain
 
 
 def facing_of(point, box):
@@ -383,7 +413,7 @@ def seat_pois(field, seats, pois):
             break
         for sign, face in ((-1, "right"), (1, "left")):
             point = (seat[0] + sign * (RESIDENT["rx"] + TRAINER["rx"] + 6), seat[1])
-            if not standable(field, point[0], point[1], TRAINER):
+            if not open_ground(field, point[0], point[1]):
                 continue
             if not all(apart(point, TRAINER, other, RESIDENT, 4) for other in seats if other != seat):
                 continue
@@ -397,12 +427,20 @@ def seat_pois(field, seats, pois):
     return found
 
 
-def homes_of(pois, rows):
+def room_around(field, poi):
+    ways = (step * math.tau / HEEL_WAYS for step in range(HEEL_WAYS))
+    return sum(any(field.valid(int(poi["x"] + math.cos(way) * reach), int(poi["y"] + math.sin(way) * reach), WALKER) for reach in HEEL_REACH) for way in ways)
+
+
+def homes_of(pois, rows, field):
     standing = [(p["x"], p["y"]) for p in pois]
     linked = [p for p in pois if stops_within(rows, standing, (p["x"], p["y"])) >= MIN_STOPS] or pois
-    chosen = [linked[0]]
-    while len(chosen) < min(TRAINERS, len(linked)):
-        rest = [p for p in linked if p not in chosen]
+    room = {id(p): room_around(field, p) for p in linked}
+    roomy = [p for p in linked if room[id(p)] >= ROOMY]
+    pool = roomy if len(roomy) >= TRAINERS else sorted(linked, key=lambda p: room[id(p)], reverse=True)[:TRAINERS]
+    chosen = [pool[0]]
+    while len(chosen) < min(TRAINERS, len(pool)):
+        rest = [p for p in pool if p not in chosen]
         chosen.append(max(rest, key=lambda p: min(math.hypot(p["x"] - q["x"], p["y"] - q["y"]) for q in chosen)))
     return chosen
 

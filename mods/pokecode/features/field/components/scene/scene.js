@@ -26,6 +26,7 @@ import {
 } from "../../controllers/herd.js";
 import { thumbOf } from "../picker.js";
 import { layerImages } from "../walker-layer.js";
+import { coverOf } from "../../utils/cover.js";
 import { frontOf } from "../../utils/shelter.js";
 import { BOX_SHIFT, placeDialog } from "../../utils/dialog.js";
 import { trainerPortrait, trainerSprite } from "../../../../shared/lib/roster/trainer.js";
@@ -334,6 +335,21 @@ function frame(id, spec, size) {
     .when(spec.policy !== null, (el) =>
       el.transition("left", spec.policy).transition("top", spec.policy)
     );
+}
+
+function covered(s, walker, spec, look) {
+  const atEnd = s.reduced === true && !s.snap;
+  const mark = `${spec.kind}-${spec.key}`;
+  const cover = coverOf({
+    grid: s.maps,
+    actor: walker,
+    mark,
+    look,
+    zoom: s.zoom,
+    now: s.now,
+    atEnd,
+  });
+  return { ...spec, ...cover };
 }
 
 function actor(id, spec, { layers, lift }) {
@@ -715,7 +731,8 @@ function creatureSpec(s, creature) {
     trail: trailOf(s, creature, look),
     heart: s.now < creature.petUntil ? snap(look.size[0] / 2 - 8) : null,
   };
-  return { ...spec, reach: reachBox(swept(s, creature, spec), REACH.creature) };
+  const reach = reachBox(swept(s, creature, spec), REACH.creature);
+  return covered(s, creature, { ...spec, reach }, look);
 }
 
 function creatureEl(s, spec, decorate) {
@@ -922,7 +939,8 @@ function trainerSpec(s, trainer) {
     nameTop: snap(look.size[1] / 2 - 9),
     trail: trailOf(s, trainer, look),
   };
-  return { ...spec, reach: reachBox(swept(s, trainer, spec), REACH.trainer) };
+  const reach = reachBox(swept(s, trainer, spec), REACH.trainer);
+  return covered(s, trainer, { ...spec, reach }, look);
 }
 
 function trainerEl(s, spec, decorate) {
@@ -977,7 +995,8 @@ function followerSpec(s, follower) {
     layers: layerUrls(look),
     trail: trailOf(s, follower, look),
   };
-  return { ...spec, reach: reachBox(swept(s, follower, spec), REACH.creature) };
+  const reach = reachBox(swept(s, follower, spec), REACH.creature);
+  return covered(s, follower, { ...spec, reach }, look);
 }
 
 function followerEl(s, spec, decorate) {

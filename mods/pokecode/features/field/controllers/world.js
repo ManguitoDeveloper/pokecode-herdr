@@ -75,20 +75,23 @@ export function emptyWorld() {
   };
 }
 
-function seatedWith(placed, mask, shelter, camp, seed, seats = null) {
+function seatedWith(site, shelter, { seats = null, loose = false } = {}) {
+  const { placed, mask, camp, seed } = site;
   const trial = { ...mask, cells: mask.cells.slice() };
   if (shelter) blockShelter(trial, shelter);
   return {
-    layout: seatCamp(placed, trial, shelter, camp, seed, seats),
+    layout: seatCamp(placed, trial, shelter, camp, seed, seats, loose),
     mask: trial,
     camp,
     shelter,
+    loose,
   };
 }
 
 const PITCHED = new WeakMap();
 
-function bestShelter(placed, mask, map, camp, maps, seed, limits) {
+function bestShelter(site, loose) {
+  const { placed, mask, map, camp, maps, limits } = site;
   const spots = shelterSpots(
     placed,
     mask,
@@ -100,7 +103,7 @@ function bestShelter(placed, mask, map, camp, maps, seed, limits) {
   for (let tries = 0; tries < limits.tries && stale < limits.stale; tries++) {
     const next = spots.next();
     if (next.done) break;
-    const seated = seatedWith(placed, mask, next.value, camp, seed);
+    const seated = seatedWith(site, next.value, { loose });
     if (best === null || seated.layout.camp.short < best.layout.camp.short) {
       best = seated;
       stale = 0;
@@ -135,12 +138,20 @@ export function placementSig(maps, map, camp) {
   return byKit.get(key);
 }
 
-function searched(placed, mask, map, camp, maps, seed, limits) {
-  const best = bestShelter(placed, mask, map, camp, maps, seed, limits);
-  if (best !== null && (best.layout.camp.short === 0 || limits === QUICK)) return best;
-  const bare = seatedWith(placed, mask, null, camp, seed);
+function chosen(site, loose) {
+  const best = bestShelter(site, loose);
+  if (best !== null && (best.layout.camp.short === 0 || site.limits === QUICK)) return best;
+  const bare = seatedWith(site, null, { loose });
   if (best === null || bare.layout.camp.short <= best.layout.camp.short) return bare;
   return best;
+}
+
+function searched(site) {
+  const strict = chosen(site, false);
+  if (strict.layout.camp.short === 0) return strict;
+  const loose = chosen(site, true);
+  if (loose.layout.camp.short < strict.layout.camp.short) return loose;
+  return strict;
 }
 
 function stored(maps, map, camp) {
@@ -151,14 +162,14 @@ function stored(maps, map, camp) {
 
 function pitched(placed, mask, map, camp, maps) {
   const key = placementKey(maps, map, camp);
-  const seed = hashOf(key);
+  const site = { placed, mask, map, camp, maps, seed: hashOf(key), limits: QUICK };
   const entry = stored(maps, map, camp);
-  if (entry) return seatedWith(placed, mask, entry.shelter, camp, seed, seatsOf(entry.seats));
+  if (entry) return seatedWith(site, entry.shelter, { seats: seatsOf(entry.seats) });
   const known = PITCHED.get(maps)?.get(key);
-  if (known !== undefined) return seatedWith(placed, mask, known, camp, seed);
-  const found = searched(placed, mask, map, camp, maps, seed, QUICK);
+  if (known) return seatedWith(site, known.shelter, { loose: known.loose });
+  const found = searched(site);
   if (!PITCHED.has(maps)) PITCHED.set(maps, new Map());
-  PITCHED.get(maps).set(key, found.shelter);
+  PITCHED.get(maps).set(key, { shelter: found.shelter, loose: found.loose });
   return found;
 }
 
@@ -179,15 +190,8 @@ function groundOf(maps, map, camp) {
 
 export function computePlacement(maps, map, camp) {
   const { mask, placed } = partsOf(maps, map, camp);
-  const found = searched(
-    placed,
-    mask,
-    map,
-    camp,
-    maps,
-    hashOf(placementKey(maps, map, camp)),
-    FULL
-  );
+  const seed = hashOf(placementKey(maps, map, camp));
+  const found = searched({ placed, mask, map, camp, maps, seed, limits: FULL });
   const seated = found.layout.camp;
   return {
     sig: placementSig(maps, map, camp),

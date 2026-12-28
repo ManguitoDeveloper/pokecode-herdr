@@ -151,7 +151,12 @@ export function advance(view, cx) {
   const lost = strandedGrab(view, now);
   const changed = stepField(view, now, inputs);
   const fx = (view.world.camp?.fx ?? []).map((_piece, index) => `fx${index}`);
-  const flags = { animated: animated(view.herd), windowActive: view.windowActive };
+  const flags = {
+    animated: animated(view.herd),
+    windowActive: view.windowActive,
+    grid: grid(view),
+    atEnd: reduced(view),
+  };
   const looks = view.walkers.sync(cx, view.herd, now, fx, flags);
   view.tagViews.sync(cx, [...view.herd.creatures.keys()]);
   const noted = syncBubbles(view.bubbles, all, view.herd.creatures, now);

@@ -1,6 +1,7 @@
 import { createPool } from "../../../shared/utils/retained-pool.js";
 import { WalkerView } from "../components/walker-layer.js";
 import { walking } from "../utils/bodies.js";
+import { footDepth } from "../utils/cover.js";
 
 const keyOf = (item) => `${item.kind}:${item.key}`;
 
@@ -9,7 +10,10 @@ const trainerSig = (trainer, now) => `${trainer.row}|${walking(trainer, now)}`;
 const followerSig = (follower, now, { animated, windowActive }) =>
   `${follower.row}|${follower.species}|${follower.hidden}|${walking(follower, now)}|${animated}|${windowActive}`;
 
-const STILL = { animated: false, windowActive: false };
+const STILL = { animated: false, windowActive: false, grid: null, atEnd: false };
+
+const depthSig = (actor, now, { grid, atEnd }) =>
+  grid?.bush && !actor.hidden ? `|${footDepth(grid, actor, now, atEnd)}` : "";
 
 const hopping = (creature, now) => creature.held === null && now < creature.hopUntil;
 
@@ -19,8 +23,17 @@ function creatureSig(creature, now) {
   return `${mode}|${row}|${beat?.anim}|${beat?.row}|${held !== null}|${walks}|${hopping(creature, now)}`;
 }
 
-const lookKey = ({ layers, width, height, hop, springs }) =>
-  `${width}x${height}|${hop ?? 0}|${springs === true}|${layers.join("|")}`;
+const lookKey = ({ layers, width, height, hop, springs, cut }) => {
+  const covered = cut === undefined ? "" : `|cut ${cut}`;
+  return `${width}x${height}|${hop ?? 0}|${springs === true}|${layers.join("|")}${covered}`;
+};
+
+function dress(slot, { cut, cutAt, mark }) {
+  if (cutAt !== undefined) return Object.assign(slot, { cut, cutAt, mark });
+  delete slot.cut;
+  delete slot.cutAt;
+  delete slot.mark;
+}
 
 /** @param {(ms: number, run: (cx: import("gpui-kit").AsyncContext) => void) => unknown} after */
 export function createWalkers(after) {
@@ -68,6 +81,7 @@ export function createWalkers(after) {
     slot.hopping = hops;
     if (slot.pick === null) return false;
     slot.layers = slot.pick(now);
+    if (slot.cutAt !== undefined) slot.cut = slot.cutAt(now);
     slot.look = lookKey(slot);
     return true;
   }
@@ -89,12 +103,15 @@ export function createWalkers(after) {
         sigs.set(id, sig);
         wanted.set(id, { sig: [sig], props: { slot: slotOf(id) } });
       };
-      for (const creature of herd.creatures.values())
-        want("creature", creature.id, creatureSig(creature, now), hopping(creature, now));
+      const sigOf = (actor, own) => `${own}${depthSig(actor, now, flags)}`;
+      for (const creature of herd.creatures.values()) {
+        const own = creatureSig(creature, now);
+        want("creature", creature.id, sigOf(creature, own), hopping(creature, now));
+      }
       for (const trainer of herd.trainers.values())
-        want("trainer", trainer.key, trainerSig(trainer, now), false);
+        want("trainer", trainer.key, sigOf(trainer, trainerSig(trainer, now)), false);
       for (const follower of herd.followers.values())
-        want("follower", follower.id, followerSig(follower, now, flags), false);
+        want("follower", follower.id, sigOf(follower, followerSig(follower, now, flags)), false);
       for (const key of fx) want("fx", key, "", false);
       pool.sync(cx, wanted);
       return result;
@@ -112,6 +129,7 @@ export function createWalkers(after) {
       slot.pick = pick;
       slot.hop = item.hop ?? 0;
       slot.springs = item.springs ?? false;
+      dress(slot, item);
       const look = lookKey(item);
       if (slot.look === look) return [entity];
       slot.look = look;

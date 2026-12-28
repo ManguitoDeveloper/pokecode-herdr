@@ -20,8 +20,6 @@ SHELTERS = {
     "pavilion-green": {"parts": ["pavilion-green"], "foot": 3, "door": 0.38},
     "pavilion-blue": {"parts": ["pavilion-blue"], "foot": 3, "door": 0.38},
     "gazebo": {"parts": ["gazebo-moorish"], "foot": 3, "door": 0.5},
-    "truck": {"parts": ["truck-food"], "foot": 2, "door": 0.74},
-    "truck-small": {"parts": ["truck-cargo"], "foot": 2, "door": 0.5},
 }
 
 

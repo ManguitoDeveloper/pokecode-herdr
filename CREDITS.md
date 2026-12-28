@@ -32,14 +32,14 @@ The detailed credits are the source of truth: [`mods/pokecode/CREDITS.md`](mods/
 
 ## Maps
 
-The generated maps under `mods/pokecode/assets/field/` are built locally from tilesets and autotiles from the sources above (the ETS v2.5 tileset, and Pokémon Iberia autotiles, tilesets, smoke frames and one item icon). The maps rendered from Pokémon Iberia and from Black 2 / White 2 are not in this repository. For the generated maps there is no permission stated; included as fan work, see NOTICE.
+The generated maps and camps under `mods/pokecode/assets/field/` are built locally from tilesets and autotiles of these packs: ETS v2.5, Pokémon Essentials v21.1 and the fan games Pokémon Iberia v2.03, Pokémon Indigo v4.0.2, Pokémon Insurgence v1.2.7 and Pokémon Zeta v1.5.5.2. Camps also use the Iberia smoke frames. The maps rendered from Pokémon Iberia and from Black 2 / White 2 are not in this repository. For the generated maps and camps there is no permission stated; included as fan work, see NOTICE.
 
 ## Credits not yet merged
 
 Some credits are written but not yet merged into `mods/pokecode/CREDITS.md`. They live in `mods/pokecode/tools/credit-notes/` and are part of the credits of this repository:
 
-- `camps.md`: the Iberia autotiles, items and tileset tiles, the Iberia smoke frames and the ETS tent used for the camp looks
-- `maps.md`: the Iberia autotiles, route maps and tree sprites behind the generated maps
+- `camps.md`: the packs, ground autotiles, smoke frames and shelters behind the camp looks
+- `maps.md`: the packs behind the generated maps and the Iberia route maps
 - `trainers.md`: trainer sprite entries added since the long credits were last updated
 - `b2w2.md`, `transitions.md` and `pokecode.md`: notes on the maps that are not included, the screen transitions and the interface art
 

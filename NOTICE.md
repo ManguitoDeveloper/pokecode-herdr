@@ -32,7 +32,7 @@ Authors, links and versions are in [CREDITS.md](CREDITS.md) and [`mods/pokecode/
 | `mods/pokecode/assets/ui/transitions/` | fan game Pokémon Iberia v2.03 | no permission stated |
 | `mods/pokecode/assets/ui/file-icons/` | Material Icon Theme | MIT |
 | `mods/pokecode/assets/ui/glyphs/` | drawn for PokeCode | original shapes, no third-party art |
-| `mods/pokecode/assets/field/` (maps and camps) | generated from the ETS v2.5 tileset and from Pokémon Iberia autotiles, tilesets, smoke frames and one item icon | the ETS thread states no licence; Iberia art: Nintendo. No permission stated |
+| `mods/pokecode/assets/field/` (maps and camps) | generated from ETS v2.5, Pokémon Essentials v21.1 and the fan games Pokémon Iberia v2.03, Pokémon Indigo v4.0.2, Pokémon Insurgence v1.2.7 and Pokémon Zeta v1.5.5.2 | the ETS thread states no licence; Essentials pack: CC BY-NC-SA 4.0; game art: Nintendo or each pack's own authors. No permission stated |
 | `mods/pokecode/assets/sounds/` | Pokémon Essentials v21.1 | audio © Nintendo / Creatures / GAME FREAK; no permission stated |
 | `mods/pokecode/fonts/`, `mods/pokecode-tab/fonts/` | Pixelify Sans (google/fonts) and Power Green (Pokémon Essentials v21.1) | Pixelify Sans: SIL Open Font License 1.1 (`fonts/OFL.txt`). Power Green: no permission stated |
 | `mods/pokecode/tools/fixtures/custom/` | flat colour test pictures made for PokeCode | original |

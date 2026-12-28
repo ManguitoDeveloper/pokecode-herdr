@@ -16,14 +16,17 @@ class Kit:
         self.bodies = []
         self.caps = []
         self.blocked = np.zeros((ROWS, COLS), dtype=bool)
-        for name, col, row in look.props:
-            self.place(name, col, row)
-        for col, row, w, h in look.blocks:
-            self.blocked[max(row, 0) : row + h, max(col, 0) : col + w] = True
+        self.stand()
         self.bodies.sort(key=lambda body: body["base"])
         self.fx = []
         for spec in look.fx:
             self.fx.append({**self.effect(spec), "base": self.foot(spec["prop"])})
+
+    def stand(self):
+        for name, col, row in self.look.props:
+            self.place(name, col, row)
+        for col, row, w, h in self.look.blocks:
+            self.blocked[max(row, 0) : row + h, max(col, 0) : col + w] = True
 
     def foot(self, name):
         for item in self.bodies:
@@ -60,7 +63,7 @@ class Kit:
         cap = self.library.trimmed_piece(name, "cap")
         if body is not None:
             image, (ox, oy) = body
-            self.bodies.append({"name": name, "x": x0 + ox, "y": y0 + oy, "base": y0 + height, "image": image, "variants": self.library.variants(name, image)})
+            self.bodies.append({"name": name, "x": x0 + ox, "y": y0 + oy, "base": y0 + height, "image": image, "variants": self.library.variants(name, image), "keep": spec.get("keep", False)})
         if cap is not None:
             image, (ox, oy) = cap
             self.caps.append({"name": name, "x": x0 + ox, "y": y0 + oy, "base": y0 + height, "image": image, "variants": self.library.variants(name, image)})

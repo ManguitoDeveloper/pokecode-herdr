@@ -1,12 +1,6 @@
-import numpy as np
-
 N, NE, E, SE, S, SW, W, NW = 1, 2, 4, 8, 16, 32, 64, 128
 OUTER, EDGE_H, EDGE_V, INNER, INTERIOR = range(5)
-CELL = 16
 COLUMNS = 6
-FRAME_WIDTH = 96
-FRAME_HEIGHT = 128
-CLASSIC_SHAPES = 47
 
 PATTERNS = (
     (27, 28, 33, 34), (5, 28, 33, 34), (27, 6, 33, 34), (5, 6, 33, 34),
@@ -66,25 +60,10 @@ def shape_index():
         index[kinds] = i
     return index
 
-
 SHAPE_INDEX = shape_index()
 
 
 def pattern(mask):
     return SHAPE_INDEX[shape(mask)]
-
-
-def cells(mask):
-    return tuple(cell_xy(n) for n in PATTERNS[pattern(mask)])
-
-
-def masks(same):
-    rows, cols = same.shape
-    padded = np.pad(same, 1, mode="edge")
-    out = np.zeros(same.shape, dtype=np.int16)
-    for bit, (dx, dy) in NEIGHBOURS.items():
-        out |= padded[1 + dy : 1 + dy + rows, 1 + dx : 1 + dx + cols].astype(np.int16) * bit
-    return out
-
 
 NEIGHBOURS = {N: (0, -1), NE: (1, -1), E: (1, 0), SE: (1, 1), S: (0, 1), SW: (-1, 1), W: (-1, 0), NW: (-1, -1)}

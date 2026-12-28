@@ -1,11 +1,16 @@
 import { walkable } from "../field.js";
 
 const SAMPLES_PER_TILE = 8;
+const SAMPLES_PER_TILE_EXACT = 32;
 
-export function clipRun(mask, from, to) {
+export function openRun(mask, from, to) {
+  return clipRun(mask, from, to, SAMPLES_PER_TILE_EXACT).whole;
+}
+
+export function clipRun(mask, from, to, samples = SAMPLES_PER_TILE) {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (mask.tile / SAMPLES_PER_TILE)));
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (mask.tile / samples)));
   let end = from;
   let inside = false;
   for (let i = 0; i <= steps; i++) {

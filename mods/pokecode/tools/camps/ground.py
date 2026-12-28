@@ -2,6 +2,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 
 import parts
 
@@ -35,6 +36,10 @@ RAMPS = {
     ("sand", "sand"): ((190, 142, 96), (212, 168, 114), (230, 192, 140)),
     ("lawn", "grass"): ((142, 206, 104), (176, 236, 124), (204, 250, 152)),
 }
+FRINGED = ("lawn",)
+FRINGE_GREEN = 204
+CORNERS = ((0, 0), (0, -1), (-1, 0), (-1, -1))
+REGIONS = (((0, 0, 32, 32), False), ((0, 32, 96, 128), False), ((64, 0, 96, 32), True))
 LOW_PERCENTILE = 5
 HIGH_PERCENTILE = 95
 
@@ -69,12 +74,36 @@ def recoloured(frame, stops):
     return Image.fromarray(pixels.round().astype(np.uint8))
 
 
+def fringe(frame):
+    pixels = np.asarray(frame)
+    light = (pixels[..., 3] == 0) | (pixels[..., 1] >= FRINGE_GREEN)
+    outside = np.zeros(light.shape, dtype=bool)
+    for (left, top, right, bottom), corners_only in REGIONS:
+        labels, _ = ndimage.label(light[top:bottom, left:right])
+        edge = np.zeros(labels.shape, dtype=bool)
+        if corners_only:
+            for row, col in CORNERS:
+                edge[row, col] = True
+        else:
+            edge[[0, -1], :] = True
+            edge[:, [0, -1]] = True
+        outside[top:bottom, left:right] = np.isin(labels, np.unique(labels[edge & (labels > 0)]))
+    return outside
+
+
+def without(frame, mask):
+    pixels = np.asarray(frame).copy()
+    pixels[mask] = 0
+    return Image.fromarray(pixels)
+
+
 def floor_frame(floor, ground_class):
     frame = frame_of(floor)
     stops = FLAG_STOPS if floor == "flagstone" else RAMPS.get((floor, ground_class))
-    if stops is None:
-        return frame
-    return recoloured(frame, stops)
+    painted = frame if stops is None else recoloured(frame, stops)
+    if floor not in FRINGED:
+        return painted
+    return without(painted, fringe(frame))
 
 
 def lobed(lobes, bites=()):
@@ -120,7 +149,6 @@ def bake(look, ground_class, library):
     canvas = Image.new("RGBA", (COLS * TILE, ROWS * TILE))
     if floor is not None:
         canvas.alpha_composite(patch(look.cells(), floor_frame(floor, ground_class)))
-    for name, x, y in look.flats(ground_class):
-        trimmed, offset = library.trimmed(library.sprite(name).image)
-        canvas.alpha_composite(trimmed, (x + offset[0], y + offset[1]))
+    for image, x, y in look.flats(ground_class, library):
+        canvas.alpha_composite(image, (x, y))
     return canvas

@@ -37,12 +37,8 @@ export function trainerRow(dx, dy) {
 
 export function layoutOf(maps, index) {
   const entry = maps.maps[index] ?? {};
-  return {
-    ...maps,
-    cols: entry.cols ?? maps.cols,
-    rows: entry.rows ?? maps.rows,
-    camp: entry.camp ?? maps.camp,
-  };
+  const { cols = maps.cols, rows = maps.rows, camp = maps.camp, bush, covered } = entry;
+  return { ...maps, cols, rows, camp, ...(bush && { bush }), ...(covered && { covered }) };
 }
 
 export function createMask(maps, index) {
@@ -54,7 +50,7 @@ export function createMask(maps, index) {
   return { cols, rows, tile, cells };
 }
 
-function within(rect, point) {
+export function within(rect, point) {
   return (
     point.x >= rect.x && point.y >= rect.y && point.x < rect.x + rect.w && point.y < rect.y + rect.h
   );

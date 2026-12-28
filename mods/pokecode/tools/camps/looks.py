@@ -36,16 +36,21 @@ class Look:
     def floor_for(self, ground_class):
         return self.floors.get(ground_class, self.floors["default"])
 
-    def flats(self, ground_class):
+    def flats(self, ground_class, library):
         found = []
         for entry in self.decor:
             name, col, row = entry[:3]
             classes = entry[3] if len(entry) > 3 else None
             if classes is None or ground_class in classes:
-                found.append((name, int(col * TILE), int(row * TILE)))
+                image, (ox, oy) = library.trimmed(library.sprite(name).image)
+                found.append((image, int(col * TILE) + ox, int(row * TILE) + oy))
         return found
 
 
-def load(path=TABLE):
+def specs(path=TABLE):
     with open(path) as handle:
-        return [Look(spec) for spec in json.load(handle)["looks"]]
+        return json.load(handle)["looks"]
+
+
+def load(path=TABLE):
+    return [Look(spec) for spec in specs(path) if "props" in spec]
