@@ -3,23 +3,6 @@
   <img src="docs/brand/banner.webp" width="100%" alt="PokeCode. An extension for Herdr that turns your coding agents into characters walking on a map." />
 </picture>
 
-<h1 align="center">PokeCode</h1>
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="mods/pokecode/assets/ui/logo/mareep-night@2x.png" />
-    <img src="mods/pokecode/assets/ui/logo/mareep-cream@2x.png" width="160" height="160" alt="PokeCode's Mareep icon" />
-  </picture>
-</p>
-
-<p align="center">
-  <a href="https://herdr.dev"><img src="docs/brand/herdr-icon.png" width="56" height="56" alt="Herdr" /></a>
-  &nbsp;&nbsp;
-  <a href="https://claude.com/claude-code"><img src="docs/brand/claude-code-icon.png" width="56" height="56" alt="Claude Code" /></a>
-  &nbsp;&nbsp;
-  <a href="https://antigravity.google"><img src="docs/brand/antigravity-icon.png" width="56" height="56" alt="Antigravity" /></a>
-</p>
-
 <p align="center">
   <strong>A Pokémon-flavoured workspace for <a href="https://herdr.dev">Herdr</a>, <a href="https://claude.com/claude-code">Claude Code</a> and <a href="https://antigravity.google">Antigravity</a>.</strong><br />
   Your subagents walk a field map as creatures, and every panel is drawn with game-style windows, frames and menus.<br />
