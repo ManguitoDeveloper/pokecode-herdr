@@ -1,3 +1,4 @@
+import { safely } from "../../shared/lib/io/safely.js";
 import { dirname } from "./benchmodel.js";
 import { displayPath, extensionOf, isInside, normalisePath, plural } from "./viewerkit.js";
 
@@ -1042,7 +1043,7 @@ export class ProblemsService {
         state.watch = this.watchFolder(state.root);
         const paths = await state.watch;
         if (paths.length === 0 || !current()) break;
-        this.touched(state, paths);
+        safely("problems", () => this.touched(state, paths));
       }
     } catch {
       this.following = false;

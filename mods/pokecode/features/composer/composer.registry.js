@@ -25,6 +25,14 @@ function refill(composer, back, cx) {
 export const INBOX = {
   focus: (composer) => composer.state.focus(),
   insert: (composer, cx, text) => composer.insertAtStart(text, cx),
+  append: (composer, cx, text) => {
+    const held = composer.state.value();
+    if (`\n${held}\n`.includes(`\n${text}\n`)) return composer.state.focus();
+    const next = held === "" ? text : `${held}\n${text}`;
+    setText(composer, next, next.length, cx);
+    composer.state.focus();
+    cx.notify();
+  },
   returned: (composer, cx, back) => {
     if (composer.props.chat !== back.chat || !isEmpty(composer)) return;
     refill(composer, back, cx);

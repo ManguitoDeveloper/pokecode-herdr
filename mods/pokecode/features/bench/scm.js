@@ -2,6 +2,7 @@ import { View, div } from "gpui-kit";
 import { Input, InputState, Scrollbar, h_flex, v_flex } from "gpui-base";
 import { agents, panes } from "herdr";
 import { spriteIn } from "../../shared/assets/assets.js";
+import { dropText, trackText } from "../../shared/ui/text-focus.js";
 import { fileRef, refsOf } from "./refs.js";
 import { chipWidth, headerBand, pocketChips, typed } from "./chrome.js";
 import {
@@ -141,8 +142,10 @@ export default class Scm extends View {
     this.input = InputState.new({ placeholder: "Commit message" });
     this.input.on("change", (_event, task) => this.onMessage(task));
     this.input.on("submit", (_event, task) => this.commit(task));
-    this.input.on("focus", (_event, task) => this.setTyping(true, task));
-    this.input.on("blur", (_event, task) => this.setTyping(false, task));
+    trackText(this.input, {
+      changed: (on, task) => this.setTyping(on, task),
+      shown: () => this.visible !== false && this.hasCommitBox(),
+    });
     this.unsubscribe = this.store.subscribe(this, cx);
   }
 
@@ -154,9 +157,18 @@ export default class Scm extends View {
     followLifecycle(this, props);
   }
 
+  setVisible(visible) {
+    this.visible = visible;
+  }
+
+  hasCommitBox() {
+    return this.store.committing() !== null || canCommit(this.currentTarget());
+  }
+
   async close(_cx) {
     this.unsubscribe?.();
     releaseRowScroll(this.scroll);
+    dropText(this.input);
     this.input.release();
   }
 

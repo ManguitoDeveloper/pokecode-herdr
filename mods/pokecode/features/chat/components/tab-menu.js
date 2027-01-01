@@ -4,7 +4,7 @@ import { footerHints, headerBand, inFont, paintOf } from "../../../shared/ui/ban
 import { ASSETS } from "../../../shared/assets/assets.js";
 import { harnessOf, harnessOfArgv, mascotIdOf } from "../../../shared/lib/harness/harness.js";
 import { mascotFile } from "../../../shared/lib/harness/mascot-art.js";
-import { freshTab, terminalTab } from "../utils/tabs.js";
+import { terminalTab } from "../utils/tabs.js";
 import {
   POPUP_ROWS,
   popupNav,
@@ -43,6 +43,10 @@ function agentIcon(agent) {
     path: agent.icon,
     tint: agent.tint === true,
   };
+}
+
+function chatScope({ cwd, space }) {
+  return { cwd, space };
 }
 
 function agentRow(agent, scope) {
@@ -92,7 +96,7 @@ export function tabMenuRows({ agents = [], scope = {} } = {}) {
     label: MENU_LABELS.claudeCode,
     icon: CLAUDE_ICON,
     keys: "",
-    action: { type: "tab", args: freshTab(scope) },
+    action: { type: "chat", args: chatScope(scope) },
   };
   const shell = {
     key: "terminal",

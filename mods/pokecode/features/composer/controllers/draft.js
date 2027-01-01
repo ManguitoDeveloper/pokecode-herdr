@@ -42,8 +42,20 @@ export function insertNewline(composer, cx) {
 }
 
 /** @param {Composer} composer */
+export function refuse(composer, chat, reason) {
+  if (composer.props.chat === chat) {
+    composer.error = reason;
+    return;
+  }
+  const held = composer.drafts.get(chat);
+  const { content = "", images = [] } = held ?? {};
+  composer.drafts.set(chat, { content, images, error: reason });
+}
+
+/** @param {Composer} composer */
 export function switchChat(composer, from, to) {
   composer.voice.cancel(composer.cx);
+  if (composer.history.index !== -1) composer.state.set_value(composer.history.stash ?? "");
   const empty = isEmpty(composer);
   if (from !== undefined && !empty)
     composer.drafts.set(from, { content: contentOf(composer.state), images: composer.images });
@@ -56,4 +68,6 @@ export function switchChat(composer, from, to) {
   composer.popup = null;
   composer.dismissed = null;
   remember(composer);
+  for (const work of composer.late.get(to) ?? []) work();
+  composer.late.delete(to);
 }

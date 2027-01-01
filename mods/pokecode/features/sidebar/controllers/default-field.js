@@ -1,9 +1,10 @@
 import { InputState } from "gpui-base";
+import { trackText } from "../../../shared/ui/text-focus.js";
 import { COPY, expandPath, isFolder } from "../utils/default-space.js";
 
 const FOCUS_DELAY_MS = 50;
 
-export function createFolderField({ cx, exec, home, onChoose }) {
+export function createFolderField({ cx, exec, home, onChoose, shown }) {
   const input = InputState.new({ placeholder: COPY.placeholder });
   let error = null;
 
@@ -29,6 +30,7 @@ export function createFolderField({ cx, exec, home, onChoose }) {
     cx.timer.after(FOCUS_DELAY_MS, () => input.focus());
   }
 
+  trackText(input, { shown });
   input.on("submit", () => submit());
   input.on("change", () => clear());
 

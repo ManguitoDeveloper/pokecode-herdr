@@ -52,7 +52,7 @@ export function createPool({
         return {
           ok: false,
           code: "busy",
-          message: `${cap} chats are working or waiting; stop one or wait for it to finish`,
+          message: `${cap} chats are working, waiting or running something in the background; stop one or wait for it to finish`,
         };
       }
       closing = closeHandle(drop(oldest).handle);

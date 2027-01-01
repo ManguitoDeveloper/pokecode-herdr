@@ -51,7 +51,8 @@ function ownFrames(look) {
   return Object.fromEntries(Object.entries(look.frames).filter(([kind]) => kind !== "ui"));
 }
 
-async function persist(look, deps) {
+export async function saveLook(look, deps) {
+  if (deps.unread) return false;
   const path = `${deps.base ?? MOD_BASE}/${LOOK_FILE}`;
   const text = `${JSON.stringify({ mode: look.mode, style: look.style, frame: look.frames.ui, frames: ownFrames(look), sound: look.sound })}\n`;
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -63,7 +64,7 @@ async function persist(look, deps) {
   return false;
 }
 
-function announce(look, deps) {
+export function announceLook(look, deps) {
   const seq = (deps.shared(LOOK_SHARED_KEY)?.seq ?? 0) + 1;
   deps.setShared(LOOK_SHARED_KEY, {
     mode: look.mode,
@@ -72,12 +73,13 @@ function announce(look, deps) {
     frames: look.frames,
     seq,
   });
+  return seq;
 }
 
 async function change(look, patch, deps) {
   const next = withFrames({ ...look, ...patch });
-  await persist(next, deps);
-  announce(next, deps);
+  await saveLook(next, deps);
+  if (!deps.unread) announceLook(next, deps);
   return next;
 }
 

@@ -6,6 +6,7 @@ import { createMarkPool } from "../../shared/ui/mascot/controllers/marks.js";
 import { createTailFollow } from "../../shared/store/tail-store.js";
 import { timed } from "../../shared/lib/io/stats.js";
 import { createViewTimers } from "../../shared/lib/clock/timers.js";
+import { safely } from "../../shared/lib/io/safely.js";
 import { createTabMenu } from "./components/tab-menu.js";
 import { cachedAgents, loadAgents } from "./controllers/tab-agents.js";
 import { createChipRename } from "./components/chip-rename.js";
@@ -54,9 +55,23 @@ export class Chat extends View {
     this.mediaRev = 0;
     this.dirty = false;
     this.askUi = freshAskUi(null);
+    this.askRoom = null;
+    this.askAim = null;
+    this.askPress = null;
+    this.askPanel = undefined;
+    this.askColumn = undefined;
+    this.askArea = undefined;
+    this.askLines = undefined;
+    this.askList = null;
+    this.askBanner = undefined;
+    this.askScroll = null;
     this.askNote = null;
     this.askSeen = null;
     this.askHeld = null;
+    this.heldDrafts = new Map();
+    this.heldSent = new Set();
+    this.heldLate = new Map();
+    this.heldFocus = null;
     this.askFocus = null;
     this.history = null;
     this.tabMenu = null;
@@ -96,7 +111,10 @@ export class Chat extends View {
     if (checking()) return;
     makeAskInputs(this, cx);
     this.menuFocus = cx.focus_handle();
+    this.heldFocus = [cx.focus_handle(), cx.focus_handle()];
+    this.askScroll = ScrollHandle.new();
     this.radioFocus = cx.focus_handle();
+    this.progressFocus = { cx, undo: cx.focus_handle(), first: cx.focus_handle() };
     this.radioScroll = ScrollHandle.new();
     this.claimRadioFocus = (left = RADIO_FOCUS_TRIES) => {
       cx.timer.after(RADIO_FOCUS_MS, () => {
@@ -130,20 +148,24 @@ export class Chat extends View {
     follow(this, cx, "usage");
     cx.spawn(async (cx) => {
       while ((await waitShown(this)) !== null) {
-        sync(this);
-        this.retain(cx);
+        safely("chat-loop", () => {
+          sync(this);
+          this.retain(cx);
+        });
         if (this.props.open) cx.notify();
       }
     });
     cx.spawn(async (cx) => {
       for (;;) {
-        reconcileAgent(this, cx);
-        const view = this.derive();
-        reconcileShell(this, cx, view);
-        reconcileWalker(this, view);
-        if (this.retain(cx) || this.dirty) cx.notify();
-        this.dirty = false;
-        this.pulse.ensure();
+        safely("chat-loop", () => {
+          reconcileAgent(this, cx);
+          const view = this.derive();
+          reconcileShell(this, cx, view);
+          reconcileWalker(this, view);
+          if (this.retain(cx) || this.dirty) cx.notify();
+          this.dirty = false;
+          this.pulse.ensure();
+        });
         await this.signal.wait();
       }
     });

@@ -1,5 +1,6 @@
 import { createHash } from "crypto";
 import { LEVELS, assetFactor, nearestLevel } from "../utils/camera.js";
+import { createUpkeep } from "./level-upkeep.js";
 
 export const PYTHON = "/usr/bin/python3";
 export const TOOL = "tools/field/levels.py";
@@ -13,6 +14,9 @@ const STAT_TIMEOUT_MS = 3_000;
 const BLUR_ORDER = [1, 0.75, 0.5, 1.5, 2, 3];
 const SCALE_FACTORS = [2, 3];
 const STAT_SLOTS = 4;
+const RETRIES = 2;
+const TIDY_MS = 3 * 3_600_000;
+const LOST_REASONS = { scale: "map", sprite: "sprite", blur: "blur" };
 
 const text = (value) => (typeof value === "string" && value !== "" ? value : undefined);
 const count = (value) => (Number.isFinite(value) && value > 0 ? value : undefined);
@@ -138,7 +142,11 @@ export function createQueue() {
   };
 }
 
-/** @param {{ onReady?: (...args: any[]) => any, [key: string]: any }} options */
+const NO_CLEANUPS = { count: () => 0, add: () => {} };
+
+/** @param {{ onReady?: (...args: any[]) => any, mark?: (dirs: string[]) => any,
+ *   cleanups?: { count: () => number, add: () => any },
+ *   onLost?: (reason: string) => void, now?: () => number, [key: string]: any }} options */
 export function createLevels({
   base,
   exec,
@@ -151,13 +159,29 @@ export function createLevels({
   chunk = CHUNK,
   maxMb = MAX_MB,
   onReady = () => {},
+  onLost = () => {},
+  mark = () => {},
+  now = () => Date.now(),
+  cleanups = NO_CLEANUPS,
 }) {
   const queue = createQueue();
   const statSlot = bounded(stat, STAT_SLOTS);
   const artifacts = new Map();
   const stats = new Map();
   const halves = new Map();
+  const failures = new Map();
+  let prunedAt = -Infinity;
+  let heard = cleanups.count();
   const absolute = (rel) => `${base}/${rel}`;
+  const presentSlot = bounded((rel) => exists(absolute(rel)), STAT_SLOTS);
+  const upkeep = createUpkeep({
+    present: presentSlot,
+    mark,
+    absolute,
+    now,
+    gone: renew,
+    lost: onLost,
+  });
 
   const statOf = (rel) => {
     if (!stats.has(rel)) stats.set(rel, statSlot(absolute(rel)));
@@ -185,13 +209,17 @@ export function createLevels({
     }
   }
 
+  function fail(spec, entry) {
+    entry.status = "failed";
+    failures.set(spec.id, (failures.get(spec.id) ?? 0) + 1);
+  }
+
   async function settle(spec, entry, probe) {
     if (spec.kind === "scale") entry.index = await loadIndex(probe);
-    if (spec.kind === "scale" && entry.index === null) {
-      entry.status = "failed";
-      return;
-    }
+    if (spec.kind === "scale" && entry.index === null) return fail(spec, entry);
     entry.status = "ready";
+    failures.delete(spec.id);
+    upkeep.ready(entry);
     onReady(spec.rels[0]);
   }
 
@@ -202,18 +230,19 @@ export function createLevels({
       await settle(spec, entry, probe);
       return;
     }
-    entry.status = "failed";
+    fail(spec, entry);
   }
 
   async function resolve(spec, entry) {
     const found = await Promise.all(spec.rels.map(statOf));
     if (found.some((one) => one === null)) {
-      entry.status = "failed";
+      fail(spec, entry);
+      if (spec.kind === "scale") onLost("source");
       return;
     }
     entry.key = cacheKey(spec.rels, found);
     entry.probe = spec.probe(entry.key);
-    if (await exists(absolute(entry.probe))) {
+    if (!entry.rebuild && (await exists(absolute(entry.probe)))) {
       await settle(spec, entry, entry.probe);
       return;
     }
@@ -221,7 +250,7 @@ export function createLevels({
     queue.push({ id: spec.id, run: () => build(spec, entry, entry.probe) }, entry.front);
   }
 
-  function want(id, make, front) {
+  function want(id, make, front, rebuild = false) {
     const known = artifacts.get(id);
     if (known) {
       known.front = known.front || front;
@@ -236,14 +265,47 @@ export function createLevels({
       probe: null,
       index: null,
       resolved: null,
+      rebuild,
+      dir: null,
+      checked: 0,
+      markedAt: -Infinity,
       front,
       spec,
     };
     artifacts.set(id, entry);
-    entry.resolved = resolve(spec, entry).catch(() => {
-      entry.status = "failed";
-    });
+    entry.resolved = resolve(spec, entry).catch(() => fail(spec, entry));
     return entry;
+  }
+
+  function renew(entry) {
+    const { spec } = entry;
+    if (artifacts.get(spec.id) !== entry) return;
+    artifacts.delete(spec.id);
+    want(spec.id, () => spec, true, true);
+    onLost(LOST_REASONS[spec.kind]);
+    onReady(spec.rels[0]);
+  }
+
+  function expire() {
+    upkeep.expire();
+    for (const [id, entry] of [...artifacts]) {
+      if (entry.status !== "failed" || failures.get(id) > RETRIES) continue;
+      entry.spec.rels.forEach((rel) => stats.delete(rel));
+      artifacts.delete(id);
+      want(id, () => entry.spec, entry.front, entry.rebuild);
+    }
+  }
+
+  function recheck() {
+    heard = cleanups.count();
+    expire();
+    upkeep.recheck();
+  }
+
+  function ready(entry) {
+    if (entry.status !== "ready") return false;
+    upkeep.use(entry);
+    return true;
   }
 
   const dirOf = (key, kind, level) => `${cacheDir}/${key}/${kind}@${level}`;
@@ -329,7 +391,7 @@ export function createLevels({
     if (factor === "full") return rel;
     if (factor === "half") return halfOrOriginal(rel);
     const entry = want(spriteId(rel, factor), () => spriteSpec(rel, factor), true);
-    if (entry.status !== "ready") return rel;
+    if (!ready(entry)) return rel;
     return `${dirOf(entry.key, "sprite", factor)}/${nameOf(rel)}`;
   }
 
@@ -338,7 +400,7 @@ export function createLevels({
     if (factor === "full") return single(rel);
     if (factor === "half") return single(halfOrOriginal(rel));
     const entry = want(scaleId(rel, factor), () => scaleSpec(rel, factor), true);
-    if (entry.status !== "ready") return single(rel);
+    if (!ready(entry)) return single(rel);
     const region = view ?? { x: 0, y: 0, w: entry.index.w / factor, h: entry.index.h / factor };
     const dir = dirOf(entry.key, "scale", factor);
     return visibleChunks(entry.index, factor, region).map(({ c, r, x, y, w, h }) => ({
@@ -353,7 +415,7 @@ export function createLevels({
   function levelBlur(map, z, over = null) {
     const level = nearestLevel(z);
     const entry = want(blurId(map, level, over), () => blurSpec(map, level, over), true);
-    if (entry.status !== "ready") return null;
+    if (!ready(entry)) return null;
     return `${dirOf(entry.key, "blur", level)}/blur.png`;
   }
 
@@ -369,8 +431,22 @@ export function createLevels({
 
   function prune() {
     const args = ["prune", "--dir", absolute(cacheDir), "--max-mb", String(maxMb)];
-    queue.push({ id: "prune", run: () => run(args) }, true);
+    const pruned = () =>
+      run(args).finally(() => {
+        cleanups.add();
+        recheck();
+      });
+    prunedAt = now();
+    queue.push({ id: "prune", run: pruned }, true);
   }
 
-  return { levelImage, levelMap, levelBlur, prewarm, prune, idle: queue.idle, pending: queue.size };
+  function tidy() {
+    if (cleanups.count() !== heard) recheck();
+    upkeep.hold();
+    if (now() - prunedAt >= TIDY_MS) prune();
+  }
+
+  const { check } = upkeep;
+  const pictures = { levelImage, levelMap, levelBlur, check, expire };
+  return { ...pictures, prewarm, prune, tidy, idle: queue.idle, pending: queue.size };
 }

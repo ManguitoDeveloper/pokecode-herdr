@@ -24,7 +24,8 @@ import { rostersOf } from "./controllers/creatures.js";
 import { reducedChanged } from "./controllers/motion.js";
 import { createReduceMotion } from "./controllers/reduce-motion.js";
 import { noteShellReturns } from "./controllers/harness-scan.js";
-import { noteShown, noteVisible, rearm } from "./controllers/poll.js";
+import { noteRedraw, noteShown, noteVisible, rearm } from "./controllers/poll.js";
+import { createHealth, redrawWatch, viewShot } from "./controllers/pulse.js";
 import { enter, noteCue, noteSettled } from "./controllers/tick.js";
 import { landMap, startWipe } from "./controllers/wipe.js";
 import { liftOf } from "./utils/lift.js";
@@ -56,9 +57,9 @@ export default class PokeCodeView extends View {
       visible: () => window()?.visible,
     });
     this.timers = createTimers(this.clock);
-    this.walkers = createWalkers(this.clock.after);
-    this.tagViews = createTags(this.clock.after);
-    this.hand = createHand(this.clock.after);
+    this.walkers = createWalkers(this.clock.after, redrawWatch(this, "walkers"));
+    this.tagViews = createTags(this.clock.after, redrawWatch(this, "tags"));
+    this.hand = createHand(this.clock.after, redrawWatch(this, "hand"));
     this.hand.mount(cx);
     this.fieldTabs = createFieldTabs({ now: this.clock.now });
     this.motion = createReduceMotion({
@@ -69,12 +70,12 @@ export default class PokeCodeView extends View {
     this.frozenAt = null;
     this.frozenWorld = null;
     this.sync = LIVE;
-    this.syncArmed = false;
+    this.syncShot = viewShot(this);
     this.dueAt = null;
     this.poll = null;
     this.pollAt = null;
     this.pollMs = DATA_MS;
-    this.queued = false;
+    this.health = createHealth(this.clock);
     this.clocked = false;
     this.stack = new Map();
     this.marks = [];
@@ -83,9 +84,12 @@ export default class PokeCodeView extends View {
     this.projects = createProjects({ exec });
     this.config = null;
     this.manifest = null;
+    this.creatures = null;
     this.owner = null;
     this.ownerStamp = null;
     this.maps = null;
+    this.assets = null;
+    this.pages = null;
     this.rows = [];
     this.overs = [];
     this.waters = [];
@@ -132,7 +136,7 @@ export default class PokeCodeView extends View {
     this.hold = createHold();
     this.warmed = null;
     this.move = null;
-    this.frameQueued = false;
+    this.frameShot = viewShot(this);
     this.book = createBook();
     this.world = emptyWorld();
     this.wipe = null;
@@ -175,6 +179,7 @@ export default class PokeCodeView extends View {
     if (this.strip) return stripEl(theme());
     noteCue(this);
     if (this.piece !== null) return this.piece.draw();
+    noteRedraw(this);
     noteShown(this);
     noteVisible(this);
     noteShellReturns(this);
@@ -188,6 +193,8 @@ export default class PokeCodeView extends View {
 
   async close() {
     this.pc?.close();
+    this.assets?.stop();
+    this.pages?.stop();
     this.timers?.close();
   }
 

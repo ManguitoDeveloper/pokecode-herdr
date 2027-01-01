@@ -4,9 +4,10 @@ import { checking, home, readTextFile, shared, window } from "herdr";
 import { createViewTimers } from "../../shared/lib/clock/timers.js";
 import { exec } from "../../shared/lib/io/commands.js";
 import { timed } from "../../shared/lib/io/stats.js";
+import { dropText } from "../../shared/ui/text-focus.js";
 import { createGuard } from "../bench/guard.js";
 import { createFileCache } from "./components/popups/popups.js";
-import { bindPopupKeys } from "./components/popups/utils/keys.js";
+import { bindComposerKeys } from "./components/popups/utils/keys.js";
 import { createSlashSources } from "./components/slash/slash.js";
 import { AWAY_TICK_MS, TICK_MS } from "./composer.constants.js";
 import { ATTACH_KEY, MAX_ROWS, relativeTo, promptsStale } from "./composer.model.js";
@@ -26,8 +27,10 @@ import {
 } from "./controllers/attachments.js";
 import { insertNewline, isEmpty, remember, switchChat } from "./controllers/draft.js";
 import { escape, onTab } from "./controllers/keys.js";
+import { park } from "./controllers/parked.js";
 import { warmSlash } from "./controllers/popup-items.js";
 import { openPicker, recheck, syncTrigger } from "./controllers/popup-link.js";
+import { RESENDS } from "./controllers/resend.js";
 import { runEnter } from "./controllers/send.js";
 import { forgetStale, forgetUnreachable, warmModels } from "./controllers/settings.js";
 import { insertAtStart, recall } from "./controllers/text.js";
@@ -52,7 +55,11 @@ export class Composer extends View {
     };
     this.drafts = new Map();
     this.held = new Map();
+    /** @type {{ index: number, stash: string | null, drafted?: boolean }} */
     this.history = { index: -1, stash: null };
+    this.parked = new Map();
+    this.late = new Map();
+    this.unanswered = new Map();
     this.prompts = null;
     this.recalled = null;
     this.popup = null;
@@ -90,7 +97,7 @@ export class Composer extends View {
     this.track = freshTrack(this.state);
     this.bindHub();
     if (checking()) return;
-    bindPopupKeys(cx);
+    bindComposerKeys(cx);
     this.state.on("change", (_event, task) => this.onChange(task));
     this.state.on("submit", (event, task) => this.onSubmit(event, task));
     this.state.on("paste_other", (_event, task) => pasteImage(this, task));
@@ -138,13 +145,15 @@ export class Composer extends View {
 
   bindHub() {
     const hub = this.props.askHub;
-    if (hub) hub.busy = () => this.focused || !isEmpty(this);
+    if (!hub) return;
+    hub.focused = () => this.focused;
+    hub.busy = () => this.focused || !isEmpty(this);
   }
 
   takeInbox(inbox) {
     if (!inbox || !(inbox.seq > this.inboxSeq)) return;
     this.inboxSeq = inbox.seq;
-    INBOX[inbox.action]?.(this, this.cx, inbox.text);
+    (INBOX[inbox.action] ?? RESENDS[inbox.action])?.(this, this.cx, inbox.text);
   }
 
   tick(task) {
@@ -176,6 +185,7 @@ export class Composer extends View {
 
   setFocused(focused, cx) {
     this.focused = focused;
+    if (focused) dropText();
     this.shiftHeld = false;
     this.timers.resume();
     if (focused) warmSlash(this, cx);
@@ -186,8 +196,10 @@ export class Composer extends View {
     remember(this);
     watchMentions(this);
     this.error = null;
-    if (this.history.index !== -1 && this.state.value() !== this.recalled)
+    if (this.history.index !== -1 && this.state.value() !== this.recalled) {
+      park(this);
       this.history = { index: -1, stash: null };
+    }
     if (this.history.index === -1) syncTrigger(this, cx);
     cx.notify();
   }

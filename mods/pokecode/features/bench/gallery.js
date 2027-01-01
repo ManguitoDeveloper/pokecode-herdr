@@ -4,6 +4,7 @@ import { appHome, checking, home, shared } from "herdr";
 import { exec, watchFolder } from "../../shared/lib/io/commands.js";
 import { spritePath } from "../../shared/assets/assets.js";
 import { pulsing } from "../../shared/ui/pulse.js";
+import { trackText } from "../../shared/ui/text-focus.js";
 import { BENCH_CACHE, BENCH_TOOLS } from "./benchmodel.js";
 import { MAX_LAUNCH, fileRef, refsOf, revealArgv } from "./refs.js";
 import { headerBand, pocketChips, typed } from "./chrome.js";
@@ -109,6 +110,7 @@ export default class Gallery extends View {
     this.task = null;
     this.filter = InputState.new({ placeholder: "Filter by name", value: this.query });
     this.filter.on("change", (_event, handlerCx) => this.refilter(handlerCx));
+    trackText(this.filter, { shown: () => this.visible });
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
     this.setVisible(true, cx);
@@ -170,17 +172,20 @@ export default class Gallery extends View {
       return;
     }
     this.loading = true;
-    do {
-      this.again = false;
-      const found = await loadSources(exec, { home: home(), gallery: this.config });
-      this.sources = found.sources;
-      this.items = found.items;
-      this.now = Date.now();
-      this.loaded = true;
-      this.rebuild(itemAt(this.boxes, this.focus)?.path ?? null);
-      task.notify();
-    } while (this.again);
-    this.loading = false;
+    try {
+      do {
+        this.again = false;
+        const found = await loadSources(exec, { home: home(), gallery: this.config });
+        this.sources = found.sources;
+        this.items = found.items;
+        this.now = Date.now();
+        this.loaded = true;
+        this.rebuild(itemAt(this.boxes, this.focus)?.path ?? null);
+        task.notify();
+      } while (this.again);
+    } finally {
+      this.loading = false;
+    }
   }
 
   follow(task) {

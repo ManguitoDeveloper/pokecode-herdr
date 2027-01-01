@@ -1,5 +1,6 @@
 import * as host from "herdr";
-import { spritesIn } from "../../shared/assets/assets.js";
+import { creaturesIn } from "../../shared/assets/assets.js";
+import { onCreatures } from "../../shared/lib/sprites/sprites.js";
 import { parseObject } from "./benchmodel.js";
 import { readBenchText } from "./benchsettings.js";
 import {
@@ -165,6 +166,7 @@ export class RepoStore {
     this.waiting = [];
     this.active = 0;
     this.speciesIds = [];
+    this.speciesReload = null;
     this.shown = false;
     this.booted = false;
     this.bootError = null;
@@ -224,7 +226,9 @@ export class RepoStore {
     this.subs.add(entry);
     this.cx = cx;
     this.boot();
+    const unhear = onCreatures(() => entry.wake.spawn(() => this.reloadSpecies()));
     return () => {
+      unhear();
       this.subs.delete(entry);
       entry.wake.stop();
       if (this.cx !== cx) return;
@@ -331,6 +335,19 @@ export class RepoStore {
     }
   }
 
+  reloadSpecies() {
+    this.speciesReload ??= this.rereadSpecies().finally(() => {
+      this.speciesReload = null;
+    });
+    return this.speciesReload;
+  }
+
+  async rereadSpecies() {
+    await this.loading?.catch(() => null);
+    this.speciesIds = [];
+    await this.rescan();
+  }
+
   async ensureConfig() {
     if (this.config) return this.config;
     const text = await readBenchText(host.readTextFile, host.appHome());
@@ -361,7 +378,7 @@ export class RepoStore {
   }
 
   async loadSpecies(config) {
-    const base = spritesIn(`${host.appHome()}/${config.pokecodeDir}`);
+    const base = creaturesIn(`${host.appHome()}/${config.pokecodeDir}`);
     const found = await this.exec("find", [
       base,
       "-mindepth",

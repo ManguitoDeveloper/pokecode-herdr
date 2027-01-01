@@ -8,6 +8,7 @@ import {
   parseName,
 } from "../../../shared/lib/sessions/chat-names.js";
 import { SIZES, TYPE } from "../../../shared/theme/tokens.js";
+import { trackText } from "../../../shared/ui/text-focus.js";
 
 const FOCUS_DELAY_MS = 50;
 const FIELD_HEIGHT = 22;
@@ -60,7 +61,12 @@ export function createChipRename({ cx, onSave, now = Date.now }) {
   }
 
   input.on("submit", () => submit());
-  input.on("blur", () => leave());
+  trackText(input, {
+    shown: () => edit !== null,
+    changed: (focused) => {
+      if (!focused) leave();
+    },
+  });
   input.on("change", () => {
     if (edit === null) return;
     const value = input.value();

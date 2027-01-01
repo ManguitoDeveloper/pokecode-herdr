@@ -11,6 +11,7 @@ import { MEDIA_EDGE, MEDIA_ROOT, MEDIA_TOOL, READING_PAD } from "../chat.constan
 import { windowOf } from "../utils/items.js";
 import { historyScope } from "../utils/scope.js";
 import { harnessIn } from "../utils/harness.js";
+import { safely } from "../../../shared/lib/io/safely.js";
 
 /** @param {Chat} chat */
 function tilesChanged(chat) {
@@ -51,7 +52,7 @@ export function makeMedia(chat, cx) {
         chat.mediaDue = false;
       }
       chat.mediaDue = false;
-      chat.retain(task);
+      safely("media", () => chat.retain(task));
       if (chat.props.open) task.notify();
     }
   });

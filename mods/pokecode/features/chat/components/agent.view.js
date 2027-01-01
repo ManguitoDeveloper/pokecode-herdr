@@ -48,6 +48,7 @@ export const MESSAGES = Object.freeze({
   noTranscript: "No transcript yet",
   afterReply: "It appears after this session's next reply",
   unavailable: "Can't open this transcript",
+  unreadable: "The chat engine could not read it",
   loading: "Loading transcript…",
   empty: "Nothing said yet",
   waiting: "Waiting for the first step",
@@ -179,7 +180,7 @@ export function failureText(error, agent) {
   const { id, name } = harnessOfRecord({ harness: harnessIdOf(agent) });
   if (code === "path" && id !== DEFAULT_ID) return `That transcript is outside the ${name} folder`;
   if (typeof code === "string" && Object.hasOwn(FAILURES, code)) return FAILURES[code];
-  return error?.message ?? MESSAGES.unavailable;
+  return MESSAGES.unreadable;
 }
 
 function rowCount(entry) {

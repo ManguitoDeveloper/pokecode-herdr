@@ -12,6 +12,7 @@ import {
   stageOf,
   world,
 } from "../../../features/field/components/scene/scene.js";
+import { nearestLevel } from "../../../features/field/utils/camera.js";
 import { debugLayer } from "../../../features/field/components/debug/debug.js";
 import { gaitOf } from "../../../features/field/utils/gait.js";
 import { fieldRel, modPath } from "../../../shared/assets/assets.js";
@@ -52,6 +53,8 @@ function overRel(s) {
 /** @param {PokeCodeView} view */
 export function warm(view, s) {
   if (view.levels === null || !s.fieldFile) return;
+  const scope = `${view.world.tab}|${s.fieldFile}|${nearestLevel(s.zoom)}`;
+  view.levels.check(scope, fieldRel(s.fieldFile));
   const blur = view.pc?.wantsBlur() === true;
   const key = `${s.fieldFile}|${s.overFile ?? ""}|${blur}`;
   if (key === view.warmed) return;

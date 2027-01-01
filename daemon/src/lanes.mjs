@@ -20,6 +20,7 @@ function otherHarness({ op, harness }) {
 export function createLanes() {
   const tails = new Map();
   const starting = new Map();
+  const running = new Map();
 
   function laneOf(message) {
     if (message === null || typeof message !== "object") return GLOBAL_LANE;
@@ -42,30 +43,35 @@ export function createLanes() {
     return stringOr(message.chat);
   }
 
-  function hold(chat) {
-    if (chat !== null) starting.set(chat, (starting.get(chat) ?? 0) + 1);
+  function count(counts, chat, by) {
+    if (chat === null) return;
+    const left = (counts.get(chat) ?? 0) + by;
+    if (left > 0) counts.set(chat, left);
+    else counts.delete(chat);
   }
 
-  function release(chat) {
-    if (chat === null) return;
-    const left = starting.get(chat) - 1;
-    if (left > 0) starting.set(chat, left);
-    else starting.delete(chat);
-  }
+  const overtakes = (message) => message?.op === "close" && running.has(stringOr(message.chat));
 
   function submit(message, after, run) {
     const lane = laneOf(message);
     const chat = startingChat(message);
-    hold(chat);
-    const next = (tails.get(lane) ?? after).then(() => {
-      release(chat);
-      return run();
+    count(starting, chat, 1);
+    const earlier = tails.get(lane);
+    const ahead = overtakes(message);
+    const next = (ahead ? after : (earlier ?? after)).then(() => {
+      count(starting, chat, -1);
+      count(running, chat, 1);
+      return Promise.resolve(run()).finally(() => count(running, chat, -1));
     });
-    tails.set(lane, next);
-    next.then(() => {
-      if (tails.get(lane) === next) tails.delete(lane);
-    });
+    queue(lane, ahead ? Promise.all([earlier, next]) : next);
     return next;
+  }
+
+  function queue(lane, tail) {
+    tails.set(lane, tail);
+    tail.then(() => {
+      if (tails.get(lane) === tail) tails.delete(lane);
+    });
   }
 
   return { submit, laneOf };

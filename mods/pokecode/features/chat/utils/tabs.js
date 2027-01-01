@@ -45,6 +45,11 @@ export function tabEntries(spaces, panes) {
   );
 }
 
+export function chatTabOf(chat, tabs) {
+  const found = tabs.find((tab) => tab.id === chat?.tab && tab.mod === CHAT_MOD);
+  return found?.id ?? null;
+}
+
 export function reconcileChats(chats, tabs) {
   if (tabs.length === 0) return { archived: [], orphans: [] };
   const live = new Set(tabs.map((tab) => tab.id));
@@ -98,11 +103,12 @@ export function closeTab(write, id) {
   return write("tab.close", { id });
 }
 
-function newTab(tabs, known, name, expected) {
-  const fresh = tabs.filter((tab) => !known.has(tab.id));
-  const named = fresh.filter((tab) => tab.name === name);
-  if (named.length > 0) return named[named.length - 1];
-  return fresh.find((tab) => tab.index === expected) ?? null;
+function newChatTab(spaces, panes, space, known, name) {
+  const mods = new Map(tabEntries(spaces, panes).map((entry) => [entry.id, entry.mod]));
+  const made = tabsOf(spaces, space).filter(
+    (tab) => !known.has(tab.id) && tab.name === name && mods.get(tab.id) === CHAT_MOD
+  );
+  return made[made.length - 1] ?? null;
 }
 
 export async function bindChat(run, spaces, chat, deps = {}) {
@@ -113,7 +119,7 @@ export async function bindChat(run, spaces, chat, deps = {}) {
   if (chat.space) args.space = chat.space;
   if (run("tab.new", args) === false) return null;
   for (let waited = 0; ; waited += BIND_POLL_MS) {
-    const found = newTab(tabsOf(spaces(), chat.space), known, name, before.length + 1);
+    const found = newChatTab(spaces(), deps.panes?.() ?? [], chat.space, known, name);
     if (found) return found.id;
     if (waited >= BIND_WAIT_MS || !deps.sleep) return null;
     await deps.sleep(BIND_POLL_MS);
@@ -158,15 +164,25 @@ export function freshTab({ cwd, space }, binary = CLAUDE_BINARY) {
   return terminalTab({ argv: [binary], name: CLAUDE_TAB_NAME, cwd, space });
 }
 
+async function releasedTab(request, chat) {
+  try {
+    const reply = await request("release", { chat: chat.chat });
+    return handoffTab({
+      session: reply?.session,
+      cwd: reply?.cwd ?? chat.cwd,
+      name: chat.name,
+      space: chat.space,
+    });
+  } catch (error) {
+    if (error.code !== "bad_args") throw error;
+    await request("close", { chat: chat.chat });
+    return freshTab({ cwd: chat.cwd, space: chat.space });
+  }
+}
+
 export async function moveToTerminal({ request, write, chat }) {
   if (write.readOnly) return null;
-  const reply = await request("release", { chat: chat.chat });
-  const args = handoffTab({
-    session: reply?.session,
-    cwd: reply?.cwd ?? chat.cwd,
-    name: chat.name,
-    space: chat.space,
-  });
+  const args = await releasedTab(request, chat);
   if (!args) return null;
   if (write("tab.new", args) === false) return null;
   return args;

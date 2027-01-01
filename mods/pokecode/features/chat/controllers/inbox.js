@@ -22,5 +22,7 @@ export function takeInbox(chat) {
 
 /** @param {Chat} chat */
 export function pickTab(chat, action) {
-  chat.props.handlers?.openTab?.(action.args);
+  const { handlers = {} } = chat.props;
+  const open = action.type === "chat" ? handlers.newChatIn : handlers.openTab;
+  open?.(action.args);
 }

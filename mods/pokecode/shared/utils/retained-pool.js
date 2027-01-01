@@ -17,28 +17,40 @@ export function createPool(Class, { onAdd = noop, onDrop = noop } = {}) {
     onDrop(key, record.props);
   }
 
+  function put(cx, key, next) {
+    const record = held.get(key);
+    if (record === undefined) {
+      const entity = cx.new(Class, next.props);
+      held.set(key, { entity, sig: next.sig, props: next.props });
+      onAdd(key, entity, next.props);
+      return true;
+    }
+    if (same(record.sig, next.sig)) return false;
+    record.entity.set_props(next.props);
+    record.sig = next.sig;
+    record.props = next.props;
+    return false;
+  }
+
   return {
-    sync(cx, wanted) {
+    sync(cx, wanted, failed) {
       let reshaped = false;
+      const attempt = (work) => {
+        try {
+          reshaped = work() || reshaped;
+        } catch (error) {
+          if (failed === undefined) throw error;
+          failed(error);
+        }
+      };
       for (const [key, record] of [...held]) {
         if (wanted.has(key)) continue;
-        drop(key, record);
-        reshaped = true;
+        attempt(() => {
+          drop(key, record);
+          return true;
+        });
       }
-      for (const [key, next] of wanted) {
-        const record = held.get(key);
-        if (record === undefined) {
-          const entity = cx.new(Class, next.props);
-          held.set(key, { entity, sig: next.sig, props: next.props });
-          onAdd(key, entity, next.props);
-          reshaped = true;
-          continue;
-        }
-        if (same(record.sig, next.sig)) continue;
-        record.sig = next.sig;
-        record.props = next.props;
-        record.entity.set_props(next.props);
-      }
+      for (const [key, next] of wanted) attempt(() => put(cx, key, next));
       return reshaped;
     },
     entity: (key) => held.get(key)?.entity ?? null,

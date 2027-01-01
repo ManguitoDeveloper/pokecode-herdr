@@ -29,6 +29,7 @@ export function progressState(chat, paint) {
     fonts: paint.fonts,
     hasChat: progress.hasChat !== false,
     mascot: progress.mascot,
+    engineSilent: progress.engineSilent === true,
     progress: progress.model ?? null,
     helpers: progress.helpers ?? [],
     scroll: chat.progressScrolls.get(key),

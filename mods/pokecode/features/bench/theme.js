@@ -8,6 +8,7 @@ import {
 } from "herdr";
 import { exec, watchFolder } from "../../shared/lib/io/commands.js";
 import { STYLES, parseLook as parseStored } from "../../shared/theme/tokens.js";
+import { safely } from "../../shared/lib/io/safely.js";
 import { parseObject } from "./benchmodel.js";
 
 const POKECODE_DIR = "mods/pokecode";
@@ -376,7 +377,7 @@ export class Look {
       const paths = await this.watching;
       if (paths.length === 0) return;
       if (touchesLook(paths, root)) {
-        await this.load();
+        await safely("theme", () => this.load());
         cx.notify();
       }
     }

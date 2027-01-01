@@ -6,12 +6,6 @@ import {
 import { BENCH_VIEWS, DEFAULT_BENCH } from "../../features/bench/link.js";
 import { nameOf, parseNames } from "../../shared/lib/sessions/chat-names.js";
 import {
-  DISMISS_ACTION,
-  ENGINE_ACTIONS,
-  SIGN_IN_ACTION,
-  TRUST_ACTION,
-} from "../../features/chat/components/ask-cards.js";
-import {
   INSTANT,
   SIDEBAR_STATES,
   ZERO_RECT,
@@ -47,14 +41,12 @@ const LEAD_STATUS = Object.freeze({
 const MENU_PAD_Y = 4;
 const MENU_DIVIDER = 9;
 const STATE_FIELDS = ["state", "model", "modelName", "effort", "mode"];
-const NEEDS_SIGN_IN =
-  /sign[- ]?in|log[- ]?in|logged in|authenticat|unauthori[sz]ed|credential|api key/i;
 export const SIGN_IN_TAB = Object.freeze({
   name: "Sign in to Claude",
   argv: Object.freeze(["claude", "/login"]),
 });
 export const TRUST_TAB = Object.freeze({
-  name: "Trust this folder",
+  name: "Open terminal to trust",
   argv: Object.freeze(["claude"]),
 });
 
@@ -211,24 +203,6 @@ export function busyTabs({ helpers, terminals, panes, metas }) {
   );
   for (const meta of metas) if (busy.has(`${CHAT_LEAD}${meta.chat}`)) tabs.add(meta.tab);
   return tabs;
-}
-
-export function engineBox(notice) {
-  if (!notice || notice.level !== "error") return null;
-  const box = { kind: "engine", id: "engine-notice", title: "Chat engine", text: notice.text };
-  if (!NEEDS_SIGN_IN.test(String(notice.text))) return box;
-  return { ...box, actions: [SIGN_IN_ACTION, ...ENGINE_ACTIONS] };
-}
-
-export function trustBox(notice, state) {
-  if (notice?.kind !== "trust_needed" || state !== "error") return null;
-  return {
-    kind: "engine",
-    id: "engine-trust",
-    title: "Folder not trusted",
-    text: notice.text,
-    actions: [TRUST_ACTION, DISMISS_ACTION],
-  };
 }
 
 export function leadFiles(says) {

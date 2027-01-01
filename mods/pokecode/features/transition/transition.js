@@ -21,6 +21,11 @@ export function phase(wipe, now) {
   return now - wipe.opened < OPEN_MS ? "opening" : "idle";
 }
 
+/** @param {ReturnType<import("../../shared/lib/clock/clock.js").createClock>} clock */
+export function swapLate(wipe, clock) {
+  return wipe?.opened === null ? clock.overdue(wipe.at + CLOSE_MS) : 0;
+}
+
 export function begin(wipe, now) {
   if (phase(wipe, now) === "closing") return wipe;
   return { at: now, opened: null };

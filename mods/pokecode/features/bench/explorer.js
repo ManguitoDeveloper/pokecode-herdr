@@ -4,6 +4,7 @@ import { appHome, checking, readTextFile, settings } from "herdr";
 import { exec, watchFolder } from "../../shared/lib/io/commands.js";
 import { MOTION } from "../../shared/theme/tokens.js";
 import { pulsing } from "../../shared/ui/pulse.js";
+import { safely } from "../../shared/lib/io/safely.js";
 import { fileRef, refsOf } from "./refs.js";
 import {
   basename,
@@ -397,7 +398,7 @@ export default class Explorer extends View {
         await cx.sleep(POLL_MS);
         if (this.polling !== polling) return;
         const before = this.signature();
-        await this.refresh(cx);
+        await safely("explorer", () => this.refresh(cx));
         if (this.polling !== polling) return;
         if (this.signature() === before) idle += 1;
         else idle = 0;

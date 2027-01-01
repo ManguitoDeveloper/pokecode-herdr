@@ -28,6 +28,7 @@ import {
   filterRows,
   gameOptions,
 } from "../utils/trainer-menu.js";
+import { dropText, trackText } from "../../../shared/ui/text-focus.js";
 import { drawRow, teamSwitch } from "./team-rows.js";
 
 const BOX = { width: 48, height: 36 };
@@ -304,6 +305,7 @@ export class Picker {
       Object.keys(CHOICE_VIEWS).map((tab) => [tab, VirtualListScrollHandle.new()])
     );
     this.input = InputState.new({ placeholder: "Search by name or number" });
+    trackText(this.input);
     this.input.on("change", (_event, cx) => {
       this.shown = this.speciesMatching(this.input.value());
       cx.notify();
@@ -368,6 +370,7 @@ export class Picker {
   }
 
   close() {
+    dropText(this.input);
     this.#opened = false;
     this.tab = null;
     this.view = "kinds";

@@ -3,6 +3,7 @@ import { agents, panes, spaces, terminals } from "herdr";
 import { clock } from "../../../features/field/utils/callout.js";
 import { harnessOfPane } from "../../../shared/lib/harness/harness.js";
 import { harnessField, heldBy } from "../../../shared/lib/sessions/claude-tabs.js";
+import { markAgents } from "../../../shared/utils/waiting.js";
 import { expired, replaced } from "../utils/expiry.js";
 import { DONE_LINGER_MS, OUTSIDE } from "../view.constants.js";
 import { liveKeys, plainTabIds } from "./field-tab.js";
@@ -78,7 +79,7 @@ export function helpers(view) {
 
 /** @param {PokeCodeView} view */
 export function listed(view) {
-  return [...agents(), ...(view.pc?.chatLeads() ?? [])];
+  return markAgents([...agents(), ...(view.pc?.chatLeads() ?? [])], view.pc?.held?.waiting);
 }
 
 /** @param {PokeCodeView} view */

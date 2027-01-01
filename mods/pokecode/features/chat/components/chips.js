@@ -17,6 +17,7 @@ import {
 import { mascotPicture } from "../../../shared/lib/harness/mascot-art.js";
 import { markOf, mostUrgent } from "../../../shared/ui/mascot/mascot.model.js";
 import { spinning } from "../../../shared/ui/pulse.js";
+import { waitingMark, waitingName } from "../../../shared/ui/waiting-mark.js";
 
 export const CHIP_WIDTH = Object.freeze({ active: 176, idle: 132 });
 
@@ -160,14 +161,14 @@ function statusMark(chip, paint) {
     const arc = svg(CHIP_ASSETS.spinner).flex_none().w(SPIN_SIZE).h(SPIN_SIZE).text_color(t.amber);
     return spinning(arc, MOTION.spinMs, { reduced: paint.reduceMotion });
   }
-  const color = { blocked: t.red, done: t.blue }[chip.mark] ?? null;
-  if (color === null) return null;
+  if (chip.mark === "blocked") return waitingMark(paint);
+  if (chip.mark !== "done") return null;
   return div()
     .flex_none()
     .w(STATUS_DOT)
     .h(STATUS_DOT)
     .rounded(STATUS_DOT / 2)
-    .bg(color);
+    .bg(t.blue);
 }
 
 function markNode(chip, paint, handlers) {
@@ -226,10 +227,17 @@ function titleText(chip, paint) {
 
 function chipElement(chip, paint, handlers, edit) {
   const { t } = paint;
-  const mark = statusMark(chip, paint);
-  const title = edit?.key() === chip.key ? edit.field(paint) : titleText(chip, paint);
+  const editing = edit?.key() === chip.key;
+  const mark = editing ? null : statusMark(chip, paint);
+  const title = editing ? edit.field(paint) : titleText(chip, paint);
   return h_flex()
     .id(`chat-chip-${chip.key}`)
+    .when(!editing, (el) =>
+      el
+        .role("button")
+        .accessibility_label(waitingName(chip.title, chip.mark === "blocked"))
+        .aria_selected(chip.active)
+    )
     .flex_none()
     .w(widthOf(chip))
     .h(CHIP_HEIGHT)
@@ -248,7 +256,7 @@ function chipElement(chip, paint, handlers, edit) {
     .child(icon(chip, paint, handlers))
     .child(title)
     .when(mark !== null, (el) => el.child(mark))
-    .when(chip.active, (el) => el.child(closeButton(chip, paint, handlers)));
+    .when(chip.active && !editing, (el) => el.child(closeButton(chip, paint, handlers)));
 }
 
 function addButton(paint, handlers) {

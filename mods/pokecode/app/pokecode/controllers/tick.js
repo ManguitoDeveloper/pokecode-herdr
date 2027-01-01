@@ -3,8 +3,10 @@ import { notify } from "herdr";
 import { attentionFor } from "../utils/attention.js";
 import { ALIVE_EVERY_TICKS } from "../../../features/sidebar/utils/default-space.js";
 import { writeHidden } from "../../../shared/lib/io/hidden.js";
+import { safely } from "../../../shared/lib/io/safely.js";
 import { SECOND_TICKS, RECONCILE_TICKS } from "../pokecode.constants.js";
 import { PHASE } from "../../components/drag/drag.model.js";
+import { noop } from "../utils/noop.js";
 import { adoptLook } from "./look.js";
 import { settleDefaultSpace } from "./menu-choice.js";
 import { refreshChanges } from "./usage.js";
@@ -21,6 +23,7 @@ export function watchLink(shell) {
     shell.syncUsage();
   });
   follow(shell, "link", () => relinked(shell));
+  follow(shell, "held", noop);
 }
 
 /** @param {PokeCode} shell */
@@ -37,8 +40,8 @@ export function follow(shell, topic, work) {
       (version = await shell.link.next(topic, seen)) !== null;
       seen = version
     ) {
-      work();
-      shell.syncChildren();
+      safely("follow", work);
+      safely("follow", () => shell.syncChildren());
       task.notify();
     }
   });
@@ -78,25 +81,28 @@ export function tick(shell, step = 1) {
   const before = shell.ticks;
   shell.ticks += step;
   const crossed = (every) => Math.floor(shell.ticks / every) > Math.floor(before / every);
-  shell.dragHub.sweep();
-  shell.syncChildren();
+  safely("tick", () => shell.dragHub.sweep());
+  safely("tick", () => shell.syncChildren());
   if (!crossed(SECOND_TICKS)) return;
-  adoptLook(shell);
-  settleDefaultSpace(shell);
-  if (crossed(ALIVE_EVERY_TICKS)) stampAlive(shell);
-  shell.syncCard();
-  shell.syncUsage();
-  shell.syncRadio();
-  refreshChanges(shell);
-  refreshTermChips(shell);
-  refreshTerminal(shell);
-  watchWaiting(shell);
-  if (crossed(RECONCILE_TICKS)) reconcile(shell);
+  safely("late-read", () => {
+    for (const source of shell.lateReads ?? []) source.retry();
+  });
+  safely("look", () => adoptLook(shell));
+  safely("default-space", () => settleDefaultSpace(shell));
+  if (crossed(ALIVE_EVERY_TICKS)) safely("alive", () => stampAlive(shell));
+  safely("card", () => shell.syncCard());
+  safely("usage", () => shell.syncUsage());
+  safely("radio", () => shell.syncRadio());
+  safely("changes", () => refreshChanges(shell));
+  safely("chips", () => refreshTermChips(shell));
+  safely("terminal", () => refreshTerminal(shell));
+  safely("waiting", () => watchWaiting(shell));
+  if (crossed(RECONCILE_TICKS)) safely("reconcile", () => reconcile(shell));
 }
 
 /** @param {PokeCode} shell */
 export function stampAlive(shell) {
-  if (shell.pokecode.readOnlyHerdr === true) return;
+  if (shell.pokecode.readOnlyHerdr === true || shell.aliveText === undefined) return;
   const text = `${Date.now()}\n`;
   const known = shell.aliveText;
   shell.aliveText = text;

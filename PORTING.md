@@ -139,7 +139,7 @@ Rules for every PowerShell or `cmd.exe` call: pass paths as separate arguments (
 
 Features that are fine to leave macOS-only in a first port: the "Start OrbStack" button, the macOS file-attributes check (`xattr`), HEIC images and SVG thumbnails on Windows (placeholder icon).
 
-Other facts a port should handle: Python 3 and Pillow become an install requirement on Windows and Linux (six runtime helpers are Python: `mods/pokecode/tools/files/save.py`, `tools/chat/chatscan.py`, `tools/field/levels.py`, `tools/media/pixelzoom.py`, `tools/radio/covers.py`, `tools/mermaid/render.py`; two need Pillow). Git for Windows is needed for Claude Code's Bash tool; the `!command` chat shell uses PowerShell 7 or Windows PowerShell.
+Other facts a port should handle: Python 3 and Pillow become an install requirement on Windows and Linux (seven runtime helpers are Python: `mods/pokecode/tools/files/save.py`, `tools/chat/chatscan.py`, `tools/field/levels.py`, `tools/media/pixelzoom.py`, `tools/radio/covers.py`, `tools/mermaid/render.py`, `tools/sprites/unpack.py`; two need Pillow). Git for Windows is needed for Claude Code's Bash tool; the `!command` chat shell uses PowerShell 7 or Windows PowerShell.
 
 ## Testing without the hardware
 
@@ -178,7 +178,7 @@ After any port work, run `herdr-app check` and a pass on a Mac: chat, terminal-t
 - **Path check that only splits on `/`.** `daemon/src/attach.mjs` (`hasDotDot`) checks for `..` by splitting the path on `/` only, and `daemon/src/session.mjs` and `daemon/src/trust.mjs` decide "absolute" with `startsWith("/")`. On Windows a path such as `C:\a\..\b` has no `/`, so the `..` goes unnoticed. Use `path.isAbsolute` and split on `/[\\/]/`. Related Windows forms to test: junctions, 8.3 short names, `C:foo`, UNC paths, case differences. The same applies to the mod's confinement checks (`features/bench/guard.js`, `isSafePath` in `features/bench/refs.js`). Have a security review cover all of them.
 - **Line endings.** Add `.gitattributes` before anyone clones on Windows, or `.js` and `.json` files turn CRLF.
 - **Python Store stub.** On Windows `python.exe` under `WindowsApps` opens the Store instead of running. Resolve Python explicitly and refuse that path.
-- **Antivirus and path length.** The repository has about 65,000 files, so Windows install can be slow and briefly lock files (the rename retry covers it; suggest a Defender exclusion for the mods folder). The longest path in the repository is under 100 characters, so with the Herdr app home it stays well under 260; long user names may need `LongPathsEnabled`. Checked: no Windows-illegal names, no case-only duplicates, no symlinks.
+- **Antivirus and path length.** The repository has about 9,400 files and folders, but the first start unpacks about 57,600 small pictures, so on Windows it can be slow and briefly lock files (the rename retry covers it; suggest a Defender exclusion for the mods folder). The longest path in the repository is under 100 characters, so with the Herdr app home it stays well under 260; long user names may need `LongPathsEnabled`. Checked: no Windows-illegal names, no case-only duplicates, no symlinks.
 
 ## Open questions, with defaults
 
@@ -193,6 +193,7 @@ After any port work, run `herdr-app check` and a pass on a Mac: chat, terminal-t
 | 7 | Voice on Windows | First DirectShow audio device, configurable as `voice.device`. Alternative: no voice on Windows at first |
 | 8 | WSL | Not supported. Herdr is a native Windows app; running the engine and Claude in WSL would mean cross-machine `exec`, `\\wsl.localhost` paths for the files transport, two home folders and hook state the Windows mod cannot see without path translation |
 | 9 | Features that stay macOS-only | OrbStack button, `xattr` check, HEIC and SVG thumbnails on Windows |
+| 10 | Creature packs | The first start runs `tools/sprites/unpack.py` with `/usr/bin/python3` (standard library only). A port needs its own path to Python, and a check of file locks and folder renames |
 
 ## Verified and inferred facts
 

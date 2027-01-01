@@ -8,12 +8,21 @@ import { fileTarget } from "../../../features/chat/components/agent.view.js";
 import { chatParked } from "../pokecode.model.js";
 import { noop } from "../utils/noop.js";
 import { measured, touch } from "./frame.js";
-import { selectChatTab } from "./tabs.js";
+import { closeChat, selectChatTab } from "./tabs.js";
 import { setPage, setChat, openView } from "./pages.js";
-import { newClaudeTab, openTab, renameChip, moveChat, bringBack } from "./chats.js";
+import {
+  newClaudeTab,
+  openTab,
+  renameChip,
+  moveChat,
+  bringBack,
+  wakeChat,
+  screenCommandIssue,
+} from "./chats.js";
 import { showChat, openSubagent, goToAgentTab } from "./terminal-tabs.js";
 import { terminalAnswer } from "./screen.js";
-import { retryLink, signIn, trustFolder, dismissEngine } from "./engine-link.js";
+import { retryLink } from "./engine-link.js";
+import { CARD_ACTIONS } from "./card-actions.js";
 import { openFileInBench, revealInBench } from "./bench.js";
 import { toggleMenu } from "./menu.js";
 import { openRadioPage, hoverIsland, hudHover, hudPress } from "./hud.js";
@@ -32,10 +41,13 @@ export function makeHandlers(shell) {
       setPage(shell, "chat");
     },
     close: (chip) => {
-      if (chip.kind === "chat") shell.link.request("close", { chat: chip.chat }).catch(noop);
+      if (chip.kind === "chat") closeChat(shell, chip.chat);
       closeTab(shell.write, chip.tab);
     },
     newClaudeTab: () => newClaudeTab(shell),
+    newChatIn: (scope) => newClaudeTab(shell, scope),
+    wake: (chat) => wakeChat(shell, chat),
+    screenCommand: (chat, command, args) => screenCommandIssue(shell, chat, command, args),
     openTab: (args) => openTab(shell, args),
     rename: (chip, parsed) => renameChip(shell, chip, parsed),
     page: (name) => setPage(shell, name),
@@ -60,6 +72,7 @@ export function makeHandlers(shell) {
     },
     bringBack: (chat) => bringBack(shell, chat),
     suggest: (text) => shell.sendInbox("insert", text),
+    keepText: (text) => shell.sendInbox("append", text),
     reuse: (text, _cx, images, id) => reuse(shell, { text, images, id }),
     sendNow: () => sendNow(shell),
     unqueue: (id) => unqueue(shell, id),
@@ -71,12 +84,10 @@ export function makeHandlers(shell) {
     openAgent: (item) => openSubagent(shell, item),
     terminalAnswer: (args) => terminalAnswer(shell, args),
     logMismatch: (text) => herdrMismatchSaver(text).catch(noop),
-    engine: (key) => {
+    engine: (key, ask) => {
       if (key === "retry") retryLink(shell);
-      if (key === "signin") signIn(shell);
-      if (key === "trust") trustFolder(shell);
-      if (key === "terminal") shell.showTerminal();
-      if (key === "dismiss") dismissEngine(shell);
+      if (Object.hasOwn(CARD_ACTIONS, key)) CARD_ACTIONS[key](shell);
+      if (key === "terminal") shell.showTerminal(undefined, { auto: ask?.dialog === true });
       touch(shell);
     },
     openFile: (file) => {

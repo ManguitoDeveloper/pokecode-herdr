@@ -2,6 +2,7 @@
 import { drawerSettleMs } from "../../../shared/ui/glass.js";
 import { uiText } from "../pokecode.model.js";
 import { writeHidden } from "../../../shared/lib/io/hidden.js";
+import { noteUi } from "./held-state.js";
 
 /** @param {PokeCode} shell */
 export function touch(shell) {
@@ -30,6 +31,7 @@ export function apply(shell) {
 
 /** @param {PokeCode} shell */
 export function save(shell) {
+  if (shell.uiSaved === undefined) return noteUi(shell);
   const text = uiText(shell.ui);
   if (text === shell.uiSaved) return;
   const known = shell.uiSaved;

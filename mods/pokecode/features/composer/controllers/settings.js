@@ -6,7 +6,7 @@ import { popupRequest } from "../components/popups/popups.js";
 import { DEFAULT_MODEL, SETTING_NOTES, SETTING_OF, VALUE_OF } from "../composer.constants.js";
 import { modeLabel, modelLabel, offers } from "../composer.model.js";
 import { changeKey, messageOf, replyKey } from "../utils/edits.js";
-import { inTerminal } from "./draft.js";
+import { inTerminal, refuse } from "./draft.js";
 import { reply, request } from "./requests.js";
 
 /** @param {Composer} composer */
@@ -95,7 +95,7 @@ function report(composer, error, chat, address) {
     composer.stops.set(chat, { text: error.notice, warn: error.warn });
     return;
   }
-  composer.error = messageOf(error);
+  refuse(composer, chat, messageOf(error));
 }
 
 /** @param {Composer} composer */
@@ -118,6 +118,7 @@ export function change(composer, req, label, cx) {
   cx.spawn(async (task) => {
     let queued = false;
     const note = (text) => {
+      if (composer.props.chat !== chat) return;
       composer.notice = text;
       task.notify();
     };

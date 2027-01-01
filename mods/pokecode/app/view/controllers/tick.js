@@ -20,6 +20,7 @@ import { enterFrozen, leaveFrozen, stepField, thaw } from "./focus-hold.js";
 import { fieldLive, fieldTab, helpers, listed } from "./live.js";
 import { resync } from "./resync.js";
 import { walkMask } from "./walk-mask.js";
+import { dropLostWipe } from "./wipe.js";
 import { dropChoices } from "./world-choice.js";
 
 /** @param {PokeCodeView} view */
@@ -53,12 +54,14 @@ export function enter(view, tab, all, now) {
 
 /** @param {PokeCodeView} view */
 export function syncTab(view, cx, all, now) {
+  const dropped = dropLostWipe(view);
   view.wipe = settled(view.wipe, now);
   const live = fieldLive(view);
   prune(view.book, live);
   dropChoices(view, live);
-  if (view.mask !== null && (view.tab === null || view.tab === view.world.tab)) return false;
+  if (view.mask !== null && (view.tab === null || view.tab === view.world.tab)) return dropped;
   if (
+    dropped ||
     view.mask === null ||
     !shouldWipe(view.world.map, mapFor(view.book, view.tab, placement(view)), reduced(view))
   ) {

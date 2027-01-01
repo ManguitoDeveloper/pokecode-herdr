@@ -10,7 +10,9 @@ import {
   terminalAsk,
 } from "../../terminal/utils/chat.js";
 import { DEFAULT_ID } from "../../../shared/lib/harness/harness.js";
-import { ASK_PLACEHOLDERS, askKey } from "../components/ask-cards.js";
+import { ASK_PLACEHOLDERS, askKey, askRows } from "../components/ask-cards.js";
+import { textFocused } from "../../../shared/ui/text-focus.js";
+import { heldSignature } from "../utils/held-doc.js";
 import {
   ASK_GRACE_MS,
   ASK_INPUTS,
@@ -19,9 +21,16 @@ import {
   SENT_HOLD_MS,
 } from "../chat.constants.js";
 import { askStep, freshAskUi } from "../chat.model.js";
+import { QUESTION_LEAD } from "../components/question-block.js";
 import { canAnswer, harnessIn, readonlyAsk } from "../utils/harness.js";
-import { keptNote, noteOf } from "../utils/ask-note.js";
+import { keptNote } from "../utils/ask-note.js";
+import { unaim } from "./ask-aim.js";
+import { trackCardFields } from "./ask-fields.js";
+import { askState, homeCursor, keepOnPager, mayAllow } from "./ask-state.js";
 import { fire } from "./request.js";
+import { answerHeld, enterHeld, heldCardOf, leaveHeld, seenOf } from "./held.js";
+import { claimCard, offerCard, passing } from "./ask-claim.js";
+import { followPanel, followScroll } from "./ask-room.js";
 
 /** @param {Chat} chat */
 export function makeAskInputs(chat, cx) {
@@ -36,12 +45,19 @@ export function makeAskInputs(chat, cx) {
     InputState.new({ placeholder: ASK_PLACEHOLDERS.notes })
   );
   chat.inputs = { ...named, other, notes };
+  trackCardFields(chat);
   for (const name of ASK_INPUTS) named[name].on("submit", (_event, cx) => submitAsk(chat, cx));
 }
 
 /** @param {Chat} chat */
 export function askOf(chat, view) {
-  return chat.props.engine ?? view.chat.asks[0] ?? blockedAsk(chat, view);
+  return (
+    heldCardOf(chat, view) ??
+    view.chat.asks[0] ??
+    blockedAsk(chat, view) ??
+    chat.props.engine ??
+    null
+  );
 }
 
 function guestAsk(view, harness) {
@@ -74,14 +90,21 @@ export function refreshHeld(chat) {
   return chat.askHeld?.waiting === true;
 }
 
+function screenCard(harness, key, screen) {
+  if (screen?.state !== STATES.dialog) return null;
+  return dialogAsk(key, screen.dialog, harness.id);
+}
+
 /** @param {Chat} chat */
 function blockedAsk(chat, view) {
   const { terminal } = view;
   if (terminal === null) return null;
   const harness = harnessIn(view);
-  if (!canAnswer(harness)) return guestAsk(view, harness);
   const key = terminal.ref?.key ?? terminal.address;
-  if (harness.id !== DEFAULT_ID) return promptedAsk(chat, view, harness, key);
+  if (!canAnswer(harness))
+    return guestAsk(view, harness) ?? screenCard(harness, key, terminal.screen);
+  if (harness.id !== DEFAULT_ID)
+    return promptedAsk(chat, view, harness, key) ?? screenCard(harness, key, terminal.screen);
   const asking = view.meta?.state === "blocked" || terminal.screen?.state === STATES.ask;
   if (asking)
     return settleMismatch(
@@ -96,8 +119,7 @@ function blockedAsk(chat, view) {
       )
     );
   chat.askSeen = null;
-  if (terminal.screen?.state !== STATES.dialog) return null;
-  return dialogAsk(key, terminal.screen.dialog);
+  return screenCard(harness, key, terminal.screen);
 }
 
 /** @param {Chat} chat */
@@ -121,72 +143,85 @@ function settleMismatch(chat, view, card) {
 export function showRequest(chat, handlers, cx) {
   handlers.page?.("chat", cx);
   chat.ui.stuck = true;
-  chat.askFocus?.focus();
+  const view = chat.derive();
+  claimCard(chat, view, askOf(chat, view));
   cx.notify();
 }
 
+const rewritten = (chat, ask) =>
+  Boolean(ask?.held && chat.askUi.held) && chat.askUi.held.doc !== heldSignature(ask);
+
 /** @param {Chat} chat */
 export function syncAsk(chat, view) {
+  const typing = textFocused();
   const ask = askOf(chat, view);
   const hub = chat.props.askHub;
-  const answerable =
-    ask !== null && ask.kind !== "readonly" && (ask.kind !== "terminal" || ask.choices === true);
-  if (hub) {
-    hub.pending = answerable;
-    hub.take = (cx) => takeAsk(chat, cx);
+  const answerable = offerCard(chat, view, ask);
+  const { shown, unseen, seen } = seenOf(chat, ask);
+  if ((seen?.id ?? null) === chat.askUi.id && !rewritten(chat, seen)) {
+    followPanel(chat, view, seen);
+    return;
   }
-  if ((ask?.id ?? null) === chat.askUi.id) return;
+  leaveHeld(chat);
+  delete chat.askList?.top;
   chat.askNote = keptNote(chat.askNote, ask);
-  const claims = answerable && chat.props.open && chat.props.page === "chat";
-  const deferred = claims && hub?.busy() === true;
-  chat.askUi = { ...freshAskUi(ask), deferred };
+  const claims = answerable && shown;
+  const deferred = claims && (passing(ask) || hub?.busy() === true || typing);
+  chat.askUi = { ...freshAskUi(seen), deferred };
+  if (!unseen) {
+    enterHeld(chat, view, ask);
+    homeCursor(chat, view, ask);
+  }
+  followPanel(chat, view, seen);
   if (claims && !deferred) chat.askFocus?.focus();
 }
 
 /** @param {Chat} chat */
-function takeAsk(chat, cx) {
-  chat.askUi = { ...chat.askUi, deferred: false, at: Date.now() };
-  chat.askFocus?.focus();
-  cx?.notify();
-}
-
-/** @param {Chat} chat */
-export function askState(chat, view, ask) {
-  return {
-    ask,
-    at: 1,
-    total: Math.max(1, view.chat.asks.length + (chat.props.engine ? 1 : 0)),
-    index: chat.askUi.index,
-    look: chat.props.look,
-    focus: chat.askFocus,
-    sending: chat.sending.has(ask.id),
-    stage: chat.askUi.stage,
-    mode: view.meta?.mode ?? null,
-    form: chat.askUi.form,
-    page: chat.askUi.page,
-    inputs: chat.inputs,
-    since: chat.askUi.at,
-    deferred: chat.askUi.deferred,
-    note: noteOf(chat.askNote, ask, view.terminal?.address ?? null, Date.now()),
-    textN: chat.askUi.n,
-  };
+function sendAnswer(chat, view, ask, payload, cx) {
+  if (chat.sending.has(ask.id)) return;
+  if (ask.held) {
+    answerHeld(chat, ask, payload, cx);
+    return;
+  }
+  chat.sending.add(ask.id);
+  fire(chat.props.link, "answer", { chat: view.chatId, ...payload }).then((sent) => {
+    if (sent !== false) return;
+    chat.sending.delete(ask.id);
+    cx.notify();
+  });
 }
 
 /** @param {Chat} chat */
 export function act(chat, view, ask, action, cx) {
+  if (!isCurrent(chat, ask)) return;
   const step = askStep(chat.askUi, ask, action);
+  if (ask.held && step.send?.decision === "once" && !mayAllow(chat, view, ask)) return;
   const staged = step.ui.stage !== chat.askUi.stage;
   const paged = step.ui.page !== chat.askUi.page;
   chat.askUi = step.ui;
-  if (step.send !== null) {
-    chat.sending.add(ask.id);
-    fire(chat.props.link, "answer", { chat: view.chatId, ...step.send });
-  }
+  if (staged) unaim(chat);
+  if (staged && step.ui.stage === "choose") homeCursor(chat, view, ask);
+  if (action.type === "sheet") keepOnPager(chat, view, ask);
+  if (step.send !== null) sendAnswer(chat, view, ask, step.send, cx);
   if (step.engine !== null) chat.props.handlers?.engine?.(step.engine, ask, cx);
   if (step.terminal !== null) answerTerminal(chat, view, ask, step.terminal, cx);
-  if (staged) cx.timer.after(0, () => chat.inputs?.[step.ui.stage]?.focus());
-  if (paged) cx.timer.after(0, () => chat.askFocus?.focus());
+  moveKeys(chat, { staged, paged }, cx);
   cx.notify();
+}
+
+/** @param {Chat} chat */
+function moveKeys(chat, { staged, paged }, cx) {
+  const { stage } = chat.askUi;
+  if (staged) cx.timer.after(0, () => chat.inputs?.[stage]?.focus());
+  if (!paged) return;
+  cx.timer.after(0, () => chat.askFocus?.focus());
+  chat.askScroll?.scroll_to_item(0);
+}
+
+/** @param {Chat} chat */
+function isCurrent(chat, ask) {
+  if (chat.askUi.id === ask.id) return true;
+  return !ask.held && askOf(chat, chat.derive())?.id === ask.id;
 }
 
 /** @param {Chat} chat */
@@ -217,14 +252,19 @@ function answerTerminal(chat, view, ask, choice, cx) {
 function submitAsk(chat, cx) {
   const view = chat.derive();
   const ask = askOf(chat, view);
-  if (ask === null) return;
+  if (ask === null || chat.askUi.id !== ask.id) return;
   const next = askKey(askState(chat, view, ask), { keystroke: "enter" });
   if (next.action !== null) act(chat, view, ask, next.action, cx);
 }
 
 /** @param {Chat} chat */
-export function moveAsk(chat, index, cx) {
+export function moveAsk(chat, view, ask, index, cx) {
+  if (chat.askUi.id !== ask.id) return;
   chat.askUi = { ...chat.askUi, index };
+  const rows = askRows(askState(chat, view, ask));
+  const at = rows.filter((row) => row.zone === "body").indexOf(rows[index]);
+  if (at >= 0) chat.askScroll?.scroll_to_item(QUESTION_LEAD + at);
+  followScroll(chat, cx);
   cx.notify();
 }
 

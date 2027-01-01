@@ -52,7 +52,7 @@ export function createWaitingFile(now = () => Date.now()) {
   return {
     write,
     async read() {
-      known = await readTextFile(path()).catch(() => null);
+      known = await readTextFile(path());
       const found = recordsOf(known);
       const fresh = found.filter(([, draft]) => {
         const age = now() - draft?.at;

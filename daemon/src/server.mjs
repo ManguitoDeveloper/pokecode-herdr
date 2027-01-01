@@ -2,6 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import net from "node:net";
 import { DEFAULT_HARNESS } from "./harness-id.mjs";
 import { createLanes } from "./lanes.mjs";
+import { PENDING_MAX, createSlots, createThrottle } from "./slots.mjs";
 import { ERROR_CODES, LIMITS, PROTOCOL_VERSION, validateOp } from "./protocol.mjs";
 
 export const LOOPBACK = "127.0.0.1";
@@ -38,12 +39,13 @@ const DEFAULT_HANDLERS = { unwatch: acknowledge, untail: acknowledge, watchUsage
 const noop = () => {};
 
 export class OpError extends Error {
-  constructor(code, message, reason) {
+  constructor(code, message, reason, details) {
     super(message);
     if (!ERROR_CODES.includes(code)) throw new TypeError(`unknown error code ${String(code)}`);
     this.name = "OpError";
     this.code = code;
     this.reason = reason;
+    this.details = details;
   }
 }
 
@@ -64,12 +66,17 @@ const attempt = (action) => {
 export const helloProof = (token, nonce) =>
   createHmac("sha256", token).update(`pokecoded:${nonce}`).digest("hex");
 
+export const listenerProof = (token, nonce) =>
+  createHmac("sha256", token).update(`pokecoded-prove:${nonce}`).digest("hex");
+
+const NONCE = /^[0-9a-f]{32}$/;
+
 const digest = (value) => createHash("sha256").update(String(value)).digest();
 
 function failure(error) {
   if (error instanceof OpError) {
-    const { code, message, reason } = error;
-    return { code, message, ...(reason ? { reason } : {}) };
+    const { code, message, reason, details } = error;
+    return { ...details, code, message, ...(reason ? { reason } : {}) };
   }
   if (error instanceof Error) return { code: "engine", message: error.message };
   return { code: "engine", message: String(error) };
@@ -126,7 +133,7 @@ function claim(conn, msg) {
   return noop;
 }
 
-/** @param {{ token?: string, hello?: (conn: any) => any, handlers?: any, helloMs?: number, maxLine?: number, onHello?: (...args: any[]) => any, onDisconnect?: (...args: any[]) => any }} [options] */
+/** @param {{ token?: string, hello?: (conn: any) => any, handlers?: any, helloMs?: number, maxLine?: number, onHello?: (...args: any[]) => any, onDisconnect?: (...args: any[]) => any, onOp?: (...args: any[]) => any }} [options] */
 export function createHub({
   token,
   hello = () => ({}),
@@ -135,10 +142,14 @@ export function createHub({
   maxLine = LIMITS.LINE_BYTES,
   onHello = noop,
   onDisconnect = noop,
+  onOp = noop,
 } = {}) {
   const expected = digest(token);
   const conns = new Set();
   let counter = 0;
+  const rejections = createThrottle();
+
+  const record = (msg, failed) => attempt(() => onOp(msg, failed));
 
   const accepts = (candidate) => timingSafeEqual(digest(candidate), expected);
 
@@ -156,6 +167,8 @@ export function createHub({
       transport,
       name: null,
       ready: false,
+      proved: false,
+      heard: 0,
       closed: false,
       usage: false,
       quotas: new Map(),
@@ -163,6 +176,7 @@ export function createHub({
       tails: new Set(),
       queue: Promise.resolve(),
       timer: null,
+      onLogin: noop,
     };
 
     conn.send = (event) => {
@@ -182,15 +196,24 @@ export function createHub({
     };
 
     conn.reject = (code, message, req) => {
+      if (conn.ready || rejections()) record({ op: "hello" }, { code });
       conn.send(withReq({ ev: "err", code, message }, req));
       conn.close();
     };
 
     conn.oversize = () => conn.reject("too_large", `message over ${maxLine} bytes`);
 
+    function prove({ nonce }) {
+      const wellFormed = typeof nonce === "string" && NONCE.test(nonce);
+      if (conn.proved || conn.transport !== "tcp" || !wellFormed) return conn.close();
+      conn.proved = true;
+      return conn.send({ ev: "proof", proof: listenerProof(token, nonce) });
+    }
+
     async function greet(parsed) {
       const msg = parsed.value;
       if (!parsed.ok) return conn.reject("bad_args", "not JSON");
+      if (msg?.op === "prove") return prove(msg);
       if (msg?.op !== "hello") return conn.reject("bad_args", "expected hello first");
       const invalid = validateOp(msg);
       if (invalid) return conn.reject(invalid.code, invalid.message);
@@ -198,6 +221,7 @@ export function createHub({
         return conn.reject("bad_args", `unsupported protocol version ${msg.v}`);
       if (!accepts(msg.token)) return conn.reject("bad_token", "bad token");
       clearTimeout(conn.timer);
+      conn.onLogin();
       conn.name = msg.client;
       let fields;
       try {
@@ -213,10 +237,13 @@ export function createHub({
     }
 
     async function dispatch(parsed) {
-      if (!parsed.ok) return conn.send({ ev: "err", code: "bad_args", message: "not JSON" });
       const msg = parsed.value;
       const req = numberOr(msg?.req, undefined);
-      const reply = (event) => conn.send(withReq(event, req));
+      const reply = (event) => {
+        if (event.ev === "err") record(msg, event);
+        return conn.send(withReq(event, req));
+      };
+      if (!parsed.ok) return reply({ ev: "err", code: "bad_args", message: "not JSON" });
       if (msg?.op === "hello")
         return reply({ ev: "err", code: "bad_args", message: "already said hello" });
       const invalid = validateOp(msg);
@@ -232,6 +259,7 @@ export function createHub({
         undo();
         return reply({ ev: "err", ...failure(error) });
       }
+      record(msg, null);
       if (req === undefined) return undefined;
       return conn.send({ ...fields, ev: "ok", req });
     }
@@ -248,6 +276,7 @@ export function createHub({
       handle(parsed).catch((error) => conn.reject("engine", failure(error).message));
 
     const enqueue = (parsed) => {
+      conn.heard = Date.now();
       if (!conn.ready) {
         conn.queue = conn.queue.then(() => settle(parsed));
         return;
@@ -369,15 +398,27 @@ function tcpClient(socket) {
 
 export function listenTcp(
   hub,
-  { host = LOOPBACK, port = 0, maxLine = LIMITS.LINE_BYTES, maxConnections = MAX_CONNECTIONS } = {}
+  {
+    host = LOOPBACK,
+    port = 0,
+    maxLine = LIMITS.LINE_BYTES,
+    maxConnections = MAX_CONNECTIONS,
+    maxPending = PENDING_MAX,
+  } = {}
 ) {
   if (host !== LOOPBACK)
     return Promise.reject(new Error(`refusing to bind ${host}: loopback only`));
   const sockets = new Set();
+  const pending = createSlots(maxPending);
 
   const server = net.createServer({ noDelay: true }, (socket) => {
     sockets.add(socket);
     const conn = hub.accept(tcpClient(socket), { transport: "tcp" });
+    const leave = pending.enter(() => {
+      conn.close();
+      socket.destroy();
+    });
+    conn.onLogin = leave;
     const splitter = createSplitter({
       maxLine,
       onLine: (text) => {
@@ -389,6 +430,7 @@ export function listenTcp(
     socket.on("error", noop);
     socket.on("close", () => {
       sockets.delete(socket);
+      leave();
       conn.close();
     });
   });

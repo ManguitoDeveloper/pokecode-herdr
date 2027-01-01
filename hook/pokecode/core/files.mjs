@@ -31,8 +31,9 @@ export const remove = (path) => rmSync(path, { force: true });
 
 export const writeJson = (path, data) => {
   const tmp = `${path}.${process.pid}.tmp`;
+  remove(tmp);
   try {
-    writeFileSync(tmp, JSON.stringify(data), { mode: FILE_MODE });
+    writeFileSync(tmp, JSON.stringify(data), { flag: "wx", mode: FILE_MODE });
     renameSync(tmp, path);
   } finally {
     remove(tmp);
@@ -56,7 +57,7 @@ const dropStale = (path, cutoff) => {
   }
 };
 
-const isLink = (path) => {
+export const isLink = (path) => {
   try {
     return lstatSync(path).isSymbolicLink();
   } catch {
@@ -81,8 +82,10 @@ export const olderThan = (path, ms) => {
 };
 
 export const ensurePrivateDirs = (...dirs) => {
+  const own = [ROOT, ...dirs];
+  if (own.some(isLink)) throw new Error("the state folder is a link");
   for (const dir of dirs) mkdirSync(dir, { recursive: true, mode: DIR_MODE });
-  for (const dir of [ROOT, ...dirs]) if (!isLink(dir)) chmodSync(dir, DIR_MODE);
+  for (const dir of own) chmodSync(dir, DIR_MODE);
 };
 
 const readTail = (path, bytes) => {

@@ -1,8 +1,9 @@
 /** @import { Composer } from "../composer.js" */
-import { historyStep, promptList, sharesPrompts } from "../composer.model.js";
-import { messageOf, rangeOf } from "../utils/edits.js";
-import { canRecallUp, canStepDown, promptsOp } from "../utils/history.js";
-import { recording, remember } from "./draft.js";
+import { historyStep, promptList } from "../composer.model.js";
+import { contentOf, messageOf, rangeOf } from "../utils/edits.js";
+import { canRecallDown, canRecallUp, promptsOp } from "../utils/history.js";
+import { recording, refuse, remember } from "./draft.js";
+import { swapParked } from "./parked.js";
 import { syncTrigger } from "./popup-link.js";
 import { request } from "./requests.js";
 
@@ -44,7 +45,8 @@ export function acceptSuggestion(composer, cx) {
 /** @param {Composer} composer */
 function setRecalled(composer, text) {
   composer.state.set_value(text);
-  composer.state.set_selected_range?.({ start: text.length, end: text.length });
+  const end = composer.state.value().length;
+  composer.state.set_selected_range?.({ start: end, end });
   remember(composer);
   if (composer.popup !== null && !composer.popup.owns) composer.popup = null;
   composer.dismissed = null;
@@ -61,9 +63,12 @@ export function leaveHistory(composer, cx) {
 
 /** @param {Composer} composer */
 function stepHistory(composer, dir, cx) {
-  const step = historyStep(composer.history, dir, composer.state.value(), composer.prompts);
+  const typed = composer.history.index === -1 ? contentOf(composer.state) : composer.state.value();
+  const step = historyStep(composer.history, dir, typed, composer.prompts);
   if (step === null) return;
-  composer.history = { index: step.index, stash: step.stash };
+  const entering = composer.history.index === -1;
+  const drafted = entering ? composer.state.value().trim() !== "" : composer.history.drafted;
+  composer.history = { index: step.index, stash: step.stash, drafted };
   composer.recalled = step.text;
   setRecalled(composer, step.text);
   cx.notify();
@@ -74,23 +79,28 @@ export function recall(composer, dir, cx) {
   const text = composer.state.value();
   const range = rangeOf(composer.state);
   const browsing = composer.history.index !== -1;
-  if (dir === "up" && !canRecallUp(text, range)) return;
-  if (dir === "down" && !canStepDown(text, range, browsing)) return;
+  if (dir === "up" && !canRecallUp(text, range, browsing)) return;
+  if (dir === "down" && !canRecallDown(text, range)) return;
+  if (dir === "down" && !browsing) {
+    if (swapParked(composer, cx)) cx.stop_propagation();
+    return;
+  }
   cx.stop_propagation();
-  const reread = !browsing && !sharesPrompts(composer.props);
-  if (composer.prompts !== null && !reread) {
+  if (browsing && composer.prompts !== null) {
     stepHistory(composer, dir, cx);
     return;
   }
   const chat = composer.props.chat;
   cx.spawn(async (task) => {
     try {
-      const prompts = promptList(await request(composer, promptsOp(composer.props.cwd)));
-      if (composer.props.chat !== chat) return;
+      const folder = composer.props.historyCwd ?? composer.props.cwd;
+      const prompts = promptList(await request(composer, promptsOp(folder)));
+      const now = composer.state.value();
+      if (composer.props.chat !== chat || (now !== text && now !== composer.recalled)) return;
       composer.prompts = prompts;
       stepHistory(composer, dir, task);
     } catch (error) {
-      composer.error = messageOf(error);
+      refuse(composer, chat, messageOf(error));
     }
     task.notify();
   });

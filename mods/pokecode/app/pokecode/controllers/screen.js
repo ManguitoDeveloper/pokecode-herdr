@@ -3,7 +3,6 @@ import { window, panes, notify } from "herdr";
 import { exec } from "../../../shared/lib/io/commands.js";
 import { STATES } from "../../../features/terminal/utils/screen-state.js";
 import { faceKey } from "../../../features/terminal/utils/face.js";
-import { FLIP } from "../../../features/terminal/controllers/screen-flip.js";
 import {
   metaDue,
   REASONS,
@@ -101,9 +100,9 @@ export function adoptScreen(shell, address, text) {
   if (!dialogSettled(shell, address, read)) return;
   const before = shell.screenStates.get(address) ?? null;
   shell.screenStates.set(address, read);
-  if (own && shell.suggestions.observe(address, read)) touch(shell);
+  if (own) adoptSuggestion(shell, address, read);
   adoptPrompt(shell, address, read.prompt, read.state);
-  applyFlip(shell, address, read.state);
+  returnToChat(shell, address, read.state);
   if (before?.key !== read.key) touch(shell);
 }
 
@@ -149,13 +148,19 @@ function dialogSettled(shell, address, read) {
 }
 
 /** @param {PokeCode} shell */
-function applyFlip(shell, address, state) {
-  if (shell.active().terminal?.address !== address) return;
-  const action = shell.flip.observe(address, state);
+function adoptSuggestion(shell, address, read) {
+  const shown = shell.visit?.tab;
+  if (shown && shown === tabOfTerminal(address)) shell.suggestions.disarm(address);
+  if (shell.suggestions.observe(address, read)) touch(shell);
+}
+
+const BOX_STATES = new Set([STATES.input, STATES.working]);
+
+/** @param {PokeCode} shell */
+function returnToChat(shell, address, state) {
+  if (!BOX_STATES.has(state) || shell.active().terminal?.address !== address) return;
   const tab = tabOfTerminal(address);
-  if (tab === null) return;
-  if (action === FLIP.show) shell.showTerminal(tab, { auto: true });
-  if (action === FLIP.hide && shell.isTerminalAuto(tab)) shell.showTabChat(tab);
+  if (tab !== null && shell.isTerminalAuto(tab)) shell.showTabChat(tab);
 }
 
 function tabOfTerminal(address) {
@@ -200,9 +205,7 @@ function forgetScreen(shell, address) {
   shell.dialogTitles.delete(address);
   const dropped = shell.screens.delete(address);
   const limited = shell.screenLimits.delete(address);
-  const suggested = shell.suggestions.of(address) !== null;
-  shell.suggestions.forget(address);
-  if (shell.screenStates.delete(address) || dropped || limited || suggested) touch(shell);
+  if (shell.screenStates.delete(address) || dropped || limited) touch(shell);
 }
 
 /** @param {PokeCode} shell */

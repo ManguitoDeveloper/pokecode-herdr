@@ -96,14 +96,15 @@ async function openSavedFolder(shell, folder) {
 export function settleDefaultSpace(shell) {
   if (shell.defaultSettled) return;
   const listed = knownSpaces(shell);
-  if (!startupReady(listed, machines(), shell.defaultWaits)) {
+  const unread = shell.boot === undefined || shell.aliveText === undefined;
+  if (!startupReady(listed, machines(), shell.defaultWaits, unread)) {
     shell.defaultWaits += 1;
     return;
   }
   shell.defaultSettled = true;
   const place = { saved: savedSpace(), spaces: listed, panes: panes(), home: home() };
   const launch = isLaunch({
-    boot: shell.boot,
+    boot: shell.boot ?? null,
     seenBoot: shared(BOOT_KEY),
     alive: shell.alive,
     now: Date.now(),
@@ -113,7 +114,7 @@ export function settleDefaultSpace(shell) {
       ? null
       : refreshedValue(place.saved, place.spaces, place.panes, place.home);
   const readOnly = shell.pokecode.readOnlyHerdr === true;
-  if (shell.boot !== null && !readOnly) setShared(BOOT_KEY, shell.boot);
+  if (shell.boot && !readOnly) setShared(BOOT_KEY, shell.boot);
   if (refreshed !== null && !readOnly) setShared(DEFAULT_SPACE_KEY, refreshed);
   const plan = startupPlan({ ...place, launch });
   if (plan?.kind === "select") shell.write("space.select", { id: plan.id });

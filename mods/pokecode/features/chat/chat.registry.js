@@ -48,10 +48,23 @@ const unlessAsked = (render) => (chat, view, paint) => {
   return render(chat, view, paint);
 };
 
-function noChatWords(link) {
-  const reason = link?.status?.() === "up" ? null : link?.error?.() || null;
-  if (reason === null) return { title: COPY.noChats.title, text: COPY.noChats.text };
-  return { title: COPY.engineDown.title, text: COPY.engineDown.text(reason) };
+function reasonCard(chat, view, paint, extra = []) {
+  const { engine } = chat.props;
+  return stateCard(paint, {
+    art: mascotImage(view.chip?.mascot, "sleep"),
+    title: engine.title,
+    text: engine.text,
+    actions: [
+      ...engine.actions.map(({ key, label, disabled }) => ({
+        id: `chat-reason-${key}`,
+        label,
+        disabled,
+        primary: true,
+        press: (cx) => handlersOf(chat).engine?.(key, engine, cx),
+      })),
+      ...extra,
+    ],
+  });
 }
 
 export const BODY_BY_KIND = {
@@ -63,31 +76,37 @@ export const BODY_BY_KIND = {
   },
   progress: (chat, _view, paint) => {
     const handlers = handlersOf(chat);
-    return renderProgressPage(progressState(chat, paint), {
-      topic: (topic, cx) => handlers.progressTopic?.(topic, cx),
-      openHelper: (key, cx) => handlers.openHelper?.(key, cx),
-    });
+    return renderProgressPage(
+      { ...progressState(chat, paint), focus: chat.progressFocus },
+      {
+        topic: (topic, cx) => handlers.progressTopic?.(topic, cx),
+        openHelper: (key, cx) => handlers.openHelper?.(key, cx),
+      }
+    );
   },
   radio: (chat, _view, paint) =>
     renderRadioPage(radioState(chat, paint), chat.props.radio?.handlers ?? {}),
   agent: (chat, _view, paint) => agentBody(chat, paint),
-  none: (chat, _view, paint) => {
-    const handlers = handlersOf(chat);
+  none: (chat, view, paint) => {
+    const create = {
+      id: "chat-new",
+      label: COPY.noChats.action,
+      primary: !chat.props.engine,
+      press: (cx) => handlersOf(chat).newClaudeTab?.(cx),
+    };
+    if (chat.props.engine) return reasonCard(chat, view, paint, [create]);
     return stateCard(paint, {
       art: mascotImage(undefined, "sleep"),
-      ...noChatWords(chat.props.link),
-      actions: [
-        {
-          id: "chat-new",
-          label: COPY.noChats.action,
-          primary: true,
-          press: (cx) => handlers.newClaudeTab?.(cx),
-        },
-      ],
+      title: COPY.noChats.title,
+      text: COPY.noChats.text,
+      actions: [create],
     });
   },
   terminal: (chat, view, paint) => terminalCard(paint, view, handlersOf(chat)),
-  shell: (chat, view, paint) => shellBody(chat, paint, view, handlersOf(chat)),
+  shell: (chat, view, paint) => {
+    if (chat.props.engine) return reasonCard(chat, view, paint);
+    return shellBody(chat, paint, view, handlersOf(chat));
+  },
   unidentified: (chat, view, paint) =>
     stateCard(paint, {
       art: mascotImage(view.chip?.mascot, "large"),
@@ -116,14 +135,17 @@ export const BODY_BY_KIND = {
       text: cardText(view, "waiting"),
     })
   ),
-  moved: (chat, view, paint) =>
-    stateCard(paint, {
+  moved: (chat, view, paint) => {
+    if (chat.props.engine) return reasonCard(chat, view, paint);
+    return stateCard(paint, {
       art: mascotImage(view.chip?.mascot, "sleep"),
       title: COPY.moved.title,
       text: cardText(view, "moved"),
       actions: [movedAction(chat, view)],
-    }),
+    });
+  },
   disconnected: (chat, view, paint) => {
+    if (chat.props.engine) return reasonCard(chat, view, paint);
     const handlers = handlersOf(chat);
     return stateCard(paint, {
       art: mascotImage(view.chip?.mascot, "sleep"),

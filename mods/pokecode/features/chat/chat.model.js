@@ -3,9 +3,10 @@ import { heldBy, identityKey } from "../../shared/lib/sessions/claude-tabs.js";
 import { spaceFolder } from "../../shared/utils/space-folder.js";
 import { mergePending, terminalKey, terminalMeta, terminalView } from "../terminal/utils/chat.js";
 import { shellKey, shellView } from "../terminal/controllers/shell.js";
-import { askRows, pickOption, pickOther, questionForm } from "./components/ask-cards.js";
+import { pickOption, pickOther, questionForm } from "./components/ask-cards.js";
 import { chipsOf, programsByTab } from "./components/chips.js";
 import { pageUi, pickedUi } from "./utils/ask-pages.js";
+import { sheetUi, stagedUi, startIndex } from "./utils/ask-start.js";
 import { ITEM_WINDOW, PAGE_LABELS, TURNS } from "./chat.constants.js";
 
 export const EMPTY_VIEW = Object.freeze({
@@ -58,6 +59,11 @@ function kindOf({ chip, terminal, shell }) {
   return "none";
 }
 
+function startedIn(terminal, records) {
+  const record = records.get(terminal?.address);
+  return record?.cwd && !record.harness ? { ...terminal, startCwd: record.cwd } : terminal;
+}
+
 export function chatView({
   space,
   panes,
@@ -89,7 +95,7 @@ export function chatView({
   const chip = chips.find((entry) => entry.active) ?? null;
   const identity = chip === null ? null : (resolved.get(chip.tab)?.identity ?? null);
   const tab = space?.tabs.find((entry) => entry.id === chip?.tab);
-  const terminal = terminalView({
+  const shownTerminal = terminalView({
     identity,
     chip,
     panes,
@@ -104,6 +110,7 @@ export function chatView({
     states,
     scanned: claude.scanned,
   });
+  const terminal = startedIn(shownTerminal, claude.files);
   const shell = shellView({ chip, terminal, panes, files, claude: heldBy(resolved, claude) });
   const refusal = terminal === null ? null : reason(terminal.address);
   return {
@@ -191,13 +198,7 @@ export function statusKind(connected, meta) {
   return { blocked: "blocked", working: "working", starting: "working" }[meta?.state] ?? null;
 }
 
-function startIndex(ask) {
-  if (ask?.defaultToNo !== true) return 0;
-  return Math.max(
-    0,
-    askRows({ ask, stage: "choose", index: 0 }).findIndex((row) => row.key === "deny")
-  );
-}
+let turns = 0;
 
 export function freshAskUi(ask) {
   return {
@@ -208,7 +209,11 @@ export function freshAskUi(ask) {
     page: 0,
     at: Date.now(),
     deferred: false,
+    away: false,
+    moved: 0,
+    burst: 0,
     n: null,
+    ...(ask?.held && { sheet: 0, seen: 0, held: null, turn: (turns += 1) }),
   };
 }
 
@@ -218,8 +223,9 @@ export function askStep(ui, ask, action) {
   if (action.type === "engine") return { ...none, engine: action.key };
   if (action.type === "terminal")
     return { ...none, ui: { ...ui, stage: "choose", index: 0, n: null }, terminal: action.payload };
-  if (action.type === "stage")
-    return { ...none, ui: { ...ui, stage: action.stage, index: 0, n: action.n ?? null } };
+  if (action.type === "stage") return { ...none, ui: stagedUi(ui, ask, action) };
+  if (action.type === "sheet")
+    return { ...none, ui: { ...sheetUi(ui, action.to), turn: (turns += 1) } };
   if (action.type === "page") return { ...none, ui: pageUi(ui, ask, action.to) };
   const form = ui.form ?? questionForm(ask);
   if (action.type === "pick")

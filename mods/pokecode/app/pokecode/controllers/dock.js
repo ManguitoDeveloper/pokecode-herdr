@@ -1,20 +1,21 @@
 /** @import { PokeCode } from "../pokecode.js" */
-import { setShared, focused, layout, panes, spaces } from "herdr";
+import { setShared, focused, layout, panes } from "herdr";
 import {
   wantsTerminal,
   settleLayout,
   DOCK_ID,
   dockPx,
   dockOf,
-  pruneModes,
-  withoutMode,
+  settleVisit,
 } from "../utils/tab-layout.js";
 import { dockGeometry, dockSizes, DOCK_KEY } from "../../components/dock/dock.model.js";
-import { DOCK_RETRY_MS, SWAP_TAIL_MS, TERMS_KEY } from "../pokecode.constants.js";
+import { DOCK_RETRY_MS, SWAP_TAIL_MS } from "../pokecode.constants.js";
 import { windowActive } from "../../../shared/lib/io/front.js";
+import { safely } from "../../../shared/lib/io/safely.js";
 import { shownLook } from "./look.js";
 import { crumbOf } from "./active.js";
 import { touch } from "./frame.js";
+import { issueOf } from "./open-issue.js";
 
 /** @param {PokeCode} shell */
 export function dockSpan(shell) {
@@ -25,13 +26,11 @@ export function dockSpan(shell) {
 /** @param {PokeCode} shell */
 export function syncDock(shell, view) {
   const { dock } = shell;
-  settleModes(shell, view);
-  const wanted =
-    dock.present &&
-    wantsTerminal({ view, modes: shell.modes, open: shell.ui.open, page: shell.page });
   const now = Date.now();
+  shell.visit = settleVisit(shell.visit, { view, open: shell.ui.open, page: shell.page, now });
+  const wanted = terminalWanted(shell, view);
   shell.gate = settleLayout(shell.gate, {
-    scope: `${view.tab}|${shell.ui.open}|${shell.page}|${shell.modes[view.tab] ?? ""}`,
+    scope: `${view.tab}|${shell.ui.open}|${shell.page}|${shell.visit?.tab === view.tab}`,
     wanted,
     now,
   });
@@ -48,6 +47,14 @@ export function syncDock(shell, view) {
   }
   shell.write("layout.show", { id: DOCK_ID });
   shell.write("layout.resize", { id: DOCK_ID, px: dockPx(shell.ui.width, fullWidth(shell)) });
+}
+
+/** @param {PokeCode} shell */
+export function terminalWanted(shell, view) {
+  if (!shell.dock.present) return false;
+  const card = issueOf(shell, view) !== null;
+  const { visit, page } = shell;
+  return wantsTerminal({ view, visit, open: shell.ui.open, page, card });
 }
 
 /** @param {PokeCode} shell */
@@ -112,8 +119,10 @@ export function publishDock(shell) {
   const model = { ...shell.barModel, world: shell.backdrop };
   const text = JSON.stringify(model);
   if (text === shell.barSent) return;
-  shell.barSent = text;
-  setShared(DOCK_KEY, model);
+  safely("bar", () => {
+    setShared(DOCK_KEY, JSON.parse(text));
+    shell.barSent = text;
+  });
 }
 
 /** @param {PokeCode} shell */
@@ -131,21 +140,6 @@ export function refreshDock(shell) {
   const next = dockOf(layout());
   if (shell.swapping && next.shown !== shell.dock.shown) shell.holdSwap(SWAP_TAIL_MS);
   shell.dock = next;
-}
-
-/** @param {PokeCode} shell */
-function settleModes(shell, view) {
-  const tabs = spaces().flatMap((space) => space.tabs.map((tab) => tab.id));
-  let next = pruneModes(shell.modes, tabs);
-  if (view.kind === "shell" || view.kind === "engine") next = withoutMode(next, view.tab);
-  setModes(shell, next);
-}
-
-/** @param {PokeCode} shell */
-export function setModes(shell, modes) {
-  if (modes === shell.modes) return;
-  shell.modes = modes;
-  if (shell.pokecode.readOnlyHerdr !== true) setShared(TERMS_KEY, modes);
 }
 
 /** @param {PokeCode} shell */

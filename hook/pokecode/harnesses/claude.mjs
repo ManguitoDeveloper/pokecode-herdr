@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { safe } from "../core/ids.mjs";
+import { isSessionId, safe } from "../core/ids.mjs";
 import { roleConfig, roleFoldersAbove } from "../core/roles.mjs";
 import { expandHome } from "../core/text.mjs";
 import {
@@ -141,7 +141,8 @@ export const normalize = (payload) => {
 };
 
 export const passOutput = (payload, { view }) => {
-  if (payload?.hook_event_name !== "UserPromptSubmit" || !payload.session_id) return "";
+  if (payload?.hook_event_name !== "UserPromptSubmit" || !isSessionId(payload.session_id))
+    return "";
   const state = view();
   if (state === null) return "";
   const additionalContext = `PokeCode Progress view: ${state}`;

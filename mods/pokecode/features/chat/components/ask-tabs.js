@@ -13,6 +13,9 @@ function tab({ header, answered, current, press }, index, paint) {
   const ink = paint.t.skinInk;
   return h_flex()
     .id(`ask-tab-${index}`)
+    .role("tab")
+    .accessibility_label(answered ? `${header}, answered` : header)
+    .aria_selected(current)
     .flex_none()
     .items_center()
     .gap(4)

@@ -2,5 +2,5 @@
 const noop = () => {};
 
 export function createAskHub() {
-  return { busy: () => false, pending: false, take: noop };
+  return { busy: () => false, focused: () => false, pending: false, aside: false, take: noop };
 }

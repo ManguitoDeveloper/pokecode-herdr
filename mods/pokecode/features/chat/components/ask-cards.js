@@ -1,16 +1,41 @@
 import { div } from "gpui-kit";
-import { v_flex, h_flex, Input } from "gpui-base";
-import { CURSOR_SLOT, glyph, inFont, paintOf } from "../../../shared/ui/bands.js";
-import { mascotImage } from "../../../shared/ui/mascot/mascot.js";
+import { v_flex, h_flex } from "gpui-base";
+import { paintOf } from "../../../shared/ui/bands.js";
 import { hintsFor } from "../../../shared/utils/hints.js";
 import { moveCursor } from "../../../shared/ui/menu.js";
-import { MOTION, SIZES, TYPE, withAlpha } from "../../../shared/theme/tokens.js";
+import { SIZES, TYPE } from "../../../shared/theme/tokens.js";
 import { EDGE_LONG, FRAME_PAD_X, FRAME_PAD_Y } from "../../../shared/theme/window-skin.js";
 import { boxLayers } from "../../../shared/ui/frames/components/box-frame.js";
 import { annotationsOf, hasPreview } from "../utils/ask-notes.js";
-import { headersOf, isAnswered, isPaged, pageKeyAction, pageOf } from "../utils/ask-pages.js";
-import { drift } from "../../../shared/ui/pulse.js";
-import { pageTabs, withNote } from "./ask-tabs.js";
+import { isAnswered, isPaged, pageKeyAction, pageOf } from "../utils/ask-pages.js";
+import { leaves, withLeaveHint } from "../utils/ask-leave.js";
+import { isTiny, warningsOf } from "../utils/held-doc.js";
+import { scrollBody, scrollKey } from "./ask-body.js";
+import { choiceColumn, choiceFlow, rowShell } from "./ask-row.js";
+import { cardHead } from "./card-head.js";
+import { smallBody, smallRows } from "./small-card.js";
+import { withNote } from "./ask-tabs.js";
+import {
+  CHIP_PAD_X,
+  CHIP_PAD_Y,
+  COMMAND_MAX,
+  GAP,
+  ROW_H,
+  TIGHT,
+  WELL_PAD,
+  body,
+  ink,
+  metaLine,
+  mono,
+  monoLines,
+  muted,
+  pixel,
+  small,
+  textField,
+  well,
+} from "./ask-text.js";
+import { questionBlock } from "./question-block.js";
+import { heldBody, heldClaims, heldRows, pageKey, refuseLabel } from "./held-card.js";
 
 export const ASK_SKINS = Object.freeze({
   permission: "working",
@@ -44,19 +69,9 @@ const DESTRUCTIVE_COMMANDS = Object.freeze([
 
 const CARD_PAD_X = 8;
 const CARD_PAD_Y = 6;
-const GAP = 8;
-const TIGHT = 4;
-const ROW_H = 28;
-const ROW_PAD_X = 4;
-const ROW_GAP = 6;
-const MARK = 12;
-const CHIP_PAD_X = 6;
-const CHIP_PAD_Y = 2;
-const WELL_PAD = 8;
-const COMMAND_MAX = 160;
-const MUTED = 0.7;
+const HELD_PAD_Y = 4;
+const HELD_GAP = 6;
 const DISABLED = 0.5;
-const CURSOR_LOOP = { from: 0, to: MOTION.cursorSteps - 1, period: MOTION.cursorMs };
 
 export const ASK_GUARD_MS = 600;
 
@@ -88,7 +103,10 @@ const TAB_TO_ANSWER = hint("answer", ["tab"], "to answer");
 
 const terminalLabel = (ask) => TERMINAL_LABELS[ask.dialog === true];
 
-const viewKindOf = (ask) => (ask?.batch === true ? "batch" : ask?.kind);
+function viewKindOf(ask) {
+  if (ask?.held && ask.kind !== "question") return "held";
+  return ask?.batch === true ? "batch" : ask?.kind;
+}
 
 function terminalHints(state) {
   if (state.ask.choices !== true) return [hint("terminal", ["⏎"], terminalLabel(state.ask))];
@@ -99,7 +117,7 @@ function terminalHints(state) {
 
 function reasonHints(state) {
   if (state.ask.kind === "terminal") return [SEND, hint("back", ["esc"], "Back")];
-  return [SEND, hint("deny", ["esc"], "Deny now")];
+  return [SEND, hint("deny", ["esc"], state.ask.held ? refuseLabel(state.ask) : "Deny")];
 }
 
 const HINTS_BY_VIEW = {
@@ -109,7 +127,7 @@ const HINTS_BY_VIEW = {
     ...MOVE_PICK,
     ...pagedHints(state),
     hint("submit", ["⌘", "⏎"], "Submit"),
-    hint("cancel", ["esc"], "Cancel"),
+    hint("cancel", ["esc"], "Deny"),
   ],
   batch: (state) => [...MOVE_PICK, ...pagedHints(state), hint("submit", ["⌘", "⏎"], "Submit")],
   plan: () => [...MOVE_PICK, hint("keep", ["esc"], "Keep planning")],
@@ -119,15 +137,12 @@ const HINTS_BY_VIEW = {
   note: () => [SEND, hint("back", ["esc"], "Back")],
   reply: () => [SEND, hint("back", ["esc"], "Back")],
   readonly: () => [hint("terminal", ["⏎"], TERMINAL_LABELS.true)],
+  held: (state) => [...MOVE_PICK, hint("deny", ["esc"], refuseLabel(state.ask))],
 };
 
-export const SIGN_IN_ACTION = Object.freeze({ key: "signin", label: "Sign in" });
+const DISMISS_ACTION = Object.freeze({ key: "dismiss", label: "Dismiss" });
 
-export const TRUST_ACTION = Object.freeze({ key: "trust", label: "Open Claude here" });
-
-export const DISMISS_ACTION = Object.freeze({ key: "dismiss", label: "Dismiss" });
-
-export const ENGINE_ACTIONS = Object.freeze([{ key: "retry", label: "Retry" }, DISMISS_ACTION]);
+const ENGINE_ACTIONS = Object.freeze([{ key: "retry", label: "Retry" }, DISMISS_ACTION]);
 
 const STAGE_LABELS = { reason: "Reason", note: "Note", reply: "Reply" };
 
@@ -164,7 +179,7 @@ export function skinOf(ask) {
 }
 
 export function hasAlwaysRule(ask) {
-  if (ask?.suppressAlwaysAllowRule === true) return false;
+  if (ask?.suppressAlwaysAllowRule === true || ask?.cut === true) return false;
   return (ask?.suggestions ?? []).some((entry) => entry.type === "addRules");
 }
 
@@ -225,6 +240,14 @@ function submitFields(state) {
   return { decision: "submit", answers, annotations };
 }
 
+const isHollow = (ask) => ask.cut === true && Object.keys(ask.input ?? {}).length === 0;
+
+function cutLines(state, paint) {
+  if (state.ask.cut !== true) return [];
+  const note = state.ask.kind === "permission" ? CUT_PERMISSION : CUT_REQUEST;
+  return [metaLine(note, paint)];
+}
+
 export function answersReady(state) {
   const form = formOf(state);
   return questionsOf(state.ask).every((_question, q) => isAnswered(form, q, otherText(state, q)));
@@ -234,7 +257,12 @@ const answer = (state, fields) => ({ type: "answer", payload: { ask: state.ask.i
 const stage = (name, n = null) =>
   n === null ? { type: "stage", stage: name } : { type: "stage", stage: name, n };
 const SENDING = "Sending, don't answer in the terminal";
+const CUT_REQUEST = "This request is incomplete: part of it is too long to show.";
+const CUT_PERMISSION =
+  "This request is incomplete: part of it is too long to show, so Allow is off.";
 const IMMEDIATE_LABEL = "Yes";
+const OFF_CUT = "the request is incomplete";
+const OFF_UNANSWERED = "answer every question first";
 const engine = (key) => ({ type: "engine", key });
 
 function withMessage(state, message) {
@@ -260,21 +288,32 @@ function permissionRows(state) {
     label: "Allow for this project",
     action: answer(state, { decision: "always" }),
   };
+  const locked = state.ask.cut === true;
   return controlsOf([
-    { key: "once", label: "Allow once", action: answer(state, { decision: "once" }) },
+    {
+      key: "once",
+      label: "Allow once",
+      why: OFF_CUT,
+      disabled: locked,
+      action: locked ? null : answer(state, { decision: "once" }),
+    },
     ...(hasAlwaysRule(state.ask) ? [always] : []),
     { key: "deny", label: "Deny", action: stage("reason") },
   ]);
 }
 
 function planRows(state) {
-  const accept = {
-    key: "accept",
-    label: "Approve and accept edits",
-    action: answer(state, { decision: "once", mode: "acceptEdits" }),
-  };
+  const locked = state.ask.cut === true;
+  const approval = (key, label, extra = {}) => ({
+    key,
+    label,
+    why: OFF_CUT,
+    disabled: locked,
+    action: locked ? null : answer(state, { decision: "once", ...extra }),
+  });
+  const accept = approval("accept", "Approve and accept edits", { mode: "acceptEdits" });
   return controlsOf([
-    { key: "approve", label: "Approve", action: answer(state, { decision: "once" }) },
+    approval("approve", "Approve"),
     ...(state.mode === "acceptEdits" ? [] : [accept]),
     { key: "keep", label: "Keep planning", action: stage("note") },
   ]);
@@ -286,7 +325,12 @@ function engineRows(state) {
       ? state.ask.actions
       : ENGINE_ACTIONS;
   return controlsOf(
-    own.map((entry) => ({ key: entry.key, label: entry.label, action: engine(entry.key) }))
+    own.map(({ key, label, disabled = false }) => ({
+      key,
+      label,
+      disabled,
+      action: disabled ? null : engine(key),
+    }))
   );
 }
 
@@ -374,6 +418,7 @@ function questionBodyRows(state) {
       q,
       o,
       label: option.label,
+      description: option.description,
       action: { type: "pick", q, o },
       zone: "body",
     })),
@@ -400,6 +445,7 @@ function batchRows(state) {
   const submit = {
     key: "submit",
     label: "Submit",
+    why: OFF_UNANSWERED,
     disabled: !ready,
     action: ready ? batchSubmit(state) : null,
   };
@@ -416,22 +462,22 @@ function readonlyRows() {
   return controlsOf([{ key: "terminal", label: TERMINAL_LABELS.true, action: engine("terminal") }]);
 }
 
+const lastQuestionRow = (state) =>
+  state.ask.held
+    ? { key: "terminal", label: TERMINAL_LABELS.true, action: engine("terminal") }
+    : { key: "reply", label: "Type a reply instead", action: stage("reply") };
+
 function questionRows(state) {
   const body = questionBodyRows(state);
-  const ready = answersReady(state);
+  const ready = !isHollow(state.ask) && answersReady(state);
   const submit = {
     key: "submit",
     label: "Submit",
+    why: isHollow(state.ask) ? OFF_CUT : OFF_UNANSWERED,
     disabled: !ready,
     action: ready ? answer(state, submitFields(state)) : null,
   };
-  return [
-    ...body,
-    ...controlsOf([
-      submit,
-      { key: "reply", label: "Type a reply instead", action: stage("reply") },
-    ]),
-  ];
+  return [...body, ...controlsOf([submit, lastQuestionRow(state)])];
 }
 
 const ROWS_BY_KIND = {
@@ -442,6 +488,7 @@ const ROWS_BY_KIND = {
   terminal: terminalRows,
   batch: batchRows,
   readonly: readonlyRows,
+  held: (state) => controlsOf(heldRows(state)),
 };
 
 export function stageOf(state) {
@@ -451,7 +498,7 @@ export function stageOf(state) {
 
 export function askRows(state) {
   if (stageOf(state) !== "choose") return [];
-  const build = ROWS_BY_KIND[viewKindOf(state.ask)];
+  const build = isTiny(state) ? smallRows : ROWS_BY_KIND[viewKindOf(state.ask)];
   return (build?.(state) ?? []).map((row, at) => ({ ...row, at }));
 }
 
@@ -467,6 +514,7 @@ const CANCEL_BY_KIND = {
   plan: (state) => answer(state, { decision: "deny" }),
   engine: () => engine("dismiss"),
   batch: () => null,
+  held: (state) => answer(state, { decision: "deny" }),
 };
 
 function textStage(name, engineEnter, engineEscape) {
@@ -480,7 +528,7 @@ function textStage(name, engineEnter, engineEscape) {
 const STAGE_ACTIONS = {
   choose: (state) => ({
     enter: askRows(state)[state.index]?.action ?? null,
-    project: PROJECT_BY_KIND[viewKindOf(state.ask)]?.(state) ?? null,
+    project: isTiny(state) ? null : (PROJECT_BY_KIND[viewKindOf(state.ask)]?.(state) ?? null),
     escape: CANCEL_BY_KIND[viewKindOf(state.ask)]?.(state) ?? null,
   }),
   reason: textStage(
@@ -511,8 +559,10 @@ export function askKey(state, event) {
   const key = DIGIT.test(stroke) ? "digit" : KEY_NAMES[stroke];
   const where = stageOf(state);
   const idle = { index: state.index, action: null, handled: false };
+  if (state.ask && leaves(state, key)) return { ...idle, leave: true, handled: true };
   if (!state.ask || !key || state.sending === true) return idle;
-  const paged = where === "choose" ? pageKeyAction(state, key, formOf(state)) : undefined;
+  const shown = where === "choose" && !isTiny(state);
+  const paged = shown ? pageKeyAction(state, key, formOf(state)) : undefined;
   if (paged !== undefined) return { index: state.index, action: paged, handled: true };
   if (where === "choose" && STEPS.includes(key))
     return {
@@ -533,83 +583,15 @@ export function askKey(state, event) {
   return { index: state.index, action: actions[key], handled: true };
 }
 
-const ink = (paint) => paint.t.skinInk;
-const muted = (paint) => paint.t.skinMuted ?? withAlpha(ink(paint), MUTED);
-
-function pixel(value, size, paint, color = ink(paint)) {
-  return inFont(div(), paint.fonts.pixel).text_size(size).text_color(color).child(value);
-}
-
-function small(value, paint, color = ink(paint)) {
-  return inFont(div(), paint.fonts.small).text_size(TYPE.small.hint).text_color(color).child(value);
-}
-
-function body(value, size, paint, color = ink(paint)) {
-  return inFont(div(), paint.fonts.body).text_size(size).text_color(color).child(value);
-}
-
-function mono(value, size, paint, color = ink(paint)) {
-  return inFont(div(), paint.fonts.mono).text_size(size).text_color(color).child(value);
-}
-
-function chip(value, paint) {
-  return h_flex()
-    .flex_none()
-    .items_center()
-    .px(CHIP_PAD_X)
-    .py(CHIP_PAD_Y)
-    .rounded(SIZES.radius.skin)
-    .bg(paint.t.skinWell)
-    .child(pixel(value, TYPE.pixel.card, paint));
-}
-
 function boxFrame(ask, paint) {
   const { layers, room, paint: shown } = boxLayers(paint, skinOf(ask));
+  const padY = ask.held ? HELD_PAD_Y : CARD_PAD_Y;
   return {
     layers,
     padX: [room.left + FRAME_PAD_X + CARD_PAD_X, room.right + FRAME_PAD_X + CARD_PAD_X],
-    padY: [room.top + FRAME_PAD_Y + CARD_PAD_Y, room.bottom + FRAME_PAD_Y + CARD_PAD_Y],
+    padY: [room.top + FRAME_PAD_Y + padY, room.bottom + FRAME_PAD_Y + padY],
     paint: shown,
   };
-}
-
-function skinCursor(focused, paint) {
-  const slot = div().relative().flex_none().w(CURSOR_SLOT).h(SIZES.cursor.height);
-  if (!focused) return slot;
-  const arrow = glyph("cursor-right", [SIZES.cursor.width, SIZES.cursor.height], ink(paint))
-    .absolute()
-    .left(0)
-    .top(0);
-  return slot.child(drift(arrow, "left", CURSOR_LOOP, { reduced: paint.reduceMotion }));
-}
-
-function rowShell(row, state, handlers, paint) {
-  const selected = row.at === state.index;
-  const idle = row.disabled === true || state.sending === true;
-  return h_flex()
-    .id(`ask-${state.ask.id}-${row.key}`)
-    .w_full()
-    .flex_none()
-    .min_h(ROW_H)
-    .px(ROW_PAD_X)
-    .gap(ROW_GAP)
-    .items_center()
-    .rounded(SIZES.radius.skin)
-    .when(selected, (el) => el.bg(paint.t.skinWell))
-    .when(idle, (el) => el.opacity(DISABLED))
-    .when(!idle, (el) =>
-      el
-        .cursor_pointer()
-        .hover((el) => el.bg(paint.t.skinWell))
-        .on_hover((hovered, cx) => {
-          if (hovered) handlers.move(row.at, cx);
-        })
-        .on_click((_event, cx) => {
-          if (row.kind === "terminal-choice" && !armed(state)) return;
-          handlers.act(row.action, cx);
-        })
-    )
-    .child(skinCursor(selected, paint));
 }
 
 function choiceLabel(row, paint) {
@@ -622,38 +604,6 @@ function choiceLabel(row, paint) {
   if (!row.description || row.label.endsWith(row.description)) return lines;
   return lines.child(metaLine(row.description, paint));
 }
-
-function choiceColumn(rows, state, handlers, paint) {
-  const wide = rows.some((row) => row.kind === "terminal-choice");
-  const column = v_flex()
-    .flex_none()
-    .when(wide, (el) => el.w_full())
-    .when(!wide, (el) => el.min_w(SIZES.skin.choiceWidth))
-    .children(
-      rows.map((row) => rowShell(row, state, handlers, paint).child(choiceLabel(row, paint)))
-    );
-  return h_flex().w_full().justify_end().child(column);
-}
-
-function well(lines, paint, maxHeight, id) {
-  return v_flex()
-    .id(id)
-    .w_full()
-    .max_h(maxHeight)
-    .overflow_y_scrollbar()
-    .p(WELL_PAD)
-    .rounded(SIZES.radius.skin)
-    .bg(paint.t.skinWell)
-    .children(lines);
-}
-
-function monoLines(value, paint) {
-  return String(value)
-    .split("\n")
-    .map((line) => mono(line === "" ? " " : line, TYPE.mono.code, paint));
-}
-
-const metaLine = (value, paint) => body(value, TYPE.body.meta, paint, muted(paint));
 
 function permissionBody(state, paint) {
   const note = str(state.ask.input?.description);
@@ -714,147 +664,23 @@ function engineBody(state, paint) {
   return [body(message, TYPE.body.text, paint)];
 }
 
-function markShape(multi, paint) {
-  if (multi)
-    return {
-      radius: SIZES.radius.skin / 2,
-      inner: () =>
-        glyph("check", [MARK - 4, MARK - 4], ink(paint))
-          .absolute()
-          .left(2)
-          .top(2),
-    };
-  return {
-    radius: SIZES.radius.pill,
-    inner: () =>
-      div()
-        .absolute()
-        .left(3)
-        .top(3)
-        .w(MARK - 8)
-        .h(MARK - 8)
-        .rounded(SIZES.radius.pill)
-        .bg(ink(paint)),
-  };
-}
-
-function mark(multi, on, paint) {
-  const shape = markShape(multi, paint);
-  return div()
-    .relative()
-    .flex_none()
-    .w(MARK)
-    .h(MARK)
-    .rounded(shape.radius)
-    .border(1)
-    .border_color(ink(paint))
-    .when(on, (el) => el.child(shape.inner()));
-}
-
-function optionRow(row, question, state, handlers, paint) {
-  const option = question.options[row.o];
-  const on = (formOf(state).picks[row.q] ?? []).includes(row.o);
-  const label = v_flex()
-    .flex_1()
-    .min_w_0()
-    .child(body(option.label, TYPE.body.name, paint))
-    .when(Boolean(option.description), (el) => el.child(metaLine(option.description, paint)));
-  return rowShell(row, state, handlers, paint)
-    .child(mark(question.multiSelect === true, on, paint))
-    .child(label);
-}
-
-function textField(input, height, paint) {
-  return div()
-    .flex_1()
-    .min_w_0()
-    .h(height)
-    .px(WELL_PAD)
-    .rounded(SIZES.radius.skin)
-    .bg(paint.t.skinWell)
-    .when(Boolean(input), (el) =>
-      el.child(Input.new(input).size_full().text_size(TYPE.body.name).text_color(ink(paint)))
-    );
-}
-
-function otherRow(row, question, state, handlers, paint) {
-  const on = formOf(state).other[row.q] === true;
-  return rowShell(row, state, handlers, paint)
-    .child(mark(question.multiSelect === true, on, paint))
-    .child(body(row.label, TYPE.body.name, paint))
-    .when(on, (el) => el.child(textField(state.inputs?.other?.[row.q], ROW_H - TIGHT, paint)));
-}
-
-const ROW_VIEWS = { option: optionRow, other: otherRow };
-
-function previewOf(question, q, rows, state) {
-  const focused = rows[state.index];
-  const at =
-    focused?.kind === "option" && focused.q === q ? focused.o : (formOf(state).picks[q] ?? [])[0];
-  return str(question.options?.[at]?.preview);
-}
-
-function notesField(state, q, paint) {
-  return h_flex()
-    .items_center()
-    .gap(GAP)
-    .child(small("Notes", paint, muted(paint)))
-    .child(textField(state.inputs?.notes?.[q], ROW_H - TIGHT, paint));
-}
-
-function questionBlock(question, q, rows, state, handlers, paint) {
-  const own = rows.filter((row) => row.zone === "body" && row.q === q);
-  const preview = previewOf(question, q, rows, state);
-  const head = h_flex()
-    .items_center()
-    .gap(GAP)
-    .when(!isPaged(state.ask), (el) =>
-      el.child(chip(question.header ?? `Question ${q + 1}`, paint))
-    )
-    .when(question.multiSelect === true, (el) => el.child(metaLine("Choose any", paint)));
-  return v_flex()
-    .gap(TIGHT)
-    .child(head)
-    .child(body(question.question, TYPE.body.text, paint).font_semibold())
-    .children(own.map((row) => ROW_VIEWS[row.kind](row, question, state, handlers, paint)))
-    .when(Boolean(preview), (el) =>
-      el.child(
-        well(monoLines(preview, paint), paint, COMMAND_MAX, `ask-${state.ask.id}-preview-${q}`)
-      )
-    )
-    .when(hasPreview(question) && state.ask.kind === "question", (el) =>
-      el.child(notesField(state, q, paint))
-    );
-}
-
-function tabsProps(state, q, handlers) {
-  const form = formOf(state);
-  return {
-    headers: headersOf(state.ask),
-    answered: questionsOf(state.ask).map((_question, at) =>
-      isAnswered(form, at, otherText(state, at))
-    ),
-    page: q,
-    press: (to, cx) => handlers.act({ type: "page", to }, cx),
-  };
-}
+const shell = (row, state, handlers, paint) =>
+  rowShell(row, state, handlers, paint, () => armed(state));
 
 function questionBody(state, paint, handlers) {
-  const rows = askRows(state);
-  const q = pageOf(state);
-  const question = questionsOf(state.ask)[q];
-  if (question === undefined) return [];
-  const tabs = isPaged(state.ask) ? pageTabs(tabsProps(state, q, handlers), paint) : [];
-  return [
-    ...tabs,
-    v_flex()
-      .id(`ask-${state.ask.id}-questions`)
-      .w_full()
-      .max_h(SIZES.skin.wellMaxHeight)
-      .overflow_y_scrollbar()
-      .gap(GAP)
-      .child(questionBlock(question, q, rows, state, handlers, paint)),
-  ];
+  return questionBlock({
+    state,
+    paint,
+    handlers,
+    rows: askRows(state),
+    questions: questionsOf(state.ask),
+    form: formOf(state),
+    answered: () =>
+      questionsOf(state.ask).map((_question, q) =>
+        isAnswered(formOf(state), q, otherText(state, q))
+      ),
+    shell: (row) => shell(row, state, handlers, paint),
+  });
 }
 
 function readonlyQuestion(question, q, paint) {
@@ -886,33 +712,13 @@ function readonlyBody(state, paint) {
 const BODY_BY_KIND = {
   readonly: readonlyBody,
   permission: permissionBody,
-  question: questionBody,
+  question: withNote(questionBody),
   plan: planBody,
   engine: engineBody,
   terminal: terminalBody,
   batch: withNote(questionBody),
+  held: withNote(heldBody),
 };
-
-function header(state, paint) {
-  const { ask } = state;
-  return h_flex()
-    .w_full()
-    .items_center()
-    .gap(GAP)
-    .child(mascotImage(state.mascot, "small").flex_none())
-    .child(
-      pixel(ask.title ?? "", TYPE.pixel.label, paint)
-        .flex_1()
-        .min_w_0()
-    )
-    .when(isDestructive(ask), (el) => el.child(chip("Destructive", paint)))
-    .when(state.sending === true, (el) =>
-      el.child(pixel("Sending…", TYPE.pixel.card, paint, muted(paint)))
-    )
-    .when((state.total ?? 1) > 1, (el) =>
-      el.child(chip(`${state.at ?? 1} of ${state.total}`, paint))
-    );
-}
 
 function stageField(state, handlers, paint) {
   const where = stageOf(state);
@@ -920,6 +726,8 @@ function stageField(state, handlers, paint) {
   const blocked = state.sending === true || send === null;
   const button = h_flex()
     .id(`ask-${state.ask.id}-send`)
+    .role("button")
+    .accessibility_label("Send")
     .flex_none()
     .items_center()
     .h(ROW_H)
@@ -927,7 +735,7 @@ function stageField(state, handlers, paint) {
     .rounded(SIZES.radius.skin)
     .border(1)
     .border_color(ink(paint))
-    .when(blocked, (el) => el.opacity(DISABLED))
+    .when(blocked, (el) => el.opacity(DISABLED).disabled(true))
     .when(!blocked, (el) => el.cursor_pointer().on_click((_event, cx) => handlers.act(send, cx)))
     .child(pixel("Send", TYPE.pixel.label, paint));
   return [
@@ -936,7 +744,7 @@ function stageField(state, handlers, paint) {
       .w_full()
       .items_center()
       .gap(GAP)
-      .child(textField(state.inputs?.[where], ROW_H, paint))
+      .child(textField(state.inputs?.[where], ROW_H, paint, STAGE_LABELS[where]))
       .child(button),
   ];
 }
@@ -945,7 +753,9 @@ function controls(state, handlers, paint) {
   if (stageOf(state) !== "choose") return stageField(state, handlers, paint);
   const rows = askRows(state).filter((row) => row.zone === "controls");
   if (rows.length === 0) return [];
-  return [choiceColumn(rows, state, handlers, paint)];
+  const view = (row) => shell(row, state, handlers, paint).child(choiceLabel(row, paint));
+  const lay = state.ask.held ? choiceFlow : choiceColumn;
+  return [lay(rows, view)];
 }
 
 function hintChip(entry, paint) {
@@ -969,10 +779,15 @@ function hintChip(entry, paint) {
 
 function hintStrip(state, paint) {
   const where = stageOf(state);
+  const choosing = where === "choose";
   const entries =
     state.deferred === true
       ? [TAB_TO_ANSWER]
-      : HINTS_BY_VIEW[where === "choose" ? viewKindOf(state.ask) : where](state);
+      : withLeaveHint(
+          HINTS_BY_VIEW[choosing ? viewKindOf(state.ask) : where](state),
+          state,
+          choosing
+        );
   return h_flex()
     .w_full()
     .flex_wrap()
@@ -983,39 +798,76 @@ function hintStrip(state, paint) {
 
 function onKey(state, handlers) {
   return (event, cx) => {
+    if (scrollKey(state, event.keystroke ?? event.key, cx)) return;
     const next = askKey(state, event);
     if (!next.handled) return;
     cx.stop_propagation();
+    if (next.leave) handlers.leave?.(cx);
     if (next.action) handlers.act(next.action, cx);
     if (next.index !== state.index) handlers.move(next.index, cx);
   };
 }
 
+function cardName(state) {
+  const { ask, at = 1, total = 1 } = state;
+  const alerts = [...(isDestructive(ask) ? ["Destructive"] : []), ...warningsOf(ask)];
+  return [ask.title ?? "", ...alerts, `${at} of ${total}`].join(", ");
+}
+
+function cardRoot(state, handlers) {
+  return v_flex()
+    .id(`ask-${state.ask.id}`)
+    .role("alert_dialog")
+    .accessibility_label(cardName(state))
+    .relative()
+    .w_full()
+    .min_h_0()
+    .max_h(EDGE_LONG)
+    .when(Boolean(state.focus), (el) => el.track_focus(state.focus))
+    .on_key_down(onKey(state, handlers))
+    .on_mouse_down("left", (_event, cx) => handlers.touch?.(cx));
+}
+
 export function renderAsk(state, handlers) {
   const base = paintOf(state.look);
-  const make = BODY_BY_KIND[viewKindOf(state.ask)];
+  const view = viewKindOf(state.ask);
+  const make = BODY_BY_KIND[view];
   if (!base || !make) return div();
   const box = boxFrame(state.ask, base);
   const { paint } = box;
+  if (isTiny(state))
+    return cardRoot(state, handlers).child(
+      smallBody(state, paint, { rows: askRows(state), handlers, ready: () => armed(state) })
+    );
+  const measured = view === "held" && handlers.room !== undefined;
+  const gap = state.ask.held ? HELD_GAP : GAP;
+  const scrolled = scrollBody(state, {
+    rows: [
+      ...cutLines(state, paint),
+      ...make(state, paint, handlers),
+      ...(state.ask.held ? heldClaims(state, paint) : []),
+    ],
+    gap,
+    report: measured ? { key: pageKey(state), run: handlers.room } : undefined,
+    scroll: view === "held" ? state.scroll : undefined,
+  });
+  const fixed = v_flex()
+    .w_full()
+    .flex_none()
+    .gap(gap)
+    .children(controls(state, handlers, paint))
+    .child(hintStrip(state, paint));
   const content = v_flex()
     .relative()
     .w_full()
+    .min_h_0()
     .pl(box.padX[0])
     .pr(box.padX[1])
     .pt(box.padY[0])
     .pb(box.padY[1])
-    .gap(GAP)
-    .child(header(state, paint))
-    .children(make(state, paint, handlers))
-    .children(controls(state, handlers, paint))
-    .child(hintStrip(state, paint));
-  return div()
-    .id(`ask-${state.ask.id}`)
-    .relative()
-    .w_full()
-    .max_h(EDGE_LONG)
-    .when(Boolean(state.focus), (el) => el.track_focus(state.focus))
-    .on_key_down(onKey(state, handlers))
-    .children(box.layers)
-    .child(content);
+    .gap(gap)
+    .child(cardHead(state, paint, isDestructive(state.ask)))
+    .child(scrolled)
+    .child(fixed);
+  return cardRoot(state, handlers).children(box.layers).child(content);
 }

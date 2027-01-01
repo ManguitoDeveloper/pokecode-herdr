@@ -2,6 +2,7 @@
 import { run } from "herdr";
 import { keyCommand, HERDR_FALLBACKS } from "../../../features/bench/link.js";
 import { COMMANDS } from "../pokecode.registry.js";
+import { guarded } from "../../../shared/lib/clock/one-shot.js";
 
 const QUEUE_LIMIT = 8;
 const TWIN_MS = 150;
@@ -19,7 +20,8 @@ export function command(shell, name, cx) {
     return;
   }
   shell.keyProbe.note(name, "command", null);
-  COMMANDS[name]?.(shell, cx);
+  const failed = guarded(() => COMMANDS[name]?.(shell, cx));
+  if (failed !== null) console.error(failed.error);
 }
 
 /** @param {PokeCode} shell */

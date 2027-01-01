@@ -4,6 +4,8 @@ export const PLACEHOLDER = "Message Claude…";
 export const DEFAULT_PASTE_DIR = "~/.local/state/pokecode/pokecode/paste";
 export const PROMPT_SOURCES = ["pokecode", "claude"];
 export const NO_LINK = "The chat engine is not connected";
+export const NOT_SENT = "Your message was not sent.";
+export const UNSENT_HINT = "Press the Down arrow to get your unsent message back.";
 export const TICK_MS = 300;
 export const AWAY_TICK_MS = 1000;
 export const FOCUS_DELAY_MS = 50;
@@ -38,3 +40,7 @@ export const KEY_ACTIONS = {
   down: "recallDown",
   tab: "onTab",
 };
+export const NOT_RESENT =
+  "The box no longer holds that message with the same pictures and files, so nothing was sent.";
+export const OTHER_CHAT = "That message belongs to another chat, so nothing was sent.";
+export const CANNOT_SEND = "This chat cannot take a message right now, so nothing was sent.";

@@ -1,6 +1,8 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { markApproval, onPlanMode, onRead, onWrote } from "./binding.mjs";
+import { markSeen } from "./alive.mjs";
+import { markApproval } from "./approval.mjs";
+import { onPlanMode, onRead, onWrote } from "./binding.mjs";
 import { CUE_HANDLERS } from "./cues.mjs";
 import {
   ADAPTERS,
@@ -12,11 +14,12 @@ import {
   TERMINALS,
 } from "./config.mjs";
 import { ensurePrivateDirs, olderThan, ownFiles, prune } from "./files.mjs";
-import { leadId } from "./ids.mjs";
+import { isSessionId, leadId } from "./ids.mjs";
 import { onTaskStop } from "./kill.mjs";
 import { onLaunch, onLaunched } from "./launch.mjs";
 import { onProgress } from "./progress.mjs";
 import { completeDeferred, deferStop, dropDeferred, onSessionEnd, onTurnEnd } from "./session.mjs";
+import { bindShell } from "./shell.mjs";
 import { onStart } from "./start.mjs";
 import { onStop } from "./stop.mjs";
 import { onNext, onTaskCompleted, onTaskCreated, onTaskUpdate, onTodos } from "./tasks.mjs";
@@ -28,6 +31,7 @@ const PRUNE_STAMP = join(AGENTS, ".pruned");
 
 const POST_TOOL_BY_KIND = {
   edit: onWrote,
+  shell: bindShell,
   write: onWrote,
   "plan-exit": onPlanMode,
   tasks: onTaskUpdate,
@@ -41,6 +45,7 @@ const onPostTool = (event, adapter) => {
 const PROGRESS_HANDLERS = {
   "pre-tool": onRead,
   "post-tool": onPostTool,
+  "tool-failed": bindShell,
   prompt: markApproval,
   "task-created": onTaskCreated,
   "task-completed": onTaskCompleted,
@@ -73,8 +78,7 @@ const HANDLERS = {
   "session-end": onSessionEnd,
 };
 
-const handlerIn = (table, event) =>
-  event.sessionId && Object.hasOwn(table, event.event) ? table[event.event] : null;
+const handlerIn = (table, event) => (Object.hasOwn(table, event.event) ? table[event.event] : null);
 
 const attempt = (action, event, adapter) => {
   if (!action) return true;
@@ -116,7 +120,9 @@ const record = (event, adapter) => {
 const folderOf = (cwd) => (typeof cwd === "string" && cwd.length <= CWD_MAX_CHARS ? cwd : null);
 
 export const dispatch = (normalized, adapter) => {
+  if (!isSessionId(normalized.sessionId)) return;
   const event = { ...normalized, cwd: folderOf(normalized.cwd), terminal: leadId() };
+  attempt(markSeen, event, adapter);
   attempt(handlerIn(PROGRESS_HANDLERS, event), event, adapter);
   attempt(handlerIn(CUE_HANDLERS, event), event, adapter);
   attempt(record, event, adapter);

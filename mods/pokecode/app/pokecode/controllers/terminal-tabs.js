@@ -1,11 +1,7 @@
 /** @import { PokeCode } from "../pokecode.js" */
-import { panes, notify, run, home, spaces } from "herdr";
-import { withMode, MODE, withoutMode } from "../utils/tab-layout.js";
-import { SHELL_REASONS } from "../../../features/terminal/controllers/shell.js";
+import { panes, run, home, spaces } from "herdr";
 import { leadTarget, helperTarget } from "../pokecode.model.js";
-import { ASK_COMMAND } from "../pokecode.constants.js";
 import { beginSwap } from "./glass.js";
-import { setModes } from "./dock.js";
 import { selectChatTab } from "./tabs.js";
 import { apply } from "./frame.js";
 import { terminalNames } from "./active.js";
@@ -15,8 +11,8 @@ import { cancelVoice } from "./pages.js";
 export function showTerminal(shell, tab = shell.active().tab, { auto = false } = {}) {
   if (!tab) return;
   beginSwap(shell);
-  if (!auto) forgetFlip(shell, tab);
-  setModes(shell, withMode(shell.modes, tab, auto ? MODE.auto : MODE.manual));
+  shell.openIssue = null;
+  shell.visit = { tab, auto, arrived: false };
   revealTab(shell, tab);
 }
 
@@ -24,14 +20,13 @@ export function showTerminal(shell, tab = shell.active().tab, { auto = false } =
 export function showTabChat(shell, tab = shell.active().tab) {
   if (!tab) return;
   beginSwap(shell);
-  forgetFlip(shell, tab);
-  setModes(shell, withoutMode(shell.modes, tab));
+  shell.visit = null;
   revealTab(shell, tab);
 }
 
 /** @param {PokeCode} shell */
 export function toggleTerminal(shell, tab = shell.active().tab) {
-  if (shell.modes[tab] === undefined) {
+  if (shell.visit?.tab !== tab) {
     showTerminal(shell, tab);
     return;
   }
@@ -39,15 +34,8 @@ export function toggleTerminal(shell, tab = shell.active().tab) {
 }
 
 /** @param {PokeCode} shell */
-function forgetFlip(shell, tab) {
-  for (const pane of panes()) {
-    if (pane.tab === tab && pane.terminal) shell.flip.manual(pane.terminal);
-  }
-}
-
-/** @param {PokeCode} shell */
 export function isTerminalAuto(shell, tab) {
-  return shell.modes[tab] === MODE.auto;
+  return shell.visit?.tab === tab && shell.visit.auto;
 }
 
 /** @param {PokeCode} shell */
@@ -56,22 +44,6 @@ function revealTab(shell, tab) {
   shell.page = "chat";
   shell.ui = { ...shell.ui, open: true, page: "chat" };
   apply(shell);
-}
-
-/** @param {PokeCode} shell */
-export function askClaude(shell) {
-  const { shell: terminal } = shell.active();
-  if (!shell.dock.shown || terminal === null) return;
-  const pane = panes().find((candidate) => candidate.terminal === terminal.address);
-  if (pane?.program?.shell !== true) {
-    notify({ title: "Terminal", body: SHELL_REASONS.notPrompt, level: "warning" });
-    return;
-  }
-  shell.shellRoute
-    .send(terminal.address, ASK_COMMAND)
-    .catch((error) =>
-      notify({ title: "Terminal", body: String(error?.message ?? error), level: "warning" })
-    );
 }
 
 /** @param {PokeCode} shell */
@@ -142,6 +114,5 @@ export function showAgent(shell, ref) {
 
 /** @param {PokeCode} shell */
 export function leaveTerminal(shell) {
-  const { tab } = shell.active();
-  setModes(shell, withoutMode(shell.modes, tab));
+  shell.visit = null;
 }

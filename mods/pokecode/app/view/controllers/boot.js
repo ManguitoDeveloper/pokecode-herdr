@@ -4,9 +4,11 @@ import { agents, appHome, nextCommand, props, run, theme } from "herdr";
 import { counts } from "../../../features/field/controllers/herd.js";
 import { MENUS, Picker } from "../../../features/field/components/picker.js";
 import { MOD_DIR } from "../../../shared/assets/assets.js";
+import { PULSE_FILE, openPulse } from "../../../shared/lib/io/pulse-record.js";
+import { onFault, safely } from "../../../shared/lib/io/safely.js";
 import { STATS_FILE, gauge, startStats } from "../../../shared/lib/io/stats.js";
 import { PokeCode } from "../../pokecode/pokecode.js";
-import { SWEEP_MS } from "../view.constants.js";
+import { COMMAND_RETRY_MS, SWEEP_MS } from "../view.constants.js";
 import { watchPlan } from "../utils/sync.js";
 import { hiddenSpecies } from "../../../shared/lib/roster/teams.js";
 import { namedHarnesses, proofFiles, storedRecords } from "../utils/harness-sessions.js";
@@ -22,13 +24,17 @@ import {
   tap,
 } from "./creatures.js";
 import { refreshAgentTypes } from "./agent-types.js";
+import { createAssetLoad } from "./asset-load.js";
+import { showCreatures } from "./creature-pictures.js";
+import { createPagesLoad } from "./pages-load.js";
 import { onRelease, press, release } from "./grab.js";
 import { helpers } from "./live.js";
-import { loadAssets, reload, watch } from "./load.js";
+import { reload, watch } from "./load.js";
 import { watchClaude, scanClaude } from "./claude-scan.js";
 import { sweepHarnesses } from "./harness-scan.js";
 import { toggleMotionDebug } from "./motion-debug.js";
-import { startPoll } from "./poll.js";
+import { startPoll, watchBeat } from "./poll.js";
+import { notePart } from "./pulse.js";
 import {
   campMenu,
   chooseCamp,
@@ -132,6 +138,7 @@ export function startChrome(view, cx) {
       }),
       project: (cwd) => view.projects.label(cwd),
       listed: () => agents(),
+      readFailed: (error) => view.pages?.noteRead(error),
       portraits: (agent) => portraitsOf(view, agent),
       theme: () => theme(),
       reduced: () => view.motion.reduced(),
@@ -141,24 +148,36 @@ export function startChrome(view, cx) {
 
 /** @param {PokeCodeView} view */
 export function boot(view, cx) {
+  onFault((part, error) => notePart(view, part, error));
   if (props()?.chrome === true) view.pc = startChrome(view, cx);
   if (view.pc !== null) {
     cx.spawn(async (cx) => {
       for (;;) {
-        const name = await nextCommand();
-        view.pc.command(name, cx);
+        const name = await safely("command", () => nextCommand());
+        if (name === undefined) {
+          await cx.sleep(COMMAND_RETRY_MS);
+          continue;
+        }
+        safely("command", () => view.pc.command(name, cx));
         cx.notify();
       }
     });
   }
+  const assets = createAssetLoad(view, (cx) => {
+    startStats(view.timers, `${appHome()}/${MOD_DIR}/${STATS_FILE}`);
+    showCreatures(view, cx);
+  });
+  view.assets = assets;
+  view.pages = view.pc === null ? null : createPagesLoad(view);
   cx.spawn(async (cx) => {
     const started = view.clock.now();
-    await loadAssets(view);
-    if (view.pc !== null) await view.pc.start(cx);
+    await assets.start(cx);
+    await view.pages?.start(cx);
     gauge("init.ms", view.clock.now() - started);
-    startStats(view.timers, `${appHome()}/${MOD_DIR}/${STATS_FILE}`);
     cx.notify();
   });
+  view.health.record = openPulse(`${appHome()}/${MOD_DIR}/${PULSE_FILE}`, view.clock.now);
+  watchBeat(view);
   startPoll(view);
   watch(view, cx);
   reload(view, cx);

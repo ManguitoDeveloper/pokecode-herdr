@@ -1,18 +1,21 @@
 import { EventEmitter } from "node:events";
 import { randomUUID } from "node:crypto";
 import { createAsks } from "./asks.mjs";
+import { backgroundOf, createBackground } from "./background.mjs";
+import { CHILD_EXIT_MS, createChild, settleWithin } from "./claude-child.mjs";
+import { TEXT_LIMITS, capTitle } from "./chatlist.mjs";
+import { createClaims, sameSession } from "./claims.mjs";
+import { EngineError } from "./engine-error.mjs";
 import { checkAccount, checkApiKeySource, sessionEnv, trustNeeded } from "./env.mjs";
 import { hasHiddenChars } from "./hidden.mjs";
+import { lostOf, markLost, noteQueued, noteTurn, restInFlight } from "./lost.mjs";
+import { deliveredAs, forgetDelivered, noteDelivered } from "./once.mjs";
 import { createPool } from "./pool.mjs";
+import { REASON_BY_NOTICE_KIND, startFailure } from "./reasons.mjs";
+import { START_LIMIT_MS, answered, endStart, settled } from "./start-wait.mjs";
 import { CHAT_SUMMARY_FIELDS, LIMITS, TOKEN_FIELDS, isId } from "./protocol.mjs";
 
-export class EngineError extends Error {
-  constructor(code, message) {
-    super(message);
-    this.name = "EngineError";
-    this.code = code;
-  }
-}
+export { EngineError };
 
 const DEFAULT_TITLE = "New chat";
 const EFFORTS = Object.freeze(["low", "medium", "high", "xhigh", "max"]);
@@ -33,11 +36,10 @@ const STREAM_BLOCK_VERB = Object.freeze({
 });
 const PROJECT_SOURCES = Object.freeze(["project", "local"]);
 const RESTING_STATES = Object.freeze(["idle", "done", "error"]);
-const IN_FLIGHT_STATES = Object.freeze(["starting", "working", "blocked"]);
 const TURN_BY_TYPE = Object.freeze({ assistant: true, stream_event: true, result: false });
 const UNAVAILABLE_STATES = Object.freeze({
   closed: ["no_chat", "this chat is closed"],
-  terminal: ["busy", "this chat is open in a terminal"],
+  terminal: ["busy", "this chat is open in a terminal", "elsewhere"],
 });
 
 const emptyTokens = () => Object.fromEntries(TOKEN_FIELDS.map((field) => [field, 0]));
@@ -101,18 +103,14 @@ function titleFrom(text) {
   return `${flat.slice(0, TITLE_LIMIT - 1).trimEnd()}…`;
 }
 
+function bounded(name, value, max) {
+  if (value?.length > max) throw new EngineError("bad_args", `${name} is too long`);
+}
+
 function chatName(title) {
   const clean = typeof title === "string" ? title.trim() : "";
   if (hasHiddenChars(clean)) throw new EngineError("bad_args", "title has hidden characters");
   return [...clean].slice(0, NAME_LIMIT).join("").trimEnd();
-}
-
-function settleWithin(promise, ms) {
-  let timer = null;
-  const timeout = new Promise((resolve) => {
-    timer = setTimeout(resolve, ms);
-  });
-  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
 function newRecord(chat, { cwd, session, sessions, title, titleBy, now }) {
@@ -138,12 +136,6 @@ function newRecord(chat, { cwd, session, sessions, title, titleBy, now }) {
   };
 }
 
-function restInFlight(chats) {
-  for (const rec of Object.values(chats)) {
-    if (IN_FLIGHT_STATES.includes(rec.state)) rec.state = "idle";
-  }
-}
-
 const compactCommand = (item) =>
   pick(item, ["name", "description", "argumentHint", "aliases", "builtin"]);
 const compactModel = (item) =>
@@ -167,6 +159,9 @@ export function createSessions({
   baseEnv = process.env,
   trust = async () => true,
   pool: poolOverrides = {},
+  occupant = async () => null,
+  childExitMs = CHILD_EXIT_MS,
+  startLimitMs = START_LIMIT_MS,
 } = {}) {
   const settings = {
     pool: config.pool ?? LIMITS.POOL,
@@ -176,13 +171,14 @@ export function createSessions({
     catalogTtlMs: config.catalogTtlMs ?? CATALOG_TTL_MS,
     claudePath: config.claudePath ?? null,
   };
-  restInFlight(chats);
+  const lostAtLoad = restInFlight(chats, now());
   const events = new EventEmitter();
   const contexts = new Map();
   const catalogs = new Map();
   const probes = new Map();
   let sdkLoad = null;
   let saveQueued = false;
+  let stopping = false;
 
   const asks = createAsks({
     onAsk(chat, ask) {
@@ -200,6 +196,11 @@ export function createSessions({
     now,
     ...poolOverrides,
   });
+  const holds = (chat) => {
+    const c = contexts.get(chat);
+    return pool.has(chat) || Boolean(c?.waking || c?.closing || c?.live);
+  };
+  const claims = createClaims({ chats, holds, occupant });
 
   function emit(name, payload) {
     try {
@@ -214,7 +215,8 @@ export function createSessions({
     if (sdk) return Promise.resolve(sdk);
     sdkLoad ??= import("@anthropic-ai/claude-agent-sdk").catch((error) => {
       sdkLoad = null;
-      throw new EngineError("engine", `Could not load the Claude SDK: ${errorText(error)}`);
+      const text = `Could not load the Claude SDK: ${errorText(error)}`;
+      throw new EngineError("engine", text, "sdk_missing");
     });
     return sdkLoad;
   };
@@ -234,6 +236,10 @@ export function createSessions({
         epoch: 0,
         live: null,
         waking: null,
+        starting: null,
+        pumping: null,
+        closing: null,
+        current: null,
         working: null,
         interrupted: false,
         model: null,
@@ -261,26 +267,31 @@ export function createSessions({
     return {
       chat,
       state: rec.state,
-      title: rec.title,
+      title: capTitle(rec.title),
       model: rec.model ?? c.model,
       effort: rec.effort,
       mode: rec.mode ?? c.mode,
       cwd: rec.cwd,
+      ...defined([
+        ["space", rec.space],
+        ["tab", rec.tab],
+      ]),
       session: rec.session,
       unread: rec.finished > rec.seen,
       pinned: rec.pinned,
       working: c.working && { ...c.working },
       queued: queuedRows(c).length,
       tokens: { ...rec.tokens },
+      ...lostOf(rec),
+      ...backgroundOf(c.live),
     };
   }
 
   function summaryOf(chat) {
     const rec = record(chat);
-    return pick(
-      { ...statusOf(chat), space: rec.space, tab: rec.tab, updated: rec.updated },
-      CHAT_SUMMARY_FIELDS
-    );
+    const full = { ...statusOf(chat), space: rec.space, tab: rec.tab, updated: rec.updated };
+    const extras = { ...lostOf(rec), ...backgroundOf(context(chat).live) };
+    return { ...pick(full, CHAT_SUMMARY_FIELDS), ...extras };
   }
 
   function notice(chat, level, text, extra = {}) {
@@ -300,9 +311,27 @@ export function createSessions({
     publish(chat);
   }
 
+  /** @param {string} chat @param {{ client?: string, dropped?: boolean }[]} items */
+  function dropped(chat, items) {
+    for (const item of items) {
+      item.dropped = true;
+      if (item.client) emit("dropped", { chat, client: item.client });
+    }
+  }
+
+  function giveBack(chat) {
+    const c = context(chat);
+    const hadRows = queuedRows(c).length > 0;
+    dropped(chat, c.queue);
+    c.queue = [];
+    if (hadRows) publishQueue(chat);
+  }
+
   function publishQueue(chat) {
     const c = context(chat);
     const queued = queuedRows(c).map(({ id, text }) => ({ type: "queued", id, text }));
+    noteQueued(record(chat), queued.length);
+    persist();
     emit("queue", { chat, queued });
   }
 
@@ -345,7 +374,7 @@ export function createSessions({
     if (init.account) emit("account", init.account);
   }
 
-  function queryOptions(chat, rec) {
+  function queryOptions(chat, rec, child) {
     const resuming = rec.sessions.includes(rec.session);
     const session = resuming ? ["resume", rec.session] : ["sessionId", rec.session];
     return {
@@ -357,6 +386,7 @@ export function createSessions({
       promptSuggestions: true,
       canUseTool: (tool, input, options) => asks.request(chat, tool, input, options),
       env: sessionEnv(chat, { base: baseEnv, phonePing: settings.phonePing }),
+      spawnClaudeCodeProcess: child.launch,
       ...defined([
         session,
         ["model", rec.model],
@@ -379,26 +409,37 @@ export function createSessions({
 
   function refuse(chat, blocked) {
     notice(chat, "error", blocked.message, { kind: blocked.kind });
-    return new EngineError(blocked.code, blocked.message);
+    return new EngineError(blocked.code, blocked.message, REASON_BY_NOTICE_KIND[blocked.kind]);
   }
 
-  async function startLive(chat) {
+  async function startLive(chat, signal) {
     const rec = record(chat);
     if (!(await trust(rec.cwd))) throw refuse(chat, trustNeeded(rec.cwd));
     const { query } = await getSdk();
     const input = pushable();
-    const live = { query: null, input, closing: false, loop: null, turning: false };
+    const background = createBackground({ now });
+    const child = createChild();
+    const live = {
+      query: null,
+      input,
+      child,
+      closing: false,
+      loop: null,
+      turning: false,
+      background,
+    };
     let init = null;
     try {
-      live.query = query({ prompt: input, options: queryOptions(chat, rec) });
-      init = await live.query.initializationResult();
+      live.query = query({ prompt: input, options: queryOptions(chat, rec, child) });
+      init = await answered(live.query.initializationResult(), signal, startLimitMs);
     } catch (error) {
-      discard(live);
-      throw new EngineError("engine", `Claude failed to start: ${errorText(error)}`);
+      retire(chat, live);
+      const text = await child.explain(errorText(error));
+      throw new EngineError("engine", `Claude failed to start: ${text}`, startFailure(text));
     }
     const blocked = checkAccount(init.account);
     if (blocked) {
-      discard(live);
+      retire(chat, live);
       throw refuse(chat, blocked);
     }
     remember(rec.cwd, init);
@@ -408,25 +449,41 @@ export function createSessions({
     return live;
   }
 
+  function retire(chat, live) {
+    const c = context(chat);
+    discard(live);
+    const closing = Promise.all([
+      c.closing,
+      live.loop && settleWithin(live.loop, CLOSE_WAIT_MS),
+      live.child.end(childExitMs),
+    ]).then(() => {
+      if (c.closing === closing) c.closing = null;
+    });
+    c.closing = closing;
+  }
+
   async function closeLive(chat) {
     const c = context(chat);
     const { live } = c;
     c.live = null;
     pool.release(chat);
-    if (!live) return;
-    discard(live);
-    if (live.loop) await settleWithin(live.loop, CLOSE_WAIT_MS);
+    if (live) {
+      delete record(chat).turning;
+      retire(chat, live);
+    }
+    await c.closing;
   }
+
+  const running = (c) =>
+    c.inflight ||
+    c.waking !== null ||
+    c.live?.turning === true ||
+    c.live?.background.busy() === true;
 
   function handleFor(chat) {
     const c = context(chat);
     return {
-      busy: () =>
-        c.inflight ||
-        c.live?.turning === true ||
-        c.waking !== null ||
-        c.queue.length > 0 ||
-        asks.count(chat) > 0,
+      busy: () => running(c) || c.queue.length > 0 || asks.count(chat) > 0,
       close: () => closeLive(chat),
     };
   }
@@ -437,34 +494,47 @@ export function createSessions({
       pool.touch(chat);
       return Promise.resolve(c.live);
     }
-    if (c.waking) return c.waking;
+    if (c.waking && !c.starting.signal.aborted) return c.waking;
+    const earlier = c.waking;
+    c.starting = new AbortController();
+    const { signal } = c.starting;
     const waking = (async () => {
-      const admitted = pool.admit(chat, handleFor(chat));
-      if (!admitted.ok) throw new EngineError(admitted.code, admitted.message);
-      try {
-        await admitted.closing;
-        const live = await startLive(chat);
-        if (UNAVAILABLE_STATES[record(chat).state]) await closeLive(chat);
-        return live;
-      } catch (error) {
-        pool.release(chat);
-        throw error;
-      }
+      if (earlier) await settled(earlier);
+      if (c.live) return c.live;
+      return wake(chat, signal);
     })();
     c.waking = waking;
     const clear = () => {
-      c.waking = null;
+      if (c.waking === waking) c.waking = null;
     };
     waking.then(clear, clear);
     return waking;
   }
 
+  async function wake(chat, signal) {
+    const c = context(chat);
+    if (c.closing) await c.closing;
+    await claims.claim(chat, record(chat).session);
+    signal.throwIfAborted();
+    const admitted = pool.admit(chat, handleFor(chat));
+    if (!admitted.ok) throw new EngineError(admitted.code, admitted.message, "too_many");
+    try {
+      await admitted.closing;
+      signal.throwIfAborted();
+      const live = await startLive(chat, signal);
+      const unpooled = !pool.has(chat) && !pool.admit(chat, handleFor(chat)).ok;
+      if (unpooled || UNAVAILABLE_STATES[record(chat).state]) await closeLive(chat);
+      return live;
+    } catch (error) {
+      pool.release(chat);
+      throw error;
+    }
+  }
+
   function failDispatch(chat, before, error) {
     const c = context(chat);
-    const hadQueue = c.queue.some((item) => item.visible);
-    c.queue = [];
+    giveBack(chat);
     c.inflight = false;
-    if (hadQueue) publishQueue(chat);
     const keep = error instanceof EngineError && error.code === "busy";
     setState(chat, keep ? before : "error");
   }
@@ -480,7 +550,10 @@ export function createSessions({
       parent_tool_use_id: null,
     });
     c.sent = true;
+    c.current = item;
     c.interrupted = false;
+    delete rec.lost;
+    noteDelivered(rec, item);
     startWorking(chat, "thinking");
     rec.updated = now();
     if (rec.autoTitle === undefined) {
@@ -498,6 +571,8 @@ export function createSessions({
     const c = context(chat);
     if (c.inflight || c.queue.length === 0) return;
     c.inflight = true;
+    const [mine] = c.queue;
+    c.pumping = mine;
     const rec = record(chat);
     const before = RESTING_STATES.includes(rec.state) ? rec.state : "idle";
     const epoch = c.epoch;
@@ -508,20 +583,28 @@ export function createSessions({
       try {
         live = await ensureLive(chat);
       } catch (error) {
-        failDispatch(chat, before, error);
-        throw error;
+        if (c.epoch === epoch) {
+          failDispatch(chat, before, error);
+          throw error;
+        }
       }
     }
-    if (c.epoch !== epoch || UNAVAILABLE_STATES[rec.state]) {
-      c.queue.shift();
-      c.inflight = false;
-      c.interrupted = false;
-      if (UNAVAILABLE_STATES[rec.state]) return;
-      setState(chat, before);
-      if (c.queue.length > 0) pump(chat).catch(reportPumpFailure(chat));
+    if (c.pumping !== mine) return;
+    if (c.epoch !== epoch || UNAVAILABLE_STATES[rec.state] || c.queue[0] !== mine) {
+      abandon(chat, mine, before);
       return;
     }
-    dispatch(chat, live, c.queue[0]);
+    dispatch(chat, live, mine);
+  }
+
+  function abandon(chat, mine, before) {
+    const c = context(chat);
+    if (c.queue[0] === mine) dropped(chat, c.queue.splice(0, 1));
+    c.inflight = false;
+    c.interrupted = false;
+    if (UNAVAILABLE_STATES[record(chat).state]) return;
+    setState(chat, before);
+    pump(chat).catch(reportPumpFailure(chat));
   }
 
   function reportPumpFailure(chat) {
@@ -534,11 +617,16 @@ export function createSessions({
     if (blocked) {
       refuse(chat, blocked);
       asks.cancel(chat);
+      if (c.sent && c.current) {
+        forgetDelivered(record(chat), c.current.client);
+        dropped(chat, [c.current]);
+      }
+      giveBack(chat);
       c.inflight = false;
       c.sent = false;
       c.live = null;
       pool.release(chat);
-      discard(live);
+      retire(chat, live);
       setState(chat, "error");
       return;
     }
@@ -553,6 +641,7 @@ export function createSessions({
   function onReset(chat, msg) {
     const rec = record(chat);
     rec.session = msg.new_conversation_id;
+    delete rec.lost;
     if (!rec.sessions.includes(rec.session)) rec.sessions.push(rec.session);
     persist();
     publish(chat);
@@ -605,6 +694,8 @@ export function createSessions({
 
   function onAssistant(chat, msg) {
     if (msg.parent_tool_use_id) return;
+    if (msg.error === "authentication_failed")
+      notice(chat, "error", "Claude is signed out", { kind: "signed_out" });
     const uses = (msg.message.content ?? []).filter((block) => block.type === "tool_use");
     if (uses.length > 0) track(chat, { verb: "tool", tool: uses.at(-1).name });
   }
@@ -641,28 +732,46 @@ export function createSessions({
     conversation_reset: onReset,
   };
 
-  function handleMessage(chat, live, msg) {
-    pool.touch(chat);
-    if (!msg.parent_tool_use_id && Object.hasOwn(TURN_BY_TYPE, msg.type))
-      live.turning = TURN_BY_TYPE[msg.type];
-    emit("message", { chat, msg });
-    MESSAGE_HANDLERS[msg.type]?.(chat, msg, live);
+  function hearTurn(chat, live, msg) {
+    if (msg.parent_tool_use_id || !Object.hasOwn(TURN_BY_TYPE, msg.type)) return;
+    live.turning = TURN_BY_TYPE[msg.type];
+    if (context(chat).live === live && noteTurn(record(chat), live.turning)) persist();
   }
 
-  function ended(chat, live, error) {
+  function handleMessage(chat, live, msg) {
+    pool.touch(chat);
+    const before = live.background.count();
+    live.background.hear(msg);
+    hearTurn(chat, live, msg);
+    emit("message", { chat, msg });
+    MESSAGE_HANDLERS[msg.type]?.(chat, msg, live);
+    if (live.background.count() !== before) publish(chat);
+  }
+
+  function restEnded(chat, live) {
+    const rec = record(chat);
+    if (!live.turning && !live.background.busy()) return;
+    if (live.turning) markLost(rec, now(), true);
+    persist();
+    publish(chat);
+  }
+
+  function ended(chat, live, failure) {
     const c = context(chat);
     if (c.live !== live) return;
     c.live = null;
     pool.release(chat);
     asks.cancel(chat);
-    if (live.closing || !c.inflight) return;
+    if (live.closing) return;
+    if (!c.inflight) {
+      restEnded(chat, live);
+      return;
+    }
     c.inflight = false;
     c.sent = false;
-    notice(
-      chat,
-      "error",
-      error ? `Claude stopped: ${errorText(error)}` : "Claude stopped unexpectedly"
-    );
+    notice(chat, "error", failure ? `Claude stopped: ${failure}` : "Claude stopped unexpectedly", {
+      kind: "claude_stopped",
+    });
     setState(chat, "error");
   }
 
@@ -677,14 +786,14 @@ export function createSessions({
       }
       ended(chat, live, null);
     } catch (error) {
-      ended(chat, live, error);
+      ended(chat, live, await live.child.explain(errorText(error)));
     }
   }
 
   function guard(chat) {
     const rec = record(chat);
     const unavailable = UNAVAILABLE_STATES[rec.state];
-    if (unavailable) throw new EngineError(unavailable[0], unavailable[1]);
+    if (unavailable) throw new EngineError(...unavailable);
     return rec;
   }
 
@@ -736,10 +845,13 @@ export function createSessions({
   function open({ chat, cwd, resume, title }) {
     if (typeof cwd !== "string" || !cwd.startsWith("/"))
       throw new EngineError("bad_args", "cwd must be an absolute path");
+    bounded("cwd", cwd, TEXT_LIMITS.CWD);
     if (badId(chat) || badId(resume))
       throw new EngineError("bad_args", "chat and resume must be 1-80 letters, digits, - or _");
     if (chat !== undefined && Object.hasOwn(chats, chat)) {
       const known = chats[chat];
+      if (resume && !sameSession(resume, known.session) && holds(chat))
+        throw new EngineError("busy", "this chat is running another session; close it first");
       known.cwd = cwd;
       if (resume) {
         known.session = resume;
@@ -756,7 +868,7 @@ export function createSessions({
       cwd,
       session,
       sessions: resume ? [resume] : [],
-      title: title ?? DEFAULT_TITLE,
+      title: title ? capTitle(title) : DEFAULT_TITLE,
       titleBy: title ? "owner" : "auto",
       now: now(),
     });
@@ -765,13 +877,16 @@ export function createSessions({
     return { chat: id, session };
   }
 
-  async function send(chat, { text, content } = {}) {
+  /** @param {string} chat @param {{ text?: string, content?: any, client?: string }} [message] */
+  async function send(chat, { text, content, client } = {}) {
     guard(chat);
+    if (stopping) throw new EngineError("busy", "the chat engine is stopping");
     if (typeof text !== "string" || (text.trim() === "" && !content))
       throw new EngineError("bad_args", "nothing to send");
     const c = context(chat);
     const item = {
       id: newId(),
+      client,
       text,
       content: content ?? text,
       visible: c.inflight || c.queue.length > 0,
@@ -782,13 +897,14 @@ export function createSessions({
       publish(chat);
     }
     await pump(chat);
-    return { id: item.id, queued: item.visible };
+    return { id: item.id, queued: item.visible, ...(item.dropped && { dropped: true }) };
   }
 
   async function interrupt(chat, { dropQueue = false } = {}) {
     record(chat);
     const c = context(chat);
     if (dropQueue && queuedRows(c).length > 0) {
+      dropped(chat, queuedRows(c));
       c.queue = c.queue.filter((item) => !item.visible);
       publishQueue(chat);
       publish(chat);
@@ -796,6 +912,7 @@ export function createSessions({
     if (!c.inflight) return { interrupted: false };
     c.epoch += 1;
     c.interrupted = true;
+    endStart(c);
     asks.cancel(chat);
     if (c.sent && c.live) await c.live.query.interrupt();
     return { interrupted: true };
@@ -806,7 +923,7 @@ export function createSessions({
     const c = context(chat);
     const index = c.queue.findIndex((item) => item.id === id && item.visible);
     if (index < 0) throw new EngineError("bad_args", "no such queued message");
-    c.queue.splice(index, 1);
+    dropped(chat, c.queue.splice(index, 1));
     publishQueue(chat);
     publish(chat);
     return { removed: true };
@@ -852,6 +969,7 @@ export function createSessions({
     const rec = guard(chat);
     if (typeof value !== "string" || value === "")
       throw new EngineError("bad_args", "model must be a non-empty string");
+    bounded("model", value, TEXT_LIMITS.NAME);
     await control(chat, (query) => query.setModel(value));
     rec.model = value;
     persist();
@@ -911,6 +1029,8 @@ export function createSessions({
 
   function bind(chat, { tab, space }) {
     const rec = record(chat);
+    bounded("tab", tab, TEXT_LIMITS.NAME);
+    bounded("space", space, TEXT_LIMITS.NAME);
     rec.tab = tab;
     if (space !== undefined) rec.space = space;
     persist();
@@ -930,41 +1050,51 @@ export function createSessions({
   async function close(chat) {
     record(chat);
     const c = context(chat);
-    const hadRows = queuedRows(c).length > 0;
-    c.queue = [];
+    giveBack(chat);
     c.epoch += 1;
     c.inflight = false;
     c.sent = false;
     asks.cancel(chat);
-    await closeLive(chat);
-    if (hadRows) publishQueue(chat);
-    setState(chat, "closed");
+    await restAs(chat, "closed");
     return {};
+  }
+
+  async function restAs(chat, state) {
+    const rec = record(chat);
+    rec.state = state;
+    persist();
+    await Promise.all([endStart(context(chat)), closeLive(chat)]);
+    setState(chat, rec.state);
   }
 
   async function release(chat) {
     const rec = record(chat);
     const c = context(chat);
-    if (c.inflight || asks.count(chat) > 0)
+    if (c.inflight || c.live?.turning === true || asks.count(chat) > 0)
       throw new EngineError("busy", "stop the chat before opening it in a terminal");
     if (!rec.sessions.includes(rec.session))
       throw new EngineError("bad_args", "this chat has not started a session yet");
-    await closeLive(chat);
-    setState(chat, "terminal");
+    await restAs(chat, "terminal");
+    if (rec.state !== "terminal") throw new EngineError("busy", "this chat was opened again");
     return { session: rec.session, cwd: rec.cwd };
   }
 
   async function shutdown() {
+    stopping = true;
     for (const chat of Object.keys(chats)) {
       const c = context(chat);
-      c.queue = [];
+      markLost(chats[chat], now(), c.live?.turning);
+      giveBack(chat);
+      c.epoch += 1;
       c.inflight = false;
       c.sent = false;
       asks.cancel(chat);
     }
+    const starts = [...contexts.values()].map(endStart);
     await pool.drain();
     await Promise.all([...contexts.keys()].map((chat) => closeLive(chat)));
-    restInFlight(chats);
+    await Promise.all(starts);
+    restInFlight(chats, now());
     saveQueued = false;
     save(chats);
     return {};
@@ -975,6 +1105,11 @@ export function createSessions({
   return {
     events,
     open,
+    reopen: async (msg) => open(await claims.reopening(msg)),
+    delivered: (chat, client) => deliveredAs(record(chat), client),
+    recover: () => {
+      if (lostAtLoad > 0) persist();
+    },
     send,
     interrupt,
     dequeue,
@@ -1000,8 +1135,7 @@ export function createSessions({
     list: () => Object.keys(chats).map(summaryOf),
     summary: summaryOf,
     pendingAsks: () => asks.entries(),
-    busy: () =>
-      [...contexts.values()].some((c) => c.inflight || c.waking !== null) || asks.count() > 0,
+    busy: () => [...contexts.values()].some(running) || asks.count() > 0,
     live: () => pool.chats(),
     records: () => chats,
   };

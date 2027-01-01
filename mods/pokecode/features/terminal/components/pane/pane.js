@@ -17,6 +17,7 @@ import { openLayoutLabel } from "../../../../shared/store/terminal-layout.js";
 import { createShellRoute } from "../../controllers/shell.js";
 import { createScreenWatch } from "../../controllers/watch.js";
 import { SIZES, TYPE } from "../../../../shared/theme/tokens.js";
+import { trackText } from "../../../../shared/ui/text-focus.js";
 import {
   ROW_HEIGHT,
   columnsFor,
@@ -113,8 +114,7 @@ export class TermPane extends View {
     if (checking()) return;
     this.state.on("change", (_event, task) => this.onChange(task));
     this.state.on("submit", (event, task) => this.onSubmit(event, task));
-    this.state.on("focus", (_event, task) => this.setFocused(true, task));
-    this.state.on("blur", (_event, task) => this.setFocused(false, task));
+    trackText(this.state, { changed: (on, task) => this.setFocused(on, task) });
     this.probe(cx);
     this.sync();
   }

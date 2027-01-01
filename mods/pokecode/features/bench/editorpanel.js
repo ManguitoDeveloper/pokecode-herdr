@@ -1,6 +1,7 @@
 import { View } from "gpui-kit";
 import { v_flex, Editor, EditorState, InputState } from "gpui-base";
 import { exec as hostExec, watchFolder } from "../../shared/lib/io/commands.js";
+import { dropText, trackText } from "../../shared/ui/text-focus.js";
 import { conflictBar, findBar, gotoBar } from "./editbars.js";
 import { dropDraft, findDraft, hostDraftDeps, storeDraft } from "./drafts.js";
 import {
@@ -154,10 +155,11 @@ export default class EditorPanel extends View {
     this.queryInput = InputState.new({ placeholder: "Find" });
     this.queryInput.on("change", () => this.queryChanged());
     this.queryInput.on("submit", () => this.stepFind(1));
-    this.queryInput.on("focus", () => this.focusFind(true));
-    this.queryInput.on("blur", () => this.focusFind(false));
+    trackText(this.queryInput, { changed: (on) => this.focusFind(on) });
     this.replaceInput = InputState.new({ placeholder: "Replace" });
     this.replaceInput.on("submit", () => this.replaceOne());
+    trackText(this.gotoInput);
+    trackText(this.replaceInput);
     this.host.onClose?.(this.key, (reason) => this.leave(reason));
     this.takeFocus(props.focused === true);
     cx.spawn((task) => this.load(task));
@@ -347,7 +349,10 @@ export default class EditorPanel extends View {
         { readonly: !editable }
       )
     );
-    if (editable) this.editor.on("change", () => this.refreshDirty());
+    if (editable) {
+      this.editor.on("change", () => this.refreshDirty());
+      trackText(this.editor);
+    }
     this.total = countLines(text);
     if (this.request.line > 0) this.moveTo(this.request.line, this.request.col);
   }
@@ -676,6 +681,7 @@ export default class EditorPanel extends View {
     this.draftTimer = null;
     this.follower?.stop();
     this.follower = null;
+    dropText();
     this.editor?.release();
     this.gotoInput.release();
     this.queryInput.release();

@@ -4,17 +4,32 @@ export const MOD_DIR = "mods/pokecode";
 const ASSET_REL = "assets";
 const ASSET_DIR = `${MOD_DIR}/${ASSET_REL}`;
 
-const SPRITE_REL = `${ASSET_REL}/sprites`;
+export const SPRITE_REL = `${ASSET_REL}/sprites`;
 const FIELD_REL = `${ASSET_REL}/field`;
 const SOUND_REL = `${ASSET_REL}/sounds`;
 const MUSIC_REL = `${ASSET_REL}/music`;
 const SOUND_EXT = ".mp3";
+const CREATURE = /^\d{4}\//;
+
+export const CREATURE_CACHE = ".cache/sprites";
+export const PACKS_REL = `${SPRITE_REL}/packs`;
+export const PENDING_CREATURES = `${CREATURE_CACHE}/pending`;
+const BLANK_REL = `${ASSET_REL}/ui/glyphs/blank.png`;
+
+let creatureRel = SPRITE_REL;
+export const useCreatureFolder = (rel = SPRITE_REL) => {
+  creatureRel = rel;
+};
 
 export const modPath = (rel) => `${MOD_DIR}/${rel}`;
 export const musicIn = (dir) => `${dir}/${MUSIC_REL}`;
-export const spritesIn = (dir) => `${dir}/${SPRITE_REL}`;
-export const spriteIn = (dir, rel) => `${spritesIn(dir)}/${rel}`;
-export const spriteRel = (rel) => `${SPRITE_REL}/${rel}`;
+export const creaturesIn = (dir) => `${dir}/${creatureRel}`;
+export const spriteRel = (rel) => {
+  if (!CREATURE.test(rel)) return `${SPRITE_REL}/${rel}`;
+  if (creatureRel === PENDING_CREATURES) return BLANK_REL;
+  return `${creatureRel}/${rel}`;
+};
+export const spriteIn = (dir, rel) => `${dir}/${spriteRel(rel)}`;
 export const spritePath = (dex, file) => spriteIn(MOD_DIR, `${dex}/${file}`);
 export const spriteOf = (rel) => spriteIn(MOD_DIR, rel);
 export const fieldIn = (dir, rel) => `${dir}/${FIELD_REL}/${rel}`;
@@ -37,6 +52,7 @@ export const ASSETS = Object.freeze({
   terminalIcon: uiPath("icons", "terminal@half.png"),
   logoNight: uiPath("logo", "mareep-night@2x.png"),
   logoCream: uiPath("logo", "mareep-cream@2x.png"),
+  blank: `${MOD_DIR}/${BLANK_REL}`,
 });
 
 /** @type {Readonly<import("./assets.types.js").ChipAssets>} */

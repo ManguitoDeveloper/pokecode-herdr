@@ -7,7 +7,7 @@ import { createZoomToast } from "../../features/hud/controllers/zoom-toast.js";
 import { MOD_DIR as POKECODE_DIR } from "../../shared/assets/assets.js";
 import { SIZES } from "../../shared/theme/tokens.js";
 import { createWindowCues } from "../../features/sounds/controllers/window-cues.js";
-import { ALIVE_FILE } from "../../features/sidebar/utils/default-space.js";
+import { ALIVE_FILE, PATH_KEY } from "../../features/sidebar/utils/default-space.js";
 import { createFolderField } from "../../features/sidebar/controllers/default-field.js";
 import { createTermChips } from "../../features/terminal/controllers/chips.js";
 import { createActivity } from "../../features/terminal/controllers/activity.js";
@@ -15,7 +15,6 @@ import { createGitStat } from "../../shared/lib/git/stat.js";
 import { isShellTerminal, createShellRoute } from "../../features/terminal/controllers/shell.js";
 import { heldBy } from "../../shared/lib/sessions/claude-tabs.js";
 import { createSuggestions } from "../../features/terminal/controllers/suggest.js";
-import { createFlip } from "../../features/terminal/controllers/screen-flip.js";
 import { createScreenWatch } from "../../features/terminal/controllers/watch.js";
 import { createAnswerer } from "../../features/terminal/controllers/answer.js";
 import { createTypedAnswerer } from "../../features/terminal/controllers/typed-answer.js";
@@ -88,6 +87,7 @@ import { noteZoom } from "./controllers/hud.js";
 import { UI_FILE, defaultUi, EMPTY_SCENE, sceneKey } from "./pokecode.model.js";
 import { ABSENT_DOCK, freshGate } from "./utils/tab-layout.js";
 import { createAskHub } from "./controllers/ask-hub.js";
+import { NO_HELD } from "./controllers/held.js";
 import { noop } from "./utils/noop.js";
 
 export class PokeCode {
@@ -116,6 +116,8 @@ export class PokeCode {
       reduced: () => this.reduced(),
     });
     this.ready = false;
+    this.building = false;
+    this.closed = false;
     this.queued = [];
     this.sounds = null;
     this.walker = null;
@@ -131,7 +133,11 @@ export class PokeCode {
       after: (ms, run) => this.cx.timer.after(ms, run),
     });
     this.keyProbe.check();
-    this.uiSaved = null;
+    this.uiSaved = undefined;
+    this.uiHeld = null;
+    this.lookTouched = null;
+    this.lateReads = [];
+    this.configRead = null;
     this.ui = defaultUi(SIZES.chat.width);
     this.windowCues = createWindowCues((event) => this.sounds?.cue(event));
     this.page = this.ui.page;
@@ -139,13 +145,14 @@ export class PokeCode {
     this.menu = { open: false, index: 0 };
     this.boot = null;
     this.alive = null;
-    this.aliveText = null;
+    this.aliveText = undefined;
     this.alivePath = `${this.base}/${ALIVE_FILE}`;
     this.folderField = createFolderField({
       cx,
       exec,
       home,
       onChoose: (folder) => chooseFolder(this, folder),
+      shown: () => this.menu.open && this.menu.view === PATH_KEY,
     });
     this.defaultSettled = false;
     this.defaultWaits = 0;
@@ -164,14 +171,15 @@ export class PokeCode {
     this.closing = new Set();
     this.frame = null;
     this.signature = "";
+    this.unsent = null;
     this.benchSignature = "";
     this.benchRoot = makeBenchRoot();
     this.scene = EMPTY_SCENE;
     this.owner = null;
     this.roots = { explorer: null };
     this.sceneSignature = sceneKey(EMPTY_SCENE);
-    this.glassQueued = false;
-    this.dockQueued = false;
+    this.glassDue = null;
+    this.dockDue = null;
     this.ticks = 0;
     this.radioWire = null;
     this.radioSeq = 0;
@@ -183,7 +191,12 @@ export class PokeCode {
     this.sticky = new Map();
     this.current = null;
     this.focusRule = { tab: null, askOpen: false, docked: false, until: 0 };
-    this.modes = {};
+    this.visit = null;
+    this.terminalNext = null;
+    this.installShown = false;
+    this.openIssue = null;
+    this.binding = null;
+    this.hiddenOutage = null;
     this.dock = ABSENT_DOCK;
     this.gate = freshGate();
     this.dockAsk = null;
@@ -214,15 +227,15 @@ export class PokeCode {
     this.shellRoute = createShellRoute({ hc, available: true, isShell: this.isShell, nameOf });
     this.counter = 0;
     this.askHub = createAskHub();
+    this.held = NO_HELD;
+    this.heldQuiet = new Map();
     this.screens = new Map();
     this.humanAt = new Map();
     this.screenStates = new Map();
     this.suggestions = createSuggestions();
-    this.suggestionHolder = null;
     this.screenLimits = new Map();
     this.watched = null;
     this.dialogTitles = new Map();
-    this.flip = createFlip();
     this.screenWatch = createScreenWatch({
       cx,
       read: (address) => this.route.read(address),
@@ -289,6 +302,7 @@ export class PokeCode {
   }
 
   close() {
+    this.closed = true;
     cancelVoice(this);
     this.progress?.stop();
     stopScreenWatch(this);

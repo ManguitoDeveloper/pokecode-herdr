@@ -1,0 +1,63 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "AskUserQuestion|ExitPlanMode",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\" ]; then exec node \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\"; else cat >/dev/null; fi",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\" ]; then exec node \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\"; else cat >/dev/null; fi",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\" ]; then exec node \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\"; else cat >/dev/null; fi",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\" ]; then exec node \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\"; else cat >/dev/null; fi",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -f \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\" ]; then exec node \"$HOME/.local/share/pokecode/hook/pokecode-ask.mjs\"; else cat >/dev/null; fi",
+            "timeout": 5,
+            "async": true
+          }
+        ]
+      }
+    ]
+  }
+}

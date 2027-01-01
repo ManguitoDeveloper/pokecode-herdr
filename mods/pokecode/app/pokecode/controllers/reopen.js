@@ -6,13 +6,14 @@ import { shortPath } from "../../../features/chat/utils/display-text.js";
 import { isFolder } from "../../../features/sidebar/utils/default-space.js";
 import { capName } from "../../../shared/lib/sessions/chat-names.js";
 import { foldersOf, openTabOf } from "../../../shared/lib/sessions/open-chats.js";
-import { harnessOf } from "../../../shared/lib/harness/harness.js";
+import { DEFAULT_ID, harnessOf } from "../../../shared/lib/harness/harness.js";
 import { stripHidden } from "../../../shared/utils/file-names.js";
 import { defaultCwd } from "./composer-link.js";
+import { openEngineChat } from "./open-chat.js";
 
 const reopening = new Set();
 
-/** @typedef {{ resume: string, harness: string, title?: string | null, cwd?: string | null }} ReopenArgs */
+/** @typedef {{ resume: string, harness?: string, title?: string | null, cwd?: string | null }} ReopenArgs */
 /** @typedef {(shell: PokeCode, command: string, args: { id: string }) => void} ShowTab */
 /** @typedef {(shell: PokeCode, args: object) => void} OpenTab */
 
@@ -22,7 +23,7 @@ const reopening = new Set();
  * @param {{ space: { id: string }, openTab: OpenTab, showTab: ShowTab }} tabs
  */
 export function reopenInTab(shell, args, tabs) {
-  const { resume: session, harness } = args;
+  const { resume: session, harness = DEFAULT_ID } = args;
   if (resumeArgv(session, undefined, harness) === null) return;
   const open = openTabOf({
     session,
@@ -41,7 +42,8 @@ export function reopenInTab(shell, args, tabs) {
   reopening.add(session);
   shell.cx.spawn(async (task) => {
     try {
-      await startReopened(shell, args, tabs);
+      const start = harness === DEFAULT_ID ? reopenInEngine : startReopened;
+      await start(shell, args, tabs);
     } finally {
       reopening.delete(session);
     }
@@ -61,6 +63,26 @@ async function firstFolder(paths) {
   return null;
 }
 
+const gone = (folder) => `Not opened: ${shownFolder(folder)} is not there any more.`;
+
+const titleOf = (args) => capName(stripHidden(args.title).trim());
+
+/**
+ * @param {PokeCode} shell
+ * @param {ReopenArgs} args
+ * @param {{ space: { id: string } }} tabs
+ */
+async function reopenInEngine(shell, args, { space }) {
+  const cwd = args.cwd ?? defaultCwd();
+  const from = shell.active().tab;
+  if (!(await isFolder(exec, cwd))) {
+    tell(shell, harnessOf(DEFAULT_ID).name, gone(cwd));
+    return;
+  }
+  const wanted = { cwd, space: space.id, resume: args.resume, title: titleOf(args), from };
+  await openEngineChat(shell, wanted);
+}
+
 /**
  * @param {PokeCode} shell
  * @param {ReopenArgs} args
@@ -74,10 +96,10 @@ async function startReopened(shell, args, { space, openTab }) {
   const folder = own ?? args.cwd ?? defaultCwd();
   const { name } = harnessOf(harness);
   if (!known && !(await isFolder(exec, folder))) {
-    tell(shell, name, `Not opened: ${shownFolder(folder)} is not there any more.`);
+    tell(shell, name, gone(folder));
     return;
   }
-  const title = capName(stripHidden(args.title).trim());
+  const title = titleOf(args);
   const tab = handoffTab({
     session,
     harness,

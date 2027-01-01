@@ -42,7 +42,7 @@
 | | |
 | --- | --- |
 | 🗺️ **Field map** | Every subagent appears as a creature on the map, one species per agent kind, with your trainer by the camp. Its card shows the agent, the file it works on and the time. |
-| 💬 **Chat** | Claude Code sessions run in a game-style chat window, with permission cards, streaming replies, cards for the files a reply names, past chats to reopen and optional voice input. |
+| 💬 **Chat** | Claude Code sessions run in a game-style chat window, with permission cards, streaming replies, cards for the files a reply names, past chats to reopen and optional voice input. A Claude tab opens on its chat; the terminal shows only when you ask for it. |
 | 🦕 **Antigravity tabs** | Antigravity chats show in the same window. Type to them, answer their cards, change the mode and reopen older chats. |
 | 📁 **Files** | A tree with git marks and a filter, a tabbed editor with split groups, find, go to line and go to file. |
 | 📝 **Markdown reader** | Reads `.md` files on Pokémon mail paper, with tables, code and Mermaid diagrams drawn inline. |
@@ -156,7 +156,7 @@ flowchart LR
 
 1. A hook (`hook/pokecode.mjs`), a small script that Claude Code (and, if you want, Antigravity) runs, writes subagent events to `~/.local/state/pokecode`.
 2. The Herdr mod (`mods/pokecode`) reads them and shows each subagent as a creature on the field map.
-3. `pokecoded`, the chat engine (`daemon/`, Node and the Claude Agent SDK), runs the Claude chat sessions and follows the Antigravity ones, which keep running in their own terminal. The mod starts it when it needs it.
+3. `pokecoded`, the chat engine (`daemon/`, Node and the Claude Agent SDK), runs the Claude chat sessions, new and reopened ones included, and follows the Antigravity ones, which keep running in their own terminal. The mod starts it when it needs it. An optional second hook, `hook/pokecode-ask.mjs`, passes Claude's questions to the chat; see [INSTALL](INSTALL.md#4-feed-the-creatures).
 4. The Workbench, inside the same mod, gives the files, changes, gallery, PRs and containers views.
 
 | Folder | What it holds |
@@ -167,6 +167,7 @@ flowchart LR
 | `themes/` | the two colour themes |
 | `daemon/` | the chat engine |
 | `hook/` | the Claude Code and Antigravity hook |
+| `scripts/harness/` | the script that adds and removes the question hook |
 | `keys.json`, `programs.json` | keys to add, and optional program icons |
 
 [RECIPE.md](RECIPE.md) describes the whole thing, including every program it runs and every file it reads.
@@ -183,7 +184,7 @@ Windows and Linux are not supported. What a port needs is in [PORTING.md](PORTIN
 
 ## Install
 
-The download is about 130 to 180 MB and takes about 350 MB on disk, in about 65,000 small files. The chat engine's packages add about 400 MB.
+The download is about 130 to 180 MB and takes about 425 MB on disk, in about 9,400 files and folders. The first start unpacks the creature pictures (about 240 MB more, a few seconds to a minute). The chat engine's packages add about 400 MB.
 
 Herdr's own "add layout" copies only the layout and the mods. PokeCode also needs its chat engine, hook, themes and keys, so follow [INSTALL.md](INSTALL.md). In short:
 
@@ -197,6 +198,8 @@ Herdr's own "add layout" copies only the layout and the mods. PokeCode also need
 ## Key shortcuts
 
 From [keys.json](keys.json). `herdr-app commands` lists Herdr's own commands, not these.
+
+In the message box, which keys.json does not list: Tab accepts the suggestion Claude made (it goes into the box, not sent). Up and Down go through the messages you sent earlier in this folder, when the box is empty or the caret is at the start or the end of the text.
 
 **Everywhere**
 
@@ -251,6 +254,8 @@ From [keys.json](keys.json). `herdr-app commands` lists Herdr's own commands, no
 ## Known limits
 
 - macOS only. It was built and used on one Mac; a second Mac has not been tried.
+- New and reopened chats run in PokeCode's chat engine, so Remote Control from a phone does not follow them.
+- At most 8 chats run at once. The least recently used idle one closes first and wakes on your next message.
 
 ## Licence and removal
 

@@ -17,7 +17,7 @@ export const FILES = Object.freeze({
 });
 
 export const CONFIG_DEFAULTS = Object.freeze({
-  pool: 3,
+  pool: 8,
   idleCloseMin: 10,
   idleExitMin: 30,
   frameMs: 50,
@@ -39,6 +39,7 @@ const DAEMON_FIELDS = [
   "version",
   "sdk",
   "claude",
+  "proves",
   "started",
 ];
 

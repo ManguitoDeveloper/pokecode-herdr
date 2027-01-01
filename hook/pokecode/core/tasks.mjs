@@ -5,9 +5,10 @@ import { redact } from "./redact.mjs";
 import { short } from "./text.mjs";
 
 const TASKS_MAX = 50;
-const FINGERPRINT_CHARS = 16;
+const FINGERPRINT_CHARS = 12;
 const DELETED = "deleted";
 const TASK_SUBJECT_MAX = 140;
+const PLAIN_ID = /^[\w.:-]{1,80}$/;
 const NEXT_MAX_CHARS = 240;
 const NEXT_TAIL_CHARS = 20_000;
 const NEXT_LINE = /^[\s*_>]*Next:(.*)/;
@@ -24,12 +25,13 @@ const withTask = (pointer, task) => {
 };
 
 const fingerprint = (text) =>
-  createHash("sha256").update(text).digest("hex").slice(0, FINGERPRINT_CHARS);
+  `id-${createHash("sha256").update(text).digest("hex").slice(0, FINGERPRINT_CHARS)}`;
 
 const taskId = (value) => {
   if (typeof value !== "string" && typeof value !== "number") return "";
   const id = String(value);
-  return redact(id) === id ? id : fingerprint(id);
+  if (id === "") return "";
+  return PLAIN_ID.test(id) && redact(id) === id ? id : fingerprint(id);
 };
 
 const earlyStatus = (pointer, id, status) => ({
@@ -55,11 +57,17 @@ const recordTask = (event, id, status, subject, { created = false, updated = fal
   });
 };
 
-export const onTaskCreated = (event) =>
-  recordTask(event, taskId(event.input.taskId), "pending", event.input.subject, { created: true });
+const leadOnly = (handle) => (event) => {
+  if (!event.agentId) handle(event);
+};
 
-export const onTaskCompleted = (event) =>
-  recordTask(event, taskId(event.input.taskId), "done", event.input.subject);
+export const onTaskCreated = leadOnly((event) =>
+  recordTask(event, taskId(event.input.taskId), "pending", event.input.subject, { created: true })
+);
+
+export const onTaskCompleted = leadOnly((event) =>
+  recordTask(event, taskId(event.input.taskId), "done", event.input.subject)
+);
 
 const dropTask = (event, id) =>
   changePointer(event, (pointer) => ({
@@ -67,7 +75,7 @@ const dropTask = (event, id) =>
     tasks: pointer.tasks.filter((item) => item.id !== id),
   }));
 
-export const onTaskUpdate = (event) => {
+export const onTaskUpdate = leadOnly((event) => {
   const { status, subject } = event.input;
   const id = taskId(event.input.taskId);
   if (!id) return;
@@ -76,9 +84,9 @@ export const onTaskUpdate = (event) => {
   recordTask(event, id, TASK_STATUS[status], typeof subject === "string" ? subject : "", {
     updated: true,
   });
-};
+});
 
-export const onTodos = (event) => {
+export const onTodos = leadOnly((event) => {
   const { todos } = event.input;
   if (!Array.isArray(todos)) return;
   const now = Date.now();
@@ -92,7 +100,7 @@ export const onTodos = (event) => {
     }));
   if (todos.length > 0 && tasks.length === 0) return;
   changePointer(event, (pointer) => ({ ...pointer, tasks: tasks.slice(0, TASKS_MAX) }));
-};
+});
 
 export const nextLineOf = (message) => {
   if (typeof message !== "string") return "";
@@ -106,9 +114,7 @@ export const nextLineOf = (message) => {
 
 export const setNext = (event, next) => {
   if (!next) return;
-  changePointer(event, (pointer) => (pointer.next === next ? null : { ...pointer, next }), {
-    create: false,
-  });
+  changePointer(event, (pointer) => (pointer.next === next ? null : { ...pointer, next }));
 };
 
 export const onNext = (event) => {

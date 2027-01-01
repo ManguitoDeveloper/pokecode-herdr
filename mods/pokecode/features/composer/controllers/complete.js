@@ -2,6 +2,7 @@
 import { slashCommands } from "../components/slash/slash.view.js";
 import { completion, rowInsert, spliceToken } from "../utils/complete.js";
 import { messageOf, rangeOf } from "../utils/edits.js";
+import { refuse } from "./draft.js";
 import { sourceOf } from "./popup-items.js";
 import { activeTrigger, syncTrigger } from "./popup-link.js";
 import { setText } from "./text.js";
@@ -49,12 +50,14 @@ export function tabComplete(composer, cx) {
   if (trigger === null) return;
   cx.stop_propagation();
   const text = composer.state.value();
+  const { chat } = composer.props;
   cx.spawn(async (task) => {
     try {
       const items = await sourceOf(composer, trigger.kind);
-      if (unchanged(composer, text, trigger)) apply(composer, { text, trigger, items }, task);
+      if (composer.props.chat === chat && unchanged(composer, text, trigger))
+        apply(composer, { text, trigger, items }, task);
     } catch (error) {
-      composer.error = messageOf(error);
+      refuse(composer, chat, messageOf(error));
     }
     task.notify();
   });

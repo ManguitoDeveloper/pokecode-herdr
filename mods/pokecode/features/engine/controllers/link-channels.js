@@ -8,7 +8,6 @@ import {
   parseMessage,
 } from "./wire.js";
 
-const PROTOCOL_VERSION = 1;
 const CLIENT = "pokecode";
 const SEGMENT = /^seg-(\d+)\.ndjson$/;
 
@@ -188,14 +187,4 @@ export function openers(host, config) {
       return filesChannel(host, info, `${CLIENT}-${host.now().toString(36)}`, config);
     },
   };
-}
-
-export async function greet(channel, info) {
-  await channel.send({ op: "hello", v: PROTOCOL_VERSION, token: info.token, client: CLIENT });
-  for (;;) {
-    const message = await channel.receive();
-    if (message === null) throw linkError("engine", "the connection closed before the hello reply");
-    if (message.ev === "hello") return message;
-    if (message.ev === "err") throw linkError(message.code, message.message);
-  }
 }

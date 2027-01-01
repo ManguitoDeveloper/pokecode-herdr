@@ -3,7 +3,7 @@ import { nameOf, transcriptSession } from "../../../shared/lib/sessions/chat-nam
 import { SOURCES, harnessField, identityKey } from "../../../shared/lib/sessions/claude-tabs.js";
 import { tailRef } from "../../../shared/store/tail-store.js";
 import { faceKey, sessionWithFace } from "./face.js";
-import { dialogReason } from "./screen-state.js";
+import { readerOf } from "./reader/reader.registry.js";
 import { askMatch, onlyOne } from "./ask-match.js";
 import { drivable } from "./batch-fit.js";
 import { isFilePrompt, showsContent } from "./file-match.js";
@@ -749,12 +749,12 @@ export function screenAsk(harness, key, shown) {
   return settlingAsk(shown.held, { ...typedAsk(harness, shown), id });
 }
 
-export function dialogAsk(key, dialog) {
+export function dialogAsk(key, dialog, harness) {
   return {
     kind: "terminal",
     id: `terminal-dialog:${key}:${dialog.title}`,
     title: dialog.title,
-    text: dialogReason(dialog),
+    text: readerOf(harness).copy.dialog(dialog),
     tool: null,
     detail: visibleText(dialog.rows.join("\n")),
     flags: [],

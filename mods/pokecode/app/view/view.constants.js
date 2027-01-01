@@ -2,6 +2,7 @@ import { fieldRel } from "../../shared/assets/assets.js";
 
 export const DONE_LINGER_MS = 90_000;
 export const SWEEP_MS = 60_000;
+export const COMMAND_RETRY_MS = 1000;
 export const COALESCE_MS = 100;
 export const DATA_MS = 500;
 export const RESUME_GAP_MS = 2_000;

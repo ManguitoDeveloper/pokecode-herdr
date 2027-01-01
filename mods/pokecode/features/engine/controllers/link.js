@@ -9,18 +9,26 @@ import {
   createChatState,
   drainChanges,
   drainEvicted,
+  noteBound,
   quietTail,
   removeItem,
   summaryList,
   topicOf,
 } from "../../../shared/store/chat-state.js";
+import { dismissEnded, dropHeld } from "../../../shared/store/held-cards.js";
 import { MOD_DIR } from "../../../shared/assets/assets.js";
 import { expandHome } from "../../../shared/theme/tokens.js";
 import { STALE_AFTER_MS } from "../../../shared/utils/last-seen.js";
 import { createTailStore } from "../../../shared/store/tail-store.js";
+import { safely } from "../../../shared/lib/io/safely.js";
 import { watchChannel } from "./link-ping.js";
+import { createRepair } from "./repair.js";
+import { createTrouble } from "./trouble.js";
+import { createChatPages } from "./chat-pages.js";
 import { encodeMessage, fitsLine, parseMessage } from "./wire.js";
-import { describe, greet, linkError, noop, openers, shut } from "./link-channels.js";
+import { describe, linkError, noop, openers, shut } from "./link-channels.js";
+import { IMPOSTOR, greet } from "./greet.js";
+import { createPresence } from "./presence.js";
 
 export const TRANSPORTS = ["tcp", "ws", "files"];
 export const BACKOFF_MS = [500, 1000, 2000, 4000, 8000];
@@ -31,6 +39,7 @@ const DEFAULT_TURNS = 40;
 const DEFAULTS = Object.freeze({
   helloMs: 2000,
   requestMs: 10000,
+  sendMs: 75000,
   startMs: 8000,
   pollMs: 500,
   killMs: 5000,
@@ -43,7 +52,6 @@ const DEFAULTS = Object.freeze({
 });
 const TIMED_OUT = Symbol("timed out");
 const LOST_CODES = new Set(["no_chat", "path", "bad_args"]);
-const DAEMON_COMMAND = "pokecoded";
 const FORGOTTEN_SESSION = "expected hello";
 
 export function herdrHost(cx, webSocket) {
@@ -91,6 +99,7 @@ export function createLink(options) {
   };
   const backoff = options.backoffMs ?? BACKOFF_MS;
   const open = openers(host, tuning);
+  const presence = createPresence((args) => send("presence", args));
   const state = createChatState();
   const pending = new Map();
   const watched = new Map();
@@ -104,6 +113,22 @@ export function createLink(options) {
     sleep: (ms) => host.sleep(ms),
   });
   const usageWatches = new Map();
+  const trouble = createTrouble((topics) => wake(topics));
+  const pages = createChatPages({
+    request: (op, args) => request(op, args),
+    state,
+    wake: (topics) => wake(topics),
+  });
+  const repair = createRepair({
+    host,
+    request: (op, args) => request(op, args),
+    readDaemon: () => readDaemon(),
+    restart: () => restart(),
+    outage: () => (phase === "up" ? null : outage),
+    summaries: () => summaryList(state),
+    timeout: tuning.killMs,
+  });
+  let outage = null;
   let sequence = 0;
   let current = null;
   let winner = null;
@@ -164,11 +189,16 @@ export function createLink(options) {
     if (phase === value) return;
     phase = value;
     if (value === "up") {
+      repair.forget();
       lostAt = null;
+      outage = null;
+      state.notice = null;
+      trouble.linkUp();
     }
     if (value !== "up" && lostAt === null) {
       lostAt = host.now();
       tails.linkDown();
+      wake(dropHeld(state));
       Promise.resolve(host.sleep(STALE_AFTER_MS)).then(() => wake(["status"]), noop);
     }
     wake(["link", "status"]);
@@ -183,19 +213,6 @@ export function createLink(options) {
 
   async function readDaemon() {
     return parseInfo(await host.readText(`${stateDir()}/${DAEMON_FILE}`));
-  }
-
-  async function alive(pid) {
-    try {
-      const result = await host.run(
-        "/bin/ps",
-        ["-o", "command=", "-p", String(pid)],
-        tuning.killMs
-      );
-      return result.code === 0 && String(result.stdout ?? "").includes(DAEMON_COMMAND);
-    } catch {
-      return false;
-    }
   }
 
   async function waitChange(left) {
@@ -238,7 +255,7 @@ export function createLink(options) {
 
   async function ensureDaemon() {
     const known = await readDaemon();
-    if (known !== null && (await alive(known.pid))) return known;
+    if (known !== null && (await repair.alive(known))) return known;
     if (host.checking() || settings.daemon?.autostart === false) return null;
     if (!(await launch())) return null;
     const deadline = host.now() + tuning.startMs;
@@ -252,9 +269,10 @@ export function createLink(options) {
     }
   }
 
-  async function transportOrder() {
+  async function transportOrder(info) {
     const wanted = (settings.link?.order ?? TRANSPORTS).filter((name) => TRANSPORTS.includes(name));
     const order = wanted.length > 0 ? wanted : TRANSPORTS;
+    if (info.proves) return order.filter((name) => name === "tcp");
     const remembered = parseMessage((await host.readText(linkPath())) ?? "")?.transport;
     if (!order.includes(remembered)) return order;
     return [remembered, ...order.filter((name) => name !== remembered)];
@@ -271,11 +289,11 @@ export function createLink(options) {
   }
 
   async function dial(kind, info, holder) {
-    holder.channel = await open[kind](info);
     try {
-      return { kind, channel: holder.channel, hello: await greet(holder.channel, info) };
+      const reply = await greet({ info, holder, open: () => open[kind](info) });
+      return { kind, channel: holder.channel, hello: reply };
     } catch (error) {
-      shut(holder.channel);
+      if (holder.channel !== null) shut(holder.channel);
       throw error;
     }
   }
@@ -296,15 +314,19 @@ export function createLink(options) {
     const info = await ensureDaemon();
     if (info === null) {
       failure = "the chat engine is not running";
+      const missing = !host.checking() && (await repair.missing(daemonDir(), tuning.launchMs));
+      outage = { reason: missing ? "not_installed" : "unanswered", alive: false };
       return null;
     }
-    for (const kind of await transportOrder()) {
+    for (const kind of await transportOrder(info)) {
       try {
         return await connectVia(kind, info);
       } catch (error) {
         failure = `${kind}: ${describe(error)}`;
+        if (error.code === IMPOSTOR) break;
       }
     }
+    outage = { reason: "unanswered", alive: true };
     return null;
   }
 
@@ -335,11 +357,14 @@ export function createLink(options) {
     if (entry === undefined) return;
     pending.delete(message.req);
     if (message.ev === "err") {
-      const { code, reason } = message;
-      entry.reject(Object.assign(linkError(code, message.message), reason && { reason }));
+      const { code, reason, where, terminal, chat } = message;
+      const refusal = reason && { reason, where, terminal, chat };
+      entry.reject(Object.assign(linkError(code, message.message), refusal));
       return;
     }
+    if (entry.op === "list" && entry.args.from) message.paged = true;
     TRACKERS[entry.op]?.(entry.args);
+    trouble.done(entry.op, entry.args);
     entry.resolve(message);
   }
 
@@ -360,8 +385,10 @@ export function createLink(options) {
       shut(current);
     let topics = [];
     try {
+      if (message.ev === "status" && message.state === "working") recovered(message.chat);
       topics = applyEvent(state, message);
       tails.observe(message);
+      if (message.moreChats === true && message.paged !== true) pages.follow(message.next);
     } catch (error) {
       failure = `bad ${String(message.ev)} event: ${describe(error)}`;
     }
@@ -369,7 +396,27 @@ export function createLink(options) {
     wake(topics);
   }
 
+  function recovered(chat) {
+    state.notice = null;
+    trouble.working(chat);
+    wake(clearNotice(state, chat));
+  }
+
+  function noted(op, args) {
+    if (op !== "bind") return send(op, args);
+    return send(op, args).then((reply) => {
+      wake(noteBound(state, args));
+      return reply;
+    });
+  }
+
   function request(op, args = {}) {
+    return noted(op, args).catch((error) => {
+      throw trouble.failed(op, args, error);
+    });
+  }
+
+  function send(op, args) {
     if (current === null || closed)
       return Promise.reject(linkError("link_down", "the chat engine link is down"));
     sequence += 1;
@@ -387,9 +434,10 @@ export function createLink(options) {
     };
     const channel = current;
     (async () => channel.send(message))().catch(abandon);
+    const limit = op === "send" ? tuning.sendMs : tuning.requestMs;
     host
-      .sleep(tuning.requestMs)
-      .then(() => abandon(linkError("timeout", `${op} got no answer in ${tuning.requestMs} ms`)));
+      .sleep(limit)
+      .then(() => abandon(linkError("timeout", `${op} got no answer in ${limit} ms`)));
     return result;
   }
 
@@ -400,6 +448,7 @@ export function createLink(options) {
   }
 
   function replay() {
+    presence.resend();
     for (const [chat, turns] of watched)
       request("watch", { chat, turns }).catch(dropWhenLost(watched, chat));
     tails.replay();
@@ -428,6 +477,7 @@ export function createLink(options) {
       watchChannel({
         sleep: (ms) => host.sleep(ms),
         ping: () => request("list"),
+        beat: () => safely("link", presence.resend),
         quiet: () => host.now() - heard >= tuning.pingMs,
         ended,
         intervalMs: tuning.pingMs,
@@ -521,6 +571,7 @@ export function createLink(options) {
 
   function restart() {
     if (closed) return;
+    repair.forget();
     nudged = true;
     nudge?.();
     if (current !== null) shut(current);
@@ -544,7 +595,14 @@ export function createLink(options) {
     ensureDaemon,
     run,
     restart,
+    restartEngine: repair.restartEngine,
+    restarting: repair.restarting,
+    restartWarning: repair.restartWarning,
     request,
+    declare: presence.declare,
+    dismissHeld: (chat) => wake(dismissEnded(state, chat)),
+    outage: () => (phase === "up" ? null : outage),
+    trouble,
     tails,
     lostAt: () => lostAt,
     next,

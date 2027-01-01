@@ -12,7 +12,7 @@ import { historyScope } from "./composer-link.js";
 import { usageOptions } from "./usage.js";
 import { progressProps } from "./progress.js";
 import { radioProps } from "./radio.js";
-import { engineBox } from "./engine-link.js";
+import { engineBox } from "./reason-card.js";
 
 /** @param {PokeCode} shell */
 export function agentActionProps(shell) {
@@ -39,6 +39,7 @@ export function sidebarProps(shell, rects) {
     harnesses: shell.game.harnesses?.(),
     names: terminalNames(shell),
     activeChat: shell.active().chat,
+    waiting: shell.held.waiting,
     onPeek: (rect) => {
       shell.peekRect = rect;
     },
@@ -80,6 +81,7 @@ export function chatProps(shell, rects) {
     composer: shell.composer,
     walker: shell.walker,
     askHub: shell.askHub,
+    held: shell.held.tabs,
     usage: usageOptions(shell),
     progress: progressProps(shell, active),
     radio: shell.page === "radio" ? radioProps(shell) : null,

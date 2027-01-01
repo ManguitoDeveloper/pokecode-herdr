@@ -1,5 +1,5 @@
+import { realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, normalize } from "node:path";
-import { clip } from "../../pokecode-cues.mjs";
 import { changePointer } from "./pointer.mjs";
 import { expandHome } from "./text.mjs";
 
@@ -8,19 +8,12 @@ const CHECKLIST_PATH = /\/(?:\.claude|\.agents\/state)\/human-plan\/([^/]+)\/CHE
 const PLAN_PATH = /\/(?:\.claude|\.agents\/state)\/plans\/([^/]+)\.md$/;
 const STATE_ROOT = /^(.*\/(?:\.claude|\.agents\/state))\//;
 const TEMPLATE_PLAN = "TEMPLATE";
-const APPROVAL =
-  /^(?:ok\b[\s,.:;!-]*)?(?:(?:approved?|aprobado|apruebo)(?![\p{L}\p{M}\p{N}_])|go(?: ahead(?![\p{L}\p{M}\p{N}_])|(?=[\s.!]*$)))/iu;
-const REFUSAL =
-  /\?|(?<![\p{L}\p{M}\p{N}_])(?:not|no|yet|but|wait|never|nothing|don['’]t|except|until|only|cancel|later|pero|espera|cuando|todavía|nunca)(?![\p{L}\p{M}\p{N}_])/iu;
-const SENTENCE_END = /[.!](?=\s|$)|\n/;
-const PASTED_BLOCK = /<pasted_content[^<>]{0,200}>[\s\S]*?(?:<\/pasted_content[^<>]{0,200}>|$)/gi;
-const PASTED_END = /<\/pasted_content[^<>]{0,200}>/gi;
 const PATH_MAX_CHARS = 4096;
 
 const isPathText = (value) =>
   typeof value === "string" && value !== "" && value.length <= PATH_MAX_CHARS;
 
-const bindingOf = (rawPath) => {
+export const bindingOf = (rawPath) => {
   if (!isPathText(rawPath)) return null;
   const path = normalize(expandHome(rawPath));
   if (!isAbsolute(path)) return null;
@@ -33,35 +26,84 @@ const bindingOf = (rawPath) => {
 
 const rootOf = (path) => STATE_ROOT.exec(path ?? "")?.[1];
 
-const sameRoot = (entry, path) => rootOf(entry.checklist ?? entry.plan) === rootOf(path);
+const folderId = (path) => {
+  try {
+    const { dev, ino } = statSync(path, { bigint: true });
+    return `${dev}:${ino}`;
+  } catch {
+    return path;
+  }
+};
 
-const withBinding = (pointer, { topic, field, path }, now) => {
-  const [first] = pointer.topics;
-  if (first?.topic === topic && first[field] === path) return null;
-  const known = pointer.topics.find((entry) => entry.topic === topic && sameRoot(entry, path));
+const sameRoot = (entry, path) => {
+  const known = rootOf(entry.checklist ?? entry.plan);
+  const root = rootOf(path);
+  return known === root || folderId(known) === folderId(root);
+};
+
+const realOf = (path) => {
+  try {
+    const real = realpathSync(path);
+    return bindingOf(real) ? real : path;
+  } catch {
+    return path;
+  }
+};
+
+const unlinked = (known, binding) => {
+  if (!known || rootOf(known.checklist ?? known.plan) === rootOf(binding.path))
+    return { known, binding };
+  return {
+    known: { ...known, checklist: realOf(known.checklist), plan: realOf(known.plan) },
+    binding: { ...binding, path: realOf(binding.path) },
+  };
+};
+
+const isWritten = (entry) => entry.by === "write";
+
+const isShadowed = (namesake, known, by) =>
+  by === "read" && !known && namesake !== undefined && isWritten(namesake);
+
+const placeOf = (topics, known, { by, written, topic }) => {
+  if (by === "read" && known && isWritten(known)) return topics.indexOf(known);
+  if (written) return 0;
+  return topics.filter((entry) => entry.topic !== topic && isWritten(entry)).length;
+};
+
+const isInPlace = (current, { topic, field, path }, written) =>
+  current?.topic === topic && current[field] === path && isWritten(current) === written;
+
+export const withBinding = (pointer, spelled, { by, at }) => {
+  const namesake = pointer.topics.find((entry) => entry.topic === spelled.topic);
+  const same = namesake && sameRoot(namesake, spelled.path) ? namesake : undefined;
+  if (isShadowed(namesake, same, by)) return null;
+  const { known, binding } = unlinked(same, spelled);
+  const { topic, field, path } = binding;
+  const written = by === "write" || Boolean(known && isWritten(known));
+  const place = placeOf(pointer.topics, same, { by, written, topic });
+  if (place >= TOPICS_MAX || isInPlace(pointer.topics[place], binding, written)) return null;
   const entry = {
     topic,
     checklist: known?.checklist ?? null,
     plan: known?.plan ?? null,
     [field]: path,
-    at: now,
+    at,
+    by: written ? "write" : "read",
   };
-  return {
-    ...pointer,
-    topics: [entry, ...pointer.topics.filter((item) => item.topic !== topic)].slice(0, TOPICS_MAX),
-  };
+  const others = pointer.topics.filter((item) => item.topic !== topic);
+  return { ...pointer, topics: others.toSpliced(place, 0, entry).slice(0, TOPICS_MAX) };
 };
 
-const bindPath = (event) => {
+const bindPath = (event, by) => {
   const binding = bindingOf(event.input.path);
   if (!binding) return;
-  changePointer(event, (pointer) => withBinding(pointer, binding, Date.now()));
+  changePointer(event, (pointer) => withBinding(pointer, binding, { by, at: Date.now() }));
 };
 
-export const onWrote = (event) => bindPath(event);
+export const onWrote = (event) => bindPath(event, "write");
 
 export const onRead = (event) => {
-  if (event.tool === "read" && !event.agentId) bindPath(event);
+  if (event.tool === "read" && !event.agentId) bindPath(event, "read");
 };
 
 export const onPlanMode = (event, adapter) => {
@@ -69,34 +111,10 @@ export const onPlanMode = (event, adapter) => {
   if (!isPathText(raw)) return;
   const path = normalize(expandHome(raw));
   if (dirname(path) !== adapter.planDir() || !path.endsWith(".md")) return;
-  const now = Date.now();
-  changePointer(event, (pointer) => {
-    const bound =
-      withBinding(pointer, { topic: basename(path, ".md"), field: "plan", path }, now) ?? pointer;
-    return { ...bound, approved: { at: now, via: "plan-mode", plan: path } };
-  });
-};
-
-const typedOf = (prompt) => clip(prompt).replace(PASTED_BLOCK, " ").replace(PASTED_END, " ").trim();
-
-const isApproval = (prompt) => {
-  if (typeof prompt !== "string") return false;
-  const typed = typedOf(prompt);
-  const said = APPROVAL.exec(typed);
-  if (!said) return false;
-  const [sentence] = typed.slice(said[0].length).split(SENTENCE_END, 1);
-  return !REFUSAL.test(sentence);
-};
-
-export const markApproval = (event) => {
-  if (!isApproval(event.prompt)) return;
-  changePointer(
-    event,
-    (pointer) => {
-      const plan = pointer.topics[0]?.plan ?? null;
-      if (!plan) return null;
-      return { ...pointer, approved: { at: Date.now(), via: "chat", plan } };
-    },
-    { create: false }
-  );
+  const at = Date.now();
+  const binding = { topic: basename(path, ".md"), field: "plan", path };
+  changePointer(event, (pointer) => ({
+    ...(withBinding(pointer, binding, { by: "write", at }) ?? pointer),
+    approved: { at, via: "plan-mode", plan: path },
+  }));
 };

@@ -26,12 +26,7 @@ import { resync } from "./resync.js";
 function refresh(view, cx, move) {
   view.move = move;
   if (move !== "pan") return cx.notify();
-  if (view.frameQueued) return;
-  view.frameQueued = true;
-  view.clock.after(PAN_FRAME_MS, (cx) => {
-    view.frameQueued = false;
-    cx.notify();
-  });
+  view.frameShot.queue((cx) => cx.notify(), PAN_FRAME_MS);
 }
 
 /** @param {PokeCodeView} view */

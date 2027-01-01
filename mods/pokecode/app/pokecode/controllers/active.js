@@ -4,8 +4,10 @@ import { bindIntents, provenTabs, resolveTabs } from "../../../shared/lib/sessio
 import { busyTabs, chatLeads as modelChatLeads } from "../pokecode.model.js";
 import { chatView, metasOf } from "../../../features/chat/chat.model.js";
 import { namesByTab, namesByTerminal } from "../../../features/terminal/utils/chat.js";
+import { markSpace } from "../../../shared/utils/waiting.js";
 import { adoptWaitingNames } from "./waiting-names.js";
 import { waitingEntries } from "./typed-wait.js";
+import { placeHeld } from "./held.js";
 
 /** @param {PokeCode} shell */
 export function active(shell) {
@@ -42,6 +44,7 @@ export function compute(shell) {
     previous: shell.sticky,
     now,
   });
+  shell.held = placeHeld(state, shell.sticky, allSpaces);
   const summaries = metasOf(state);
   const busy = busyTabs({
     helpers: shell.game.helpers(),
@@ -50,7 +53,7 @@ export function compute(shell) {
     metas: summaries,
   });
   const view = chatView({
-    space,
+    space: markSpace(space, shell.held.waiting),
     panes: allPanes,
     files,
     claude,

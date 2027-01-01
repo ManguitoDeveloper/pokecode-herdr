@@ -7,6 +7,7 @@ import { AgentView, tailArgs } from "../components/agent.view.js";
 import { SETTLE_DELAYS, TURNS } from "../chat.constants.js";
 import { freshUi, shownOf, statusKind } from "../chat.model.js";
 import { shownView } from "../utils/scope.js";
+import { safely } from "../../../shared/lib/io/safely.js";
 import { syncAsk } from "./asks.js";
 import { syncMedia } from "./media.js";
 import { fire } from "./request.js";
@@ -15,8 +16,10 @@ import { fire } from "./request.js";
 export function follow(chat, cx, topic) {
   cx.spawn(async (cx) => {
     while ((await nextOf(chat, topic)) !== null) {
-      chat.retain(cx);
-      chat.pulse.ensure();
+      safely("chat-loop", () => {
+        chat.retain(cx);
+        chat.pulse.ensure();
+      });
       if (chat.props.open) cx.notify();
     }
   });
@@ -32,7 +35,7 @@ function nextOf(chat, topic) {
 /** @param {Chat} chat */
 export function waitShown(chat) {
   const { link } = chat.props;
-  const chatId = chat.derive().chatId;
+  const chatId = safely("chat-loop", () => chat.derive().chatId) ?? null;
   if (!link || chatId === null) return chat.signal.wait();
   const armed =
     chat.pending?.chatId === chatId && !chat.pending.done ? chat.pending : arm(chat, link, chatId);

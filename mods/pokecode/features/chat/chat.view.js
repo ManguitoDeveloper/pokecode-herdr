@@ -14,12 +14,12 @@ import { composerHints, hintsFor } from "../../shared/utils/hints.js";
 import { menuPopup } from "../../shared/ui/menu-list.js";
 import { SIZES, TYPE } from "../../shared/theme/tokens.js";
 import { textOf } from "../../shared/ui/text.js";
-import { CHAT_ID, DOCKED_KINDS, FADE_IN } from "./chat.constants.js";
+import { CHAT_ID, COPY, FADE_IN } from "./chat.constants.js";
 import { bodyKind, pageDetail } from "./chat.model.js";
 import { BODY_BY_KIND } from "./chat.registry.js";
 import { renderChips } from "./components/chips.js";
 import { contextRow, pageLinks } from "./components/context-row.js";
-import { dock } from "./components/dock.js";
+import { chatArea } from "./components/dock.js";
 import { galleryView, historyDropdown, tabMenuDropdown } from "./components/overlays.js";
 import { transcript } from "./components/transcript.js";
 import { sweepSending } from "./controllers/asks.js";
@@ -100,8 +100,7 @@ function content(chat, view, paint) {
     items: view.items,
     readable: offersReader(chat.props.link, harnessIn(view).id),
   });
-  const docked = page === "chat" && DOCKED_KINDS.includes(kind);
-  const composed = composedFor(chat, view, kind);
+  const composed = composedFor(chat, view);
   const footer = footerOf(chat, view, kind, composed, view.terminal !== null);
   const note = boxNote(chat, view, kind, composed);
   handlers.composed?.(composed);
@@ -130,13 +129,7 @@ function content(chat, view, paint) {
         })
       )
     )
-    .child(
-      v_flex()
-        .flex_1()
-        .min_h_0()
-        .child(renderBody(chat, view, paint, kind))
-    )
-    .when(docked, (el) => el.child(shielded(dock(chat, view, paint))))
+    .child(chatArea(chat, view, paint, kind, () => renderBody(chat, view, paint, kind)))
     .when(note !== null, (el) => el.child(shielded(noteLine(paint, note))))
     .when(composed, (el) =>
       el.child(shielded(div().flex_none().px(DOCK_PAD).pb(DOCK_GAP).child(chat.props.composer)))
@@ -180,27 +173,27 @@ function contextMenu(chat, paint) {
 }
 
 /** @param {Chat} chat */
-function composedFor(chat, view, kind) {
+function composedFor(chat, view) {
   const { composer = null } = chat.props;
-  return composer !== null && takesMessages(chat, view, kind) && canType(harnessIn(view));
+  return composer !== null && takesMessages(chat, view) && canType(harnessIn(view));
 }
 
 /** @param {Chat} chat */
-function takesMessages(chat, view, kind) {
+function takesMessages(chat, view) {
   const { page = "chat" } = chat.props;
-  return (
-    page === "chat" && (view.chip?.kind === "chat" || view.terminal !== null) && kind !== "moved"
-  );
+  return page === "chat" && (view.chip?.kind === "chat" || view.terminal !== null);
 }
 
 /** @param {Chat} chat */
 function boxNote(chat, view, kind, composed) {
   const harness = harnessIn(view);
+  if (chat.props.state?.chatsPartial === true && (chat.props.page ?? "chat") === "chat")
+    return { id: "chat-partial", ink: "t3", text: COPY.partial };
   if (composed) {
     if (canAnswer(harness) || view.meta?.state !== "blocked") return null;
     return { id: "chat-asking", ink: "amber", text: askingText(harness) };
   }
-  if (canType(harness) || !takesMessages(chat, view, kind)) return null;
+  if (canType(harness) || !takesMessages(chat, view)) return null;
   return { id: "chat-elsewhere", ink: "t3", text: elsewhereText(harness.id) };
 }
 

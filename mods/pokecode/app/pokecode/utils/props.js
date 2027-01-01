@@ -3,6 +3,8 @@ import { shownLook } from "../controllers/look.js";
 import { historyScope, suggestionOf } from "../controllers/composer-link.js";
 import { chatIds, chatLeads } from "../controllers/active.js";
 import { radioPill } from "../controllers/radio.js";
+import { engineBox } from "../controllers/reason-card.js";
+import { heldKey } from "../controllers/held.js";
 import {
   chatParked,
   composerKey,
@@ -37,11 +39,7 @@ export function drawerArgs(shell, extra = { menu: false, entries: [], card: fals
 
 /** @param {PokeCode} shell */
 function noticesOf(shell, active) {
-  return [
-    shell.link.state.notice?.text ?? null,
-    shell.link.state.chats.get(active.chat)?.notice?.text ?? null,
-    shell.screenLimits.get(shell.watched)?.at ?? null,
-  ];
+  return [engineBox(shell, active), shell.screenLimits.get(shell.watched)?.at ?? null];
 }
 
 /** @param {PokeCode} shell */
@@ -72,9 +70,11 @@ export function signatureOf(shell, rects, active) {
     active.meta?.cwd ?? null,
     historyScope(active),
     shell.inbox.seq,
+    shell.openIssue?.reason ?? null,
     shell.dismissedTier,
     suggestionOf(shell, active),
     ...noticesOf(shell, active),
+    heldKey(shell),
     shell.dock,
     shell.swapping,
     chatIds(shell),

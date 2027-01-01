@@ -12,7 +12,7 @@ export const HEARTBEAT_MS = 1000;
  */
 
 /** @typedef {{ spec: TimerSpec, run: (cx: any, ms: number) => void, task: Task | null,
- *   armedMs: number | null }} Entry */
+ *   armedMs: number | null, due: number }} Entry */
 
 /** @type {Set<Entry>} */
 const registered = new Set();
@@ -46,6 +46,8 @@ export function createTimers(clock, focused = () => true) {
   /** @type {{ cancel: () => void } | null} */
   let heartbeat = null;
   let away = false;
+  /** @type {((cx: any, late: number) => void)[]} */
+  const listeners = [];
 
   /** @param {TimerSpec} spec */
   const wanted = (spec) => {
@@ -64,11 +66,13 @@ export function createTimers(clock, focused = () => true) {
     if (ms === entry.armedMs) return ms;
     entry.task?.cancel();
     entry.armedMs = ms;
+    entry.due = clock.now() + (ms ?? 0);
     entry.task =
       ms === null
         ? null
         : clock.every(ms, (cx) => {
             if (!live.has(entry)) return;
+            entry.due = clock.now() + ms;
             note(cx);
             const rate = sync(entry);
             if (rate === null) return;
@@ -90,8 +94,30 @@ export function createTimers(clock, focused = () => true) {
     }
   };
 
+  const repair = () => {
+    let worst = 0;
+    for (const entry of live) {
+      const late = entry.armedMs === null ? 0 : clock.overdue(entry.due, entry.armedMs);
+      if (late === 0) continue;
+      worst = Math.max(worst, late);
+      entry.task?.cancel();
+      entry.task = null;
+      entry.armedMs = null;
+      sync(entry);
+    }
+    return worst;
+  };
+
   const resume = () => {
+    repair();
     for (const entry of live) sync(entry);
+  };
+
+  /** @param {any} cx */
+  const beatOnce = (cx) => {
+    const late = repair();
+    resume();
+    for (const listen of listeners) listen(cx, late);
   };
 
   /** @param {Entry} entry */
@@ -111,12 +137,12 @@ export function createTimers(clock, focused = () => true) {
    */
   const every = (spec, run) => {
     /** @type {Entry} */
-    const entry = { spec, run, task: null, armedMs: null };
+    const entry = { spec, run, task: null, armedMs: null, due: 0 };
     live.add(entry);
     registered.add(entry);
     sync(entry);
     if (heartbeat === null && gated(spec))
-      heartbeat = every({ name: "heartbeat", ms: HEARTBEAT_MS, hidden: "keep" }, resume);
+      heartbeat = every({ name: "heartbeat", ms: HEARTBEAT_MS, hidden: "keep" }, beatOnce);
     return { cancel: () => drop(entry) };
   };
 
@@ -128,6 +154,11 @@ export function createTimers(clock, focused = () => true) {
     every,
     after: clock.after,
     resume,
+    repair,
+    /** @param {(cx: any, late: number) => void} listen */
+    onBeat: (listen) => {
+      listeners.push(listen);
+    },
     close,
     inventory: () => [...live].map(describe),
   };

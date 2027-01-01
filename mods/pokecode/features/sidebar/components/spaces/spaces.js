@@ -4,6 +4,7 @@ import { cursor, inFont, paintOf } from "../../../../shared/ui/bands.js";
 import { MOTION, SIZES, TYPE, withAlpha } from "../../../../shared/theme/tokens.js";
 import { gitTail } from "../../../../shared/lib/git/git.js";
 import { pulsing } from "../../../../shared/ui/pulse.js";
+import { waitingMark, waitingName } from "../../../../shared/ui/waiting-mark.js";
 import { dropMark, statusDot, tileFill } from "./spaces.model.js";
 
 const ICON_DIR = "mods/workspace-chrome";
@@ -31,6 +32,8 @@ const PULSE = {
 };
 
 function statusMark(row, paint) {
+  if (row.status === "blocked")
+    return div().absolute().right(-3).bottom(-3).child(waitingMark(paint));
   const dot = statusDot(row.status);
   if (!dot) return null;
   return div()
@@ -143,6 +146,9 @@ function pointer(el, row, model, handlers) {
   const mark = dropMark(model.drag, model.all, row);
   const lifted = model.drag.pressed === row.id && model.drag.over !== row.id;
   return el
+    .role("button")
+    .accessibility_label(waitingName(row.name, row.status === "blocked"))
+    .aria_selected(row.active === true)
     .when(lifted, (node) => node.opacity(PRESSED_OPACITY))
     .when(mark !== null, (node) => node.child(dropLine(mark, model.paint)))
     .on_mouse_down("left", (_event, cx) => {

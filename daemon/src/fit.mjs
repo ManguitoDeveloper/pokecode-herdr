@@ -1,6 +1,8 @@
+import { fitAsk } from "./askfit.mjs";
 import { LIMITS } from "./protocol.mjs";
 
-const ENVELOPE_BYTES = 1024;
+export const ENVELOPE_BYTES = 1024;
+const ROW_TEXT_LIMITS = Object.freeze([16384, 4096, 1024, 256]);
 
 const bytes = (value) => Buffer.byteLength(JSON.stringify(value));
 
@@ -28,11 +30,40 @@ function fitList(event, limit) {
   return { ...event, items: items.slice(first), more: event.more || first > 0 };
 }
 
+const cutRow = (row, key, max) => {
+  if (!(row[key]?.length > max)) return row;
+  return { ...row, [key]: `${row[key].slice(0, max).toWellFormed()}…`, cut: true };
+};
+
+function rowsThatFit(rows, room) {
+  let left = room;
+  return rows.filter((row) => {
+    const size = bytes(row) + 1;
+    if (size > left) return false;
+    left -= size;
+    return true;
+  });
+}
+
+export function fitRows(fields, list, text, limit = LIMITS.LINE_BYTES - ENVELOPE_BYTES) {
+  if (bytes(fields) <= limit) return fields;
+  let rows = fields[list];
+  for (const max of ROW_TEXT_LIMITS) {
+    rows = fields[list].map((row) => cutRow(row, text, max));
+    const cut = { ...fields, [list]: rows, cut: true };
+    if (bytes(cut) <= limit) return cut;
+  }
+  const room = limit - bytes({ ...fields, [list]: [], cut: true });
+  return { ...fields, [list]: rowsThatFit(rows, room), cut: true };
+}
+
 const FITTERS = {
+  ask: fitAsk,
   snapshot: fitList,
   page: fitList,
   item: (event, limit) => ({ ...event, item: fitItem(event.item, limit - ENVELOPE_BYTES) }),
   patch: () => null,
+  queue: (event, limit) => fitRows(event, "queued", "text", limit),
 };
 
 export function fit(event, limit = LIMITS.LINE_BYTES - 1) {

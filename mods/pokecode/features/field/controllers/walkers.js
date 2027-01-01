@@ -1,3 +1,4 @@
+import { createBatch } from "../../../shared/lib/clock/one-shot.js";
 import { createPool } from "../../../shared/utils/retained-pool.js";
 import { WalkerView } from "../components/walker-layer.js";
 import { walking } from "../utils/bodies.js";
@@ -35,30 +36,27 @@ function dress(slot, { cut, cutAt, mark }) {
   delete slot.mark;
 }
 
-/** @param {(ms: number, run: (cx: import("gpui-kit").AsyncContext) => void) => unknown} after */
-export function createWalkers(after) {
+/**
+ * @param {(ms: number, run: (cx: import("gpui-kit").AsyncContext) => void) => unknown} after
+ * @param {Parameters<typeof createBatch>[1]} [watch]
+ */
+export function createWalkers(after, watch) {
   const slots = new Map();
-  const dirty = new Set();
   const fresh = new Set();
   const sigs = new Map();
   const pool = createPool(WalkerView, {
     onDrop: (key) => {
       slots.delete(key);
-      dirty.delete(key);
+      batch.delete(key);
       sigs.delete(key);
     },
   });
-  let queued = false;
+  const batch = createBatch(after, watch, (cx, key) => {
+    const entity = pool.entity(key);
+    if (entity !== null) cx.notify(entity);
+  });
+  let emptied = false;
   let rim = new Set();
-
-  function flush(cx) {
-    queued = false;
-    for (const key of dirty) {
-      const entity = pool.entity(key);
-      if (entity !== null) cx.notify(entity);
-    }
-    dirty.clear();
-  }
 
   function slotOf(key) {
     if (!slots.has(key)) {
@@ -90,6 +88,8 @@ export function createWalkers(after) {
     sync(cx, herd, now, fx = [], flags = STILL) {
       const wanted = new Map();
       const result = { looked: false, rimmed: false };
+      if (emptied) pool.sync(cx, new Map());
+      emptied = false;
       fresh.clear();
       const want = (kind, key, sig, hops) => {
         const id = keyOf({ kind, key });
@@ -130,6 +130,7 @@ export function createWalkers(after) {
       slot.hop = item.hop ?? 0;
       slot.springs = item.springs ?? false;
       dress(slot, item);
+      batch.retry();
       const look = lookKey(item);
       if (slot.look === look) return [entity];
       slot.look = look;
@@ -137,13 +138,14 @@ export function createWalkers(after) {
       slot.width = item.width;
       slot.height = item.height;
       if (fresh.delete(key)) return [entity];
-      dirty.add(key);
-      if (!queued) {
-        queued = true;
-        after(0, flush);
-      }
+      batch.add(key);
       return [entity];
     },
+    reset() {
+      batch.reset();
+      emptied = true;
+    },
+    retry: batch.retry,
     size: pool.size,
   };
 }

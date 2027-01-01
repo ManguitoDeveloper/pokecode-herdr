@@ -26,11 +26,6 @@ export const COPY = Object.freeze({
     text: "Open Claude Code to work on this space.",
     action: "New Claude Code tab",
   },
-  engineDown: {
-    title: "Chat engine not connected",
-    text: (reason) =>
-      `${reason[0].toUpperCase()}${reason.slice(1)}. Choose "Restart chat engine" in the sidebar. If that does not help, see Troubleshooting in INSTALL.md.`,
-  },
   terminal: {
     title: "Terminal tab",
     show: "Show terminal",
@@ -75,6 +70,16 @@ export const COPY = Object.freeze({
     text: "Click a creature on the map to see what it is doing.",
   },
   earlier: "Load earlier",
+  partial: "Some chats are not listed yet.",
+  lostAnswer: {
+    sent: "The chat engine restarted and this answer was lost.",
+    unsent: "The chat engine restarted before your message reached Claude. Send it again.",
+    again: "Put my message in the message box",
+    queued: (count) =>
+      count === 1
+        ? "1 waiting message was dropped too. Send it again."
+        : `${count} waiting messages were dropped too. Send them again.`,
+  },
   start: "Start of conversation",
   fresh: (count) => `↓ ${count} new ${count === 1 ? "message" : "messages"}`,
   blocked: { label: "Blocked", text: "needs your answer", action: "Show request" },

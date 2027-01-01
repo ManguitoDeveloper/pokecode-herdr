@@ -19,21 +19,26 @@ import { touch } from "./frame.js";
 import { shownLook } from "./look.js";
 
 /** @param {PokeCode} shell */
+function stillQueued(shell, due) {
+  return due !== null && shell.clock.overdue(due) === 0;
+}
+
+/** @param {PokeCode} shell */
 export function queueGlass(shell) {
-  if (!shell.ready || shell.glassQueued) return;
-  shell.glassQueued = true;
+  if (!shell.ready || stillQueued(shell, shell.glassDue)) return;
+  shell.glassDue = shell.clock.now();
   shell.cx.timer.after(MOTION.glassSyncMs, () => {
-    shell.glassQueued = false;
+    shell.glassDue = null;
     syncGlass(shell);
   });
 }
 
 /** @param {PokeCode} shell */
 export function queueDock(shell) {
-  if (!shell.ready || shell.dockQueued) return;
-  shell.dockQueued = true;
+  if (!shell.ready || stillQueued(shell, shell.dockDue)) return;
+  shell.dockDue = shell.clock.now();
   shell.cx.timer.after(MOTION.glassSyncMs, () => {
-    shell.dockQueued = false;
+    shell.dockDue = null;
     publishDock(shell);
   });
 }

@@ -1,5 +1,12 @@
 /** @import PokeCodeView from "../view.js" */
-import { CLOSE_MS, OPEN_MS, begin, open, phase } from "../../../features/transition/transition.js";
+import {
+  CLOSE_MS,
+  OPEN_MS,
+  begin,
+  open,
+  phase,
+  swapLate,
+} from "../../../features/transition/transition.js";
 import { retarget } from "../../../features/field/controllers/world.js";
 import { repaints } from "../../../features/transition/utils/battle.js";
 import { WIPE_TICK_MS } from "../view.constants.js";
@@ -54,6 +61,20 @@ export function startWipe(view, cx, now) {
   view.wipe = next;
   view.clock.after(CLOSE_MS, (cx) => swap(view, next.at, cx));
   repaintWipe(view);
+  return true;
+}
+
+/** @param {PokeCodeView} view */
+export function dropWipe(view) {
+  view.wipeTick?.cancel();
+  view.wipeTick = null;
+  view.wipe = null;
+}
+
+/** @param {PokeCodeView} view */
+export function dropLostWipe(view) {
+  if (swapLate(view.wipe, view.clock) === 0) return false;
+  dropWipe(view);
   return true;
 }
 

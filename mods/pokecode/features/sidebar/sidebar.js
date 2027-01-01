@@ -14,6 +14,7 @@ import {
   window,
 } from "herdr";
 import { exec, hc, watchFolder } from "../../shared/lib/io/commands.js";
+import { createClock } from "../../shared/lib/clock/clock.js";
 import { createViewTimers } from "../../shared/lib/clock/timers.js";
 import { uiPath } from "../../shared/assets/assets.js";
 import {
@@ -32,6 +33,7 @@ import { timed } from "../../shared/lib/io/stats.js";
 import { MOTION, SIZES, TYPE, glassFill } from "../../shared/theme/tokens.js";
 import { createRepoWatch, readGit } from "../../shared/lib/git/git.js";
 import { spinning } from "../../shared/ui/pulse.js";
+import { markAgents, markSpace } from "../../shared/utils/waiting.js";
 import {
   IDLE_DRAG,
   buildSpaces,
@@ -93,7 +95,7 @@ const IDLE_TICK_MS = 1000;
 const TICK_MS = 250;
 const GIT_MAX_AGE_MS = 60_000;
 const GIT_AT_ONCE = 6;
-const RESTART_GAP_MS = 1500;
+const RESTART_ARMED_MS = 10000;
 const SPACES_SHARE = 0.38;
 const SPACES_MIN = SIZES.sidebar.spaceRow * 3;
 const PAD_X = 8;
@@ -127,7 +129,7 @@ export function linkLabel(link) {
 
 const DOWN_LABELS = new Set(["link: down", "link: off"]);
 
-export function footerModel(agentList, link, restarting = false) {
+export function footerModel(agentList, link, restarting = false, armed = false) {
   const local = agentList.filter(
     (agent) => !String(agent.address ?? agent.terminal ?? "").includes("/")
   ).length;
@@ -146,9 +148,9 @@ export function footerModel(agentList, link, restarting = false) {
       icon: restarting ? "spinner" : "restart",
       busy: restarting,
       alert: DOWN_LABELS.has(linkLabel(link)),
-      label: "Restart chat engine",
-      meta: linkLabel(link),
-      action: "restart",
+      label: armed ? "Press again to restart" : "Restart chat engine",
+      meta: armed ? null : linkLabel(link),
+      action: restarting ? null : "restart",
     },
   ];
 }
@@ -256,6 +258,16 @@ function footerIcon(entry, paint) {
     );
 }
 
+function restartNote(text, paint) {
+  return inFont(div(), paint.fonts.body)
+    .id("sidebar-restart-warning")
+    .px(FOOTER_PAD_X)
+    .py(PAD_Y)
+    .text_size(TYPE.body.meta)
+    .text_color(paint.t.red)
+    .child(text);
+}
+
 function footerRow(entry, paint, handlers) {
   return h_flex()
     .id(`sidebar-${entry.key}`)
@@ -296,7 +308,7 @@ function footerRow(entry, paint, handlers) {
 export class Sidebar extends View {
   init(props, cx) {
     this.props = props ?? {};
-    this.marks = createMarks(cx);
+    this.marks = createMarks(cx, createClock({ visible: () => window()?.visible }));
     this.drag = IDLE_DRAG;
     this.peek = false;
     this.rows = [];
@@ -317,6 +329,8 @@ export class Sidebar extends View {
     this.agentRows = new Map();
     this.agentTotal = [];
     this.restarting = false;
+    this.armed = 0;
+    this.arms = 0;
     this.agentSelected = null;
     this.agentFocus = cx.focus_handle();
     this.menuFocus = cx.focus_handle();
@@ -340,6 +354,7 @@ export class Sidebar extends View {
     const tick = (task) => this.tick(task);
     const machines = (task) => this.refreshMachines(task);
     const age = (task) => task.notify();
+    this.timers.onBeat(() => this.marks.retry());
     this.timers.every(
       {
         name: "sidebar.tick",
@@ -536,14 +551,30 @@ export class Sidebar extends View {
 
   restartEngine(cx) {
     const link = this.props.link;
-    if (!link || this.restarting) return;
+    if (!link || this.restarting || link.restarting()) return;
+    if (link.restartWarning() !== null && this.armed === 0) {
+      this.arm(cx);
+      return;
+    }
+    this.armed = 0;
     this.restarting = true;
     cx.notify();
     cx.spawn(async (task) => {
-      await link.request("shutdown", {}).catch(() => null);
-      await task.sleep(RESTART_GAP_MS);
-      await link.ensureDaemon().catch(() => null);
+      await link.restartEngine().catch(() => null);
       this.restarting = false;
+      task.notify();
+    });
+  }
+
+  arm(cx) {
+    this.arms += 1;
+    const mine = this.arms;
+    this.armed = mine;
+    cx.notify();
+    cx.spawn(async (task) => {
+      await task.sleep(RESTART_ARMED_MS);
+      if (this.armed !== mine) return;
+      this.armed = 0;
       task.notify();
     });
   }
@@ -634,9 +665,9 @@ export class Sidebar extends View {
       width,
       link,
       chats: link?.summaries?.() ?? [],
-      spaces: spaces(),
+      spaces: spaces().map((space) => markSpace(space, this.props.waiting ?? [])),
       panes: panes(),
-      agents: agents(),
+      agents: markAgents(agents(), this.props.waiting),
       machines: machines(),
       machineList: this.machineList,
     });
@@ -807,7 +838,9 @@ export class Sidebar extends View {
 
   footer(ctx) {
     const { paint } = ctx;
-    const entries = footerModel(this.agentTotal, ctx.link, this.restarting);
+    const busy = this.restarting || ctx.link?.restarting?.() === true;
+    const warning = this.armed === 0 ? null : (ctx.link?.restartWarning() ?? null);
+    const entries = footerModel(this.agentTotal, ctx.link, busy, warning !== null);
     if (ctx.compact) {
       const add = entries.find((entry) => entry.action === "add-machine");
       return v_flex()
@@ -825,6 +858,7 @@ export class Sidebar extends View {
       .px(PAD_X)
       .pt(PAD_Y)
       .pb(PAD_X)
+      .when(warning !== null, (el) => el.child(restartNote(warning, paint)))
       .children(entries.map((entry) => footerRow(entry, paint, this.handlers)));
   }
 

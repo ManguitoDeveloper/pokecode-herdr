@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { DEFAULT_TYPE } from "../../core/config.mjs";
 import { readRecords } from "../../core/files.mjs";
+import { isSessionId } from "../../core/ids.mjs";
 import { cappedPrompt } from "./caps.mjs";
 import { failed, inputOf, kindOf, launchedOf } from "./tools.mjs";
 import { lastReply, lastTypedStep, typedUnanswered } from "./transcript.mjs";
@@ -142,8 +143,9 @@ const helperEvents = (payload, store) => {
 
 export const normalize = (payload, env, store) => {
   const name = payload?.hookEventName;
-  if (!payload?.conversationId || !Object.hasOwn(LEAD_EVENTS, name)) return null;
+  if (!Object.hasOwn(LEAD_EVENTS, name)) return null;
   const root = payload.rootConversationId || payload.conversationId;
+  if (![root, payload.conversationId].every(isSessionId)) return null;
   if (root !== payload.conversationId) return helperEvents(payload, store);
   return LEAD_EVENTS[name](payload, store);
 };

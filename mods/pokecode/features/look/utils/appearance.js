@@ -28,10 +28,14 @@ async function attempt(mode, deps, path) {
 export async function followLook(mode, deps) {
   if (deps.readOnlyHerdr) return false;
   const path = `${deps.home}/${SETTINGS_FILE}`;
+  let thrown = null;
   for (let tries = 0; tries < ATTEMPTS; tries += 1) {
     try {
       return (await attempt(mode, deps, path)) === "written";
-    } catch {}
+    } catch (error) {
+      thrown = error;
+    }
   }
+  deps.failed?.(thrown);
   return false;
 }

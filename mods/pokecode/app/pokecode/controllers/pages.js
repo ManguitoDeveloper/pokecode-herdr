@@ -7,6 +7,7 @@ import { unpickable, guestReason } from "./guest.js";
 import { apply, save, touch } from "./frame.js";
 import { setBench } from "./bench.js";
 import { composerProps } from "./composer-link.js";
+import { noteChoice } from "./held-state.js";
 
 /** @param {PokeCode} shell */
 export function setChat(shell, open) {
@@ -26,6 +27,7 @@ export function showPage(shell, page) {
   if (page !== "chat") cancelVoice(shell);
   shell.page = page;
   shell.ui = { ...shell.ui, open: true, page };
+  noteChoice(shell, "page", "open");
   if (page === "radio") sendInbox(shell, "radio-focus");
   apply(shell);
 }

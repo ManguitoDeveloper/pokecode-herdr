@@ -1,5 +1,5 @@
 export const NO_LINK = "The chat engine is not connected";
-const RESTART = "Restart the chat engine to see this list";
+const RESTART = "Restart chat engine to see this list";
 
 const FAILURE_BY_REASON = Object.freeze({
   not_found: "Antigravity was not found on this computer",

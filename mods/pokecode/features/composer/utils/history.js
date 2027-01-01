@@ -7,14 +7,12 @@ function caretAt(range) {
   return range.start;
 }
 
-export function canRecallUp(text, range) {
+export function canRecallUp(text, range, browsing) {
   if (text === "") return true;
   const caret = caretAt(range);
-  return caret !== null && !text.slice(0, caret).includes("\n");
+  return caret === 0 || (browsing && caret === text.length);
 }
 
-export function canStepDown(text, range, browsing) {
-  if (!browsing) return false;
-  const caret = caretAt(range);
-  return caret !== null && !text.slice(caret).includes("\n");
+export function canRecallDown(text, range) {
+  return text === "" || caretAt(range) === text.length;
 }

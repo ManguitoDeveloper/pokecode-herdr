@@ -1,3 +1,5 @@
+import { isHeldKey, noteAsked, noteEnded } from "./held-cards.js";
+
 export const RECENT_CHATS = 6;
 const MAX_CHANGES = 50;
 const MAX_HIDDEN = 100;
@@ -27,11 +29,13 @@ export function createChatState() {
     quotas: new Map(),
     usage: null,
     hello: null,
+    chatsPartial: false,
     notice: null,
     hidden: new Map(),
     recent: [],
     evicted: [],
     changes: [],
+    ended: new Map(),
   };
 }
 
@@ -118,9 +122,12 @@ function recordChange(state, before, after) {
   if (state.changes.length > MAX_CHANGES) state.changes.shift();
 }
 
-function loadSummaries(state, chats) {
+const PASSING_FIELDS = Object.freeze(["lost", "background"]);
+
+function loadSummaries(state, chats, { partial = false } = {}) {
   const known = new Set();
   const topics = ["status"];
+  if (!partial) state.chatsPartial = false;
   for (const summary of chats) {
     const entry = ensure(state, summary.chat);
     const before = entry.meta;
@@ -131,7 +138,7 @@ function loadSummaries(state, chats) {
     topics.push(topicOf(summary.chat));
   }
   for (const id of state.summaries.keys()) {
-    if (!known.has(id)) state.summaries.delete(id);
+    if (!partial && !known.has(id)) state.summaries.delete(id);
   }
   return topics;
 }
@@ -158,7 +165,8 @@ function applyHello(state, event) {
   if (event.limits) state.limits = event.limits;
   else if (state.limits?.account !== event.account?.id) state.limits = null;
   for (const entry of state.chats.values()) change(entry, { asks: [] });
-  return [...loadSummaries(state, event.chats ?? []), "limits"];
+  const partial = event.moreChats === true;
+  return [...loadSummaries(state, event.chats ?? [], { partial }), "limits"];
 }
 
 function applyStatus(state, event) {
@@ -167,11 +175,21 @@ function applyStatus(state, event) {
   const entry = ensure(state, fields.chat);
   const before = entry.meta;
   entry.meta = { ...before, ...fields };
+  for (const field of PASSING_FIELDS) if (!(field in fields)) delete entry.meta[field];
   entry.rev += 1;
   if (NEW_TURN_STATES.has(fields.state)) entry.suggestion = null;
   state.summaries.set(fields.chat, entry.meta);
   recordChange(state, before, entry.meta);
   return ["status", topicOf(fields.chat)];
+}
+
+export function noteBound(state, { chat, tab }) {
+  const entry = state.chats.get(chat);
+  if (!entry?.meta) return [];
+  entry.meta = { ...entry.meta, tab };
+  entry.rev += 1;
+  state.summaries.set(chat, entry.meta);
+  return ["status", topicOf(chat)];
 }
 
 function noteHidden(state, kind) {
@@ -210,7 +228,9 @@ function applyPage(state, event) {
 }
 
 function withoutQueued(items, user) {
-  const at = items.findIndex((item) => item.type === "queued" && item.text === user.text);
+  const same = (item) =>
+    item.cut === true ? user.text?.startsWith(item.text.slice(0, -1)) : item.text === user.text;
+  const at = items.findIndex((item) => item.type === "queued" && same(item));
   if (at === -1 || user.type !== "user") return;
   items.splice(at, 1);
 }
@@ -265,14 +285,17 @@ function applyAsk(state, event) {
   const entry = ensure(state, event.chat);
   const asks = entry.asks.filter((ask) => ask.id !== event.ask.id);
   change(entry, { asks: [...asks, event.ask] });
-  return [topicOf(event.chat)];
+  const held = isHeldKey(event.chat) ? noteAsked(state, event.chat) : [];
+  return [topicOf(event.chat), ...held];
 }
 
 function applyAsked(state, event) {
   const entry = chatOf(state, event.chat);
-  if (!entry.asks.some((ask) => ask.id === event.id)) return [];
+  const gone = entry.asks.find((ask) => ask.id === event.id);
+  if (gone === undefined) return [];
   change(entry, { asks: entry.asks.filter((ask) => ask.id !== event.id) });
-  return [topicOf(event.chat)];
+  const held = isHeldKey(event.chat) ? noteEnded(state, event.chat, gone, event) : [];
+  return [topicOf(event.chat), ...held];
 }
 
 function applyActivity(state, event) {
@@ -304,7 +327,10 @@ function applySuggest(state, event) {
 
 function applyReply(state, event) {
   const topics = [];
-  if (Array.isArray(event.chats)) topics.push(...loadSummaries(state, event.chats));
+  if (Array.isArray(event.chats)) {
+    const partial = event.moreChats === true || event.paged === true;
+    topics.push(...loadSummaries(state, event.chats, { partial }));
+  }
   if (Array.isArray(event.days)) {
     state.usage = {
       days: event.days,

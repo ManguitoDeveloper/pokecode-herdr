@@ -1,10 +1,15 @@
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import net from "node:net";
-import { PROTOCOL_VERSION } from "./protocol.mjs";
-import { LOOPBACK } from "./server.mjs";
+import { runsAsEngine } from "./engine-process.mjs";
+import { takeLock } from "./lock.mjs";
+import { LOOPBACK, listenerProof } from "./server.mjs";
 
 export const SIGNALS = Object.freeze(["SIGTERM", "SIGINT", "SIGHUP"]);
 
-const PROBE_REPLIES = ["hello", "err"];
+const REPLY_CHARS = 4096;
+const LOCK_FILE = "engine.lock";
+const LOCK_POLL_MS = 100;
+const LOCK_WAIT_MS = 6000;
 
 /** @type {(...args: any[]) => any} */
 const noop = () => {};
@@ -26,9 +31,12 @@ export function pidAlive(pid) {
   }
 }
 
-function isDaemonReply(line) {
+function isProof(line, token, nonce) {
   try {
-    return PROBE_REPLIES.includes(JSON.parse(line).ev);
+    const { ev, proof } = JSON.parse(line);
+    const expected = Buffer.from(listenerProof(token, nonce));
+    const given = Buffer.from(String(proof));
+    return ev === "proof" && given.length === expected.length && timingSafeEqual(given, expected);
   } catch {
     return false;
   }
@@ -36,6 +44,7 @@ function isDaemonReply(line) {
 
 export function probeDaemon({ port, token }, { timeoutMs = 1000, host = LOOPBACK } = {}) {
   return new Promise((resolve) => {
+    const nonce = randomBytes(16).toString("hex");
     const socket = net.connect({ host, port });
     let buffer = "";
     const timer = setTimeout(() => finish(false), timeoutMs);
@@ -46,15 +55,12 @@ export function probeDaemon({ port, token }, { timeoutMs = 1000, host = LOOPBACK
       resolve(answered);
     }
 
-    socket.on("connect", () => {
-      socket.write(
-        `${JSON.stringify({ op: "hello", v: PROTOCOL_VERSION, token, client: "pokecoded-probe" })}\n`
-      );
-    });
+    socket.on("connect", () => socket.write(`${JSON.stringify({ op: "prove", nonce })}\n`));
     socket.on("data", (chunk) => {
       buffer += chunk;
       const end = buffer.indexOf("\n");
-      if (end !== -1) finish(isDaemonReply(buffer.slice(0, end)));
+      if (end !== -1) return finish(isProof(buffer.slice(0, end), token, nonce));
+      if (buffer.length > REPLY_CHARS) finish(false);
     });
     socket.on("error", () => finish(false));
     socket.on("close", () => finish(false));
@@ -89,7 +95,10 @@ export function createLifecycle({
   exit = (code) => process.exit(code),
   probe = probeDaemon,
   alive = pidAlive,
+  runs = runsAsEngine,
   log = noop,
+  lock = takeLock,
+  lockWaitMs = LOCK_WAIT_MS,
 }) {
   const busy = [];
   const closers = [];
@@ -97,16 +106,36 @@ export function createLifecycle({
   let idleSince = null;
   let cancelSchedule = noop;
   let stopping = null;
+  let unlock = noop;
+
+  async function takeOver() {
+    await state.ensure();
+    const until = Date.now() + lockWaitMs;
+    for (;;) {
+      const release = lock(state.pathOf(LOCK_FILE));
+      if (release !== null) return release;
+      const record = await state.readDaemon();
+      const running = record !== null && alive(record.pid);
+      if (running || Date.now() >= until)
+        throw new AlreadyRunning(record ?? { pid: null, port: null });
+      await new Promise((resolve) => setTimeout(resolve, LOCK_POLL_MS));
+    }
+  }
 
   async function acquire() {
+    unlock = await takeOver();
     const record = await state.readDaemon();
     if (record === null || record.pid === pid || !alive(record.pid)) return;
-    if (await probe(record)) throw new AlreadyRunning(record);
+    if (!(await probe(record)) && !(await runs(record))) return;
+    unlock();
+    throw new AlreadyRunning(record);
   }
 
   function publish(fields) {
-    return state.writeDaemon({ ...fields, pid, started: now() });
+    return state.writeDaemon({ ...fields, proves: 1, pid, started: now() });
   }
+
+  const unpublish = () => state.removeDaemon(pid);
 
   function addBusy(isBusy) {
     busy.push(isBusy);
@@ -134,11 +163,12 @@ export function createLifecycle({
     await Promise.race([runClosers(reason), limit.promise]);
     limit.cancel();
     try {
-      await state.removeDaemon(pid);
+      await unpublish();
       await state.flush();
     } catch (error) {
       log(`state cleanup failed: ${error.message}`);
     }
+    unlock();
     exit(0);
     return reason;
   }
@@ -171,5 +201,5 @@ export function createLifecycle({
     check();
   }
 
-  return { acquire, publish, addBusy, onShutdown, shutdown, check, watch };
+  return { acquire, publish, unpublish, addBusy, onShutdown, shutdown, check, watch };
 }

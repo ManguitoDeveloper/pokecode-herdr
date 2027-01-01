@@ -13,6 +13,18 @@ import { pulsing } from "../../../shared/ui/pulse.js";
 import { ITEM_GAP } from "./cards.js";
 import { textButton } from "./buttons.js";
 
+const PRESS_KEYS = new Set(["enter", "space"]);
+
+function reachable(paint, action) {
+  const button = textButton(paint, action);
+  if (action.disabled) return button;
+  return button.tab_stop(true).on_key_down((event, cx) => {
+    if (!PRESS_KEYS.has(event.keystroke ?? event.key)) return;
+    cx.stop_propagation();
+    action.press(cx);
+  });
+}
+
 export function stateCard(paint, { art = null, title, text = null, actions = [] }) {
   const { t, fonts } = paint;
   return v_flex()
@@ -36,7 +48,7 @@ export function stateCard(paint, { art = null, title, text = null, actions = [] 
           .justify_center()
           .gap(8)
           .pt(4)
-          .children(actions.map((action) => textButton(paint, action)))
+          .children(actions.map((action) => reachable(paint, action)))
       )
     );
 }

@@ -5,7 +5,8 @@ import { playRadioAll, toggleRadio, refreshRadio } from "./controllers/radio.js"
 import { openKindPicker, toggleMenu } from "./controllers/menu.js";
 import { toggleBench } from "./controllers/bench.js";
 import { newClaudeTab } from "./controllers/chats.js";
-import { toggleTerminal, askClaude } from "./controllers/terminal-tabs.js";
+import { toggleTerminal } from "./controllers/terminal-tabs.js";
+import { askClaude } from "./controllers/open-chat.js";
 import { toggleUsage } from "./controllers/usage.js";
 import { toggleProgress } from "./controllers/progress.js";
 import { nextSidebar } from "./pokecode.model.js";

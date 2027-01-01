@@ -10,22 +10,26 @@ import {
 } from "../../../features/terminal/controllers/screen-log.js";
 import { DEFAULT_ID, capable, harnessOf } from "../../../shared/lib/harness/harness.js";
 import { isClaudePane } from "../../../features/terminal/utils/chat.js";
-import {
-  TRUST_TAB,
-  SIGN_IN_TAB,
-  engineBox as modelEngineBox,
-  trustBox,
-} from "../pokecode.model.js";
+import { TRUST_TAB, SIGN_IN_TAB } from "../pokecode.model.js";
 import { noop } from "../utils/noop.js";
 import { touch } from "./frame.js";
 import { guestAt } from "./guest.js";
+import { expectTerminal } from "./terminal-once.js";
+
+const OPENS_TAB = new Set(["tab.new", "space.new"]);
 
 /** @param {PokeCode} shell */
 export function makeWrite(shell, readOnly) {
   const base = herdrWriter(run, readOnly);
   const write = (name, args) => {
-    const intent =
-      name === "tab.new" ? newIntent({ args, spaces: knownSpaces(shell), now: Date.now() }) : null;
+    const intent = OPENS_TAB.has(name)
+      ? newIntent({
+          args,
+          spaces: knownSpaces(shell),
+          now: Date.now(),
+          newSpace: name === "space.new",
+        })
+      : null;
     const written = base(name, args);
     if (written !== false && intent !== null) shell.intents = [...shell.intents, intent];
     return written;
@@ -139,23 +143,20 @@ export function retryLink(shell) {
 export function trustFolder(shell) {
   const folder = shell.active().meta?.cwd;
   const target = { name: TRUST_TAB.name, argv: [...TRUST_TAB.argv], focus: true };
-  shell.write("tab.new", folder ? { ...target, folder } : target);
+  if (shell.write("tab.new", folder ? { ...target, folder } : target) !== false)
+    expectTerminal(shell, target.name);
 }
 
 /** @param {PokeCode} shell */
 export function signIn(shell) {
-  shell.write("tab.new", { name: SIGN_IN_TAB.name, argv: [...SIGN_IN_TAB.argv], focus: true });
+  const target = { name: SIGN_IN_TAB.name, argv: [...SIGN_IN_TAB.argv], focus: true };
+  if (shell.write("tab.new", target) !== false) expectTerminal(shell, target.name);
 }
 
 /** @param {PokeCode} shell */
 export function dismissEngine(shell) {
   shell.link.state.notice = null;
   const { chat } = shell.active();
+  shell.link.trouble.drop(chat);
   if (chat !== null) shell.link.dismiss(chat);
-}
-
-/** @param {PokeCode} shell */
-export function engineBox(shell, active = shell.active()) {
-  const entry = shell.link.state.chats.get(active.chat);
-  return modelEngineBox(shell.link.state.notice) ?? trustBox(entry?.notice, active.meta?.state);
 }

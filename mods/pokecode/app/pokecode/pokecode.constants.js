@@ -9,6 +9,7 @@ export const RECONCILE_TICKS = 8;
 export const MENU_FOCUS_MS = 30;
 
 export const FOCUS_CLAIM_MS = 2000;
+export const RESEND_MS = 1000;
 
 export const PANEL_GAP = 6;
 

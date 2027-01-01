@@ -16,6 +16,9 @@ BLUR_RADIUS = 4
 BLUR_BRIGHTNESS = 0.88
 BLUR_SATURATION = 0.85
 MAX_MB = 300
+MIN_AGE_HOURS = 12
+HARD_MB = 600
+ACTIVE_HOURS = 2
 CACHE_NAME = "levels"
 PNG = {"compress_level": 1}
 WEBP = {"lossless": True, "quality": 100, "method": 4, "exact": True}
@@ -108,7 +111,7 @@ def tree_bytes(path):
 
 def tree_recency(path):
     times = [max(info.st_atime, info.st_mtime) for info in (item.lstat() for item in tree_files(path))]
-    return max(times, default=0.0)
+    return max([path.lstat().st_mtime, *times])
 
 
 def scale_chunks(root, rel, factor, out, chunk=CHUNK):
@@ -193,7 +196,7 @@ def remove_unit(unit):
     unit.unlink()
 
 
-def prune(cache, max_mb=MAX_MB):
+def prune(cache, max_mb=MAX_MB, min_age_hours=MIN_AGE_HOURS, hard_mb=HARD_MB):
     cache = Path(os.path.realpath(cache))
     if not cache.is_dir() or cache.name != CACHE_NAME:
         raise ValueError(f"not a level cache folder: {cache}")
@@ -201,9 +204,12 @@ def prune(cache, max_mb=MAX_MB):
     units.sort(key=lambda unit: unit[0])
     total = sum(size for _, size, _ in units)
     budget = int(max_mb * 1024 * 1024)
+    ceiling = max(budget, int(hard_mb * 1024 * 1024))
+    young = time.time() - min_age_hours * 3600
+    active = time.time() - ACTIVE_HOURS * 3600
     removed = 0
-    for _, size, unit in units[:-1]:
-        if total <= budget:
+    for recency, size, unit in units[:-1]:
+        if total <= budget or (recency > young and (total <= ceiling or recency > active)):
             break
         if not inside(unit, cache):
             continue
@@ -234,7 +240,7 @@ def command_blur(args):
 
 
 def command_prune(args):
-    return prune(args.dir, args.max_mb)
+    return prune(args.dir, args.max_mb, args.min_age_hours, args.hard_mb)
 
 
 def parser():
@@ -264,6 +270,8 @@ def parser():
     clean = sub.add_parser("prune")
     clean.add_argument("--dir", required=True)
     clean.add_argument("--max-mb", type=float, default=MAX_MB)
+    clean.add_argument("--min-age-hours", type=float, default=MIN_AGE_HOURS)
+    clean.add_argument("--hard-mb", type=float, default=HARD_MB)
     clean.set_defaults(run=command_prune)
     return top
 

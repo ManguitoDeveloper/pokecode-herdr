@@ -3,9 +3,6 @@ import { spaces, panes, home, notify } from "herdr";
 import { exec } from "../../../shared/lib/io/commands.js";
 import {
   freshTab,
-  NEW_CHAT_NAME,
-  bindChat,
-  handoffTab,
   moveToTerminal,
   bringBack as resumeChat,
 } from "../../../features/chat/utils/tabs.js";
@@ -22,77 +19,70 @@ import { historyScope, defaultCwd } from "./composer-link.js";
 import { apply, save, touch } from "./frame.js";
 import { savedSpace } from "./menu-choice.js";
 import { holdName } from "./waiting-names.js";
+import { claimMove, dropMoveClaim } from "./move-claim.js";
 import { reopenInTab } from "./reopen.js";
+import { goToChatTab, openEngineChat, startChat } from "./open-chat.js";
+import { dropIssue, raiseIssue } from "./open-issue.js";
+import { elsewhereTab, runningTab } from "./reason-card.js";
+import { expectTerminal } from "./terminal-once.js";
+
+const RUNNING_IN_TAB = "This chat is running in another tab, so nothing was sent.";
+const BUSY_SESSION = "This chat is busy, so nothing was sent. Try again soon.";
+const NOT_MOVED =
+  "This chat changed or is still working, so it did not move to a terminal. Try again.";
+const ALREADY_MOVING = "This chat is already opening in a terminal.";
+
+const refusedBusy = (error) => error.code === "busy" && !error.reason;
 
 /** @param {PokeCode} shell */
-export function newClaudeTab(shell) {
+async function wantedChat(shell, scope) {
   const space = activeSpace();
-  openTab(
-    shell,
-    freshTab({
-      cwd: startFolder(space, historyScope(shell.active()).cwd, panes()),
-      space: space?.id ?? null,
-    })
-  );
+  const active = shell.active();
+  const cwd =
+    scope?.cwd ??
+    startFolder(space, active.terminal?.cwd ?? historyScope(active).cwd, panes()) ??
+    defaultCwd();
+  const wanted = { cwd, space: scope?.space ?? space?.id ?? null };
+  const plan = defaultTabPlan({
+    args: { folder: cwd, space: wanted.space },
+    saved: savedSpace(),
+    spaces: spaces(),
+    panes: panes(),
+    home: home(),
+  });
+  if (plan?.kind === "tab") return { cwd: plan.args.folder, space: plan.args.space };
+  if (plan?.kind === "space" && (await isFolder(exec, plan.folder)))
+    return { cwd: plan.folder, newSpace: true };
+  return wanted;
 }
 
-/** @param {PokeCode} shell */
-export function openSession(shell, args) {
-  if (args.resume && args.harness) {
-    const space = localSpace(shell);
-    if (space !== null) reopenInTab(shell, args, { space, openTab, showTab });
+/**
+ * @param {PokeCode} shell
+ * @param {{ cwd?: string, space?: string | null } | null} [scope]
+ */
+export function newClaudeTab(shell, scope = null) {
+  const space = activeSpace();
+  if (space !== null && space.machine !== null) {
+    const cwd = scope?.cwd ?? startFolder(space, shell.active().terminal?.cwd, panes());
+    openTab(shell, freshTab({ cwd, space: space.id }));
     return;
   }
-  if (args.resume) {
-    resumeInTab(shell, args);
-    return;
-  }
+  const from = shell.active().tab;
   shell.cx.spawn(async (task) => {
-    const space = activeSpace();
-    if (space === null || space.machine !== null) {
-      fail(shell, new Error(NO_LOCAL_SPACE));
-      return;
-    }
-    const cwd = args.cwd ?? defaultCwd();
-    const title = args.title ?? NEW_CHAT_NAME;
-    try {
-      const reply = await shell.link.request("open", {
-        cwd,
-        ...(args.title ? { title: args.title } : {}),
-      });
-      const bound = shell.link.summaries().map((chat) => chat.tab);
-      const tab = await bindChat(
-        shell.write,
-        spaces,
-        { chat: reply.chat, space: space.id, name: title },
-        { sleep: (ms) => shell.cx.sleep(ms), bound }
-      );
-      if (tab !== null) await shell.link.request("bind", { chat: reply.chat, tab });
-      shell.page = "chat";
-      shell.ui = { ...shell.ui, open: true, page: "chat" };
-      apply(shell);
-    } catch (error) {
-      fail(shell, error);
-    }
+    await openEngineChat(shell, { ...(await wantedChat(shell, scope)), from });
     task.notify();
   });
 }
 
 /** @param {PokeCode} shell */
-function resumeInTab(shell, args) {
-  const space = activeSpace();
-  if (space === null || space.machine !== null) {
-    fail(shell, new Error(NO_LOCAL_SPACE));
+export function openSession(shell, args) {
+  const space = localSpace(shell);
+  if (space === null) return;
+  if (args.resume) {
+    reopenInTab(shell, args, { space, openTab, showTab });
     return;
   }
-  const tab = handoffTab({
-    session: args.resume,
-    cwd: args.cwd ?? defaultCwd(),
-    name: args.title ?? NEW_CHAT_NAME,
-    space: space.id,
-  });
-  if (tab === null) return;
-  openTab(shell, tab);
+  startChat(shell, { cwd: args.cwd ?? defaultCwd(), space: space.id, title: args.title });
 }
 
 function localSpace(shell) {
@@ -146,14 +136,50 @@ function fail(shell, error) {
 }
 
 /** @param {PokeCode} shell */
-export function moveChat(shell, chip) {
+export function moveChat(shell, chip, { warned = false } = {}) {
+  if (shell.closing.has(chip.chat)) return;
   const meta = shell.link.state.chats.get(chip.chat)?.meta ?? null;
+  const running = runningTab(shell, meta);
+  if (running !== null) {
+    goToChatTab(shell, running.tab);
+    return;
+  }
+  const card = { tab: chip.tab ?? shell.active().tab, chat: chip.chat, title: chip.title };
+  if (!warned && meta?.background > 0) {
+    if (chip.tab) goToChatTab(shell, chip.tab);
+    raiseIssue(shell, { ...card, reason: "background" });
+    return;
+  }
+  if (!claimMove(chip.chat)) {
+    fail(shell, new Error(ALREADY_MOVING));
+    return;
+  }
   const space = activeSpace();
+  const waiting = raiseIssue(shell, { ...card, reason: "moving" });
+  shell.closing.add(chip.chat);
   moveToTerminal({
     request: (op, args) => shell.link.request(op, args),
     write: shell.write,
     chat: { chat: chip.chat, cwd: meta?.cwd, name: chip.title, space: space?.id },
-  }).catch((error) => fail(shell, error));
+  })
+    .then((args) => {
+      if (!args) return dropMoveClaim(chip.chat);
+      expectTerminal(shell, args.name);
+    })
+    .catch((error) => {
+      dropMoveClaim(chip.chat);
+      fail(shell, refusedBusy(error) ? new Error(NOT_MOVED) : error);
+    })
+    .finally(() => {
+      shell.closing.delete(chip.chat);
+      dropIssue(shell, waiting);
+    });
+}
+
+/** @param {PokeCode} shell */
+export function screenCommandIssue(shell, chat, command, args) {
+  const title = shell.link.state.chats.get(chat)?.meta?.title;
+  raiseIssue(shell, { reason: "screen", chat, title, command, args });
 }
 
 /** @param {PokeCode} shell */
@@ -184,14 +210,35 @@ export function renameChat(shell, chat) {
 }
 
 /** @param {PokeCode} shell */
-export function bringBack(shell, chat) {
+function leaveFor(shell, tab, from) {
+  if (shell.active().tab === from) goToChatTab(shell, tab);
+  return new Error(RUNNING_IN_TAB);
+}
+
+/** @param {PokeCode} shell */
+export async function wakeChat(shell, chat) {
+  const from = shell.active().tab;
   const meta = shell.link.state.chats.get(chat)?.meta ?? null;
+  const running = runningTab(shell, meta);
+  if (running !== null) throw leaveFor(shell, running.tab, from);
   const cwd = meta?.cwd ?? defaultCwd();
   const request = (op, args) => shell.link.request(op, args);
-  resumeChat({ request, chat, session: meta?.session ?? null, cwd })
-    .then((reply) => {
-      if (reply === null) return request("open", { chat, cwd });
-      return reply;
-    })
-    .catch((error) => fail(shell, error));
+  try {
+    const reply = await resumeChat({ request, chat, session: meta?.session ?? null, cwd });
+    if (reply === null) await request("open", { chat, cwd });
+    dropMoveClaim(chat);
+  } catch (error) {
+    const tab = elsewhereTab(shell, error);
+    if (tab !== null) throw leaveFor(shell, tab, from);
+    if (refusedBusy(error)) throw new Error(BUSY_SESSION);
+    throw error;
+  }
+}
+
+/** @param {PokeCode} shell */
+export function bringBack(shell, chat) {
+  wakeChat(shell, chat).catch((error) => {
+    if (error.message === RUNNING_IN_TAB || shell.link.trouble.of(chat) !== null) return;
+    fail(shell, error);
+  });
 }

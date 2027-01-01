@@ -1,7 +1,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { FILE_MODE, TERMINALS } from "./config.mjs";
-import { ensurePrivateDirs, readJson, remove, writeJson } from "./files.mjs";
+import { FILE_MODE, ROOT, TERMINALS } from "./config.mjs";
+import { ensurePrivateDirs, isLink, readJson, remove, writeJson } from "./files.mjs";
 import { safe, sessionLock } from "./ids.mjs";
 import { withLock } from "./lock.mjs";
 import { leadTranscript } from "./say.mjs";
@@ -32,7 +32,7 @@ const endTerminal = (path, session) =>
 
 export const noteTerminal = (event) => {
   const name = safe(process.env.HC_TERMINAL_ID);
-  if (!name || !event.sessionId || event.agentId) return;
+  if (!name || !event.sessionId || event.agentId || [ROOT, TERMINALS].some(isLink)) return;
   const path = join(TERMINALS, `${name}.json`);
   if (event.harness === UNRECORDED_HARNESS) return remove(path);
   if (event.event === "session-end") return endTerminal(path, event.sessionId);

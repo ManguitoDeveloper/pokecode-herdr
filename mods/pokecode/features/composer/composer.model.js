@@ -86,7 +86,7 @@ export const ATTACH_KEY = "pokecode.attach";
 export const FILE_TOKEN = "file:";
 export const LINK_TOKEN = "link:";
 export const IMAGE_TOKEN = "image:";
-const DISABLED_STATES = new Set(["starting", "closed", "terminal"]);
+const ASLEEP_STATES = new Set(["closed", "terminal"]);
 export const EFFORT_OFF = "Set effort in the terminal";
 const BUSY_TIP = "Still applying the last change";
 
@@ -315,7 +315,11 @@ export function linkToken(url, title) {
 }
 
 export function sendBlocked(meta) {
-  return DISABLED_STATES.has(meta?.state);
+  return meta?.state === "starting";
+}
+
+export function isAsleep(meta) {
+  return ASLEEP_STATES.has(meta?.state);
 }
 
 export function escapeAction({ working, empty }) {

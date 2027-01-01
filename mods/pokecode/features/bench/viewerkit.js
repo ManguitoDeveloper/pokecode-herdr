@@ -2,6 +2,7 @@ import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { appHome, readTextFile } from "herdr";
 import { pulsing } from "../../shared/ui/pulse.js";
+import { safely } from "../../shared/lib/io/safely.js";
 import { BENCH_CACHE, BENCH_TOOLS } from "./benchmodel.js";
 import { pressed, typed } from "./chrome.js";
 import { LOADING_PULSE } from "./theme.js";
@@ -260,7 +261,7 @@ export function fileFollower({ watch, path }) {
         state.current = watch(folder);
         const changed = await state.current;
         if (changed.length === 0) return;
-        if (changed.includes(folder) || changed.includes(path)) await onChange();
+        if (changed.includes(folder) || changed.includes(path)) await safely("file", onChange);
       }
     } catch {
       state.stopped = true;

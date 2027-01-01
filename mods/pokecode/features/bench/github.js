@@ -3,9 +3,11 @@ import { Scrollbar, Textarea, TextareaState, TextView, h_flex, v_flex } from "gp
 import { appHome, checking, readTextFile } from "herdr";
 import { exec } from "../../shared/lib/io/commands.js";
 import { glyphIn } from "../../shared/assets/assets.js";
+import { onCreatures } from "../../shared/lib/sprites/sprites.js";
 import { hpTrack, pixelNumber } from "../../shared/ui/hp-bar/hp-bar.js";
 import { BAR_PX, pixelDigits } from "../../shared/ui/hp-bar/hp-bar.model.js";
 import { pulsing } from "../../shared/ui/pulse.js";
+import { dropText, trackText } from "../../shared/ui/text-focus.js";
 import { prRef } from "./refs.js";
 import { cursor, headerBand, pocketChips, pressed, typed } from "./chrome.js";
 import { isMenuKey } from "./contextmenu.js";
@@ -44,6 +46,7 @@ import {
   truncatedFiles,
 } from "./ghmodel.js";
 import { createRowScroll, revealRow, rowList } from "./rowlist.js";
+import { Wake } from "./wake.js";
 import { LOADING_PULSE, Look } from "./theme.js";
 import { followLifecycle, registerClose, windowActive } from "./lifecycle.js";
 
@@ -211,6 +214,9 @@ class Pokedex extends View {
     this.store = storeOf(props);
     this.task = cx;
     if (checking()) return;
+    this.wake = new Wake();
+    this.wake.start(cx);
+    this.unhear = onCreatures(() => this.wake.notify());
     if (this.ownsLook) this.look.onLook(cx);
     cx.spawn(async (task) => {
       await this.store.loadAssets(readTextFile, appHome());
@@ -241,6 +247,8 @@ class Pokedex extends View {
   stop() {
     this.stopped = true;
     this.ticker?.cancel();
+    this.unhear?.();
+    this.wake?.stop();
     if (this.ownsLook) this.look.stop();
   }
 
@@ -726,8 +734,10 @@ class PokedexEntry extends Pokedex {
     this.reviewEvent = FIRST_EVENT;
     this.review = IDLE_REVIEW;
     this.body = TextareaState.new({ placeholder: "Write a comment", rows: 3 });
-    this.body.on("focus", (_event, task) => this.setTyping(true, task));
-    this.body.on("blur", (_event, task) => this.setTyping(false, task));
+    trackText(this.body, {
+      changed: (on, task) => this.setTyping(on, task),
+      shown: () => this.shown !== false && this.page === "reviews",
+    });
     if (checking()) return;
     if (this.options.focused === true) this.grabFocus();
     cx.spawn((task) => this.load(task, false));
@@ -756,8 +766,13 @@ class PokedexEntry extends Pokedex {
     this.body.set_value("");
   }
 
+  setVisible(visible) {
+    this.shown = visible;
+  }
+
   async close(cx) {
     await super.close(cx);
+    dropText(this.body);
     this.body.release();
   }
 

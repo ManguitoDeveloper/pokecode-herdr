@@ -12,6 +12,8 @@ const clamp = (ask, to) => Math.min(Math.max(0, to), Math.max(0, pageCount(ask) 
 
 export const pageOf = (state) => clamp(state.ask, state.page ?? 0);
 
+export const onLastPage = (state) => pageOf(state) === Math.max(0, pageCount(state.ask) - 1);
+
 export function isAnswered(form, q, otherText) {
   if (form.other[q] === true && otherText === "") return false;
   return (form.picks[q] ?? []).length > 0 || form.other[q] === true;

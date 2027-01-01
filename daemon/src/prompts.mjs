@@ -1,9 +1,11 @@
 import { appendFile, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+import { ENVELOPE_BYTES } from "./fit.mjs";
+import { LIMITS } from "./protocol.mjs";
 
 export const PROMPT_CAP = 500;
 export const PROMPT_TEXT_MAX = 20000;
-const PROMPT_LIST_DEFAULT = 100;
+const PROMPT_REPLY_BYTES = LIMITS.LINE_BYTES - ENVELOPE_BYTES;
 
 function parseEntries(raw) {
   const entries = [];
@@ -30,6 +32,17 @@ function mergeNewestFirst(own, others, limit) {
   for (const row of merged) {
     if (kept.at(-1)?.text !== row.text) kept.push(row);
     if (kept.length >= limit) break;
+  }
+  return kept;
+}
+
+function withinReply(rows) {
+  let room = PROMPT_REPLY_BYTES;
+  const kept = [];
+  for (const row of rows) {
+    room -= Buffer.byteLength(JSON.stringify(row)) + 1;
+    if (room < 0) break;
+    kept.push(row);
   }
   return kept;
 }
@@ -100,7 +113,7 @@ export function createPrompts({ file, readers = new Map(), cap = PROMPT_CAP, now
         return true;
       });
     },
-    list(cwd, limit = PROMPT_LIST_DEFAULT, sources = ["pokecode"]) {
+    list(cwd, limit = PROMPT_CAP, sources = ["pokecode"]) {
       return enqueue(async () => {
         await load();
         const own = entries
@@ -110,9 +123,9 @@ export function createPrompts({ file, readers = new Map(), cap = PROMPT_CAP, now
         const asked = [...readers.values()].filter(
           (reader) => sources.includes(reader.id) && reader.readPrompts
         );
-        if (asked.length === 0) return own.slice(0, limit);
+        if (asked.length === 0) return withinReply(own.slice(0, limit));
         const others = await Promise.all(asked.map((reader) => reader.readPrompts(cwd)));
-        return mergeNewestFirst(own, others.flat(), limit);
+        return withinReply(mergeNewestFirst(own, others.flat(), limit));
       });
     },
   };

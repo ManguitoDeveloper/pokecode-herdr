@@ -1,8 +1,8 @@
 import { readTextFile } from "herdr";
 import { writeFile } from "fs/promises";
 import { exec as hostExec } from "../../shared/lib/io/commands.js";
+import { sha256Hex } from "../../shared/utils/sha256.js";
 import { parseColor } from "./theme.js";
-import { sha256Hex } from "./mermaidhash.js";
 import { cacheRoot, ensureCache, toolsRoot, runArgv } from "./viewerkit.js";
 
 /** @public */

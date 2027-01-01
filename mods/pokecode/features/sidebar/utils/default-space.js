@@ -239,8 +239,8 @@ export function startupPlan({ launch, saved, spaces, panes = [], home = "" }) {
   return { kind: "open", folder };
 }
 
-export function startupReady(spaces, machines, waited) {
+export function startupReady(spaces, machines, waited, unread = false) {
   if (waited >= SETTLE_WAIT_SECONDS) return true;
-  if (spaces.length === 0) return false;
+  if (unread || spaces.length === 0) return false;
   return machines.every((machine) => machine.layout !== "loading");
 }

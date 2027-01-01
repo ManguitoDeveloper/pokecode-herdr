@@ -1,5 +1,6 @@
 import { transcriptSession } from "../lib/sessions/chat-names.js";
 import { STALE_AFTER_MS } from "../utils/last-seen.js";
+import { safely } from "../lib/io/safely.js";
 import { clearNotice, isTailKey, quietTail, topicOf } from "./chat-state.js";
 import { rearmDelay } from "./tail-rearm.js";
 
@@ -331,9 +332,9 @@ export function createTailFollow(
     for (let at = 0; tail === current;) {
       at = await current.link.next(topicOf(current.key), at);
       if (at === null || tail !== current) return;
-      onItems(task);
+      safely("tail", () => onItems(task));
       task.notify();
-      ensureTick(current);
+      safely("tail", () => ensureTick(current));
     }
   }
 

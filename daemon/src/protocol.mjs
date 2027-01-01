@@ -1,6 +1,7 @@
 export const PROTOCOL_VERSION = 1;
 
 export const OPS = Object.freeze([
+  "prove",
   "hello",
   "list",
   "open",
@@ -13,6 +14,9 @@ export const OPS = Object.freeze([
   "interrupt",
   "dequeue",
   "answer",
+  "hold",
+  "presence",
+  "withdraw",
   "model",
   "effort",
   "mode",
@@ -34,6 +38,7 @@ export const OPS = Object.freeze([
 ]);
 
 export const EVENTS = Object.freeze([
+  "proof",
   "hello",
   "ok",
   "err",
@@ -45,6 +50,7 @@ export const EVENTS = Object.freeze([
   "delta",
   "ask",
   "asked",
+  "held",
   "activity",
   "suggest",
   "account",
@@ -69,7 +75,7 @@ export const ITEM_KINDS = Object.freeze([
   "error",
 ]);
 
-const STATUSES = Object.freeze([
+export const STATUSES = Object.freeze([
   "starting",
   "idle",
   "working",
@@ -110,7 +116,7 @@ export const LIMITS = Object.freeze({
   MAX_TAILS: 4,
   MAX_FILES: 200,
   MAX_COMMANDS: 100,
-  POOL: 3,
+  POOL: 8,
 });
 
 const TOOL_SUMMARY_FIELDS = Object.freeze({
@@ -147,11 +153,12 @@ export const CHAT_SUMMARY_FIELDS = Object.freeze([
 export const TOKEN_FIELDS = Object.freeze(["input", "output", "cacheRead", "cacheWrite", "total"]);
 
 const OP_SHAPES = {
+  prove: { required: { nonce: "string" } },
   hello: {
     required: { v: "number", token: "string", client: "string" },
     optional: { nonce: "string" },
   },
-  list: {},
+  list: { optional: { from: "number" } },
   open: { required: { cwd: "string" }, optional: { chat: "id", resume: "id", title: "string" } },
   bind: { required: { chat: "string", tab: "string" } },
   watch: { required: { chat: "string" }, optional: { turns: "number" } },
@@ -159,7 +166,7 @@ const OP_SHAPES = {
   more: { required: { chat: "string", before: "string", turns: "number" } },
   send: {
     required: { chat: "string", text: "string" },
-    optional: { images: "array", files: "array" },
+    optional: { images: "array", files: "array", id: "id" },
   },
   bash: { required: { chat: "string", command: "string" } },
   interrupt: { required: { chat: "string" } },
@@ -174,6 +181,12 @@ const OP_SHAPES = {
       mode: "string",
     },
   },
+  hold: {
+    required: { event: "string", tool: "string", session: "string", input: "object" },
+    optional: { pane: "string", tab: "string" },
+  },
+  presence: { required: { open: "boolean", front: "boolean" }, optional: { terminals: "array" } },
+  withdraw: { required: { session: "string" }, optional: { tool: "string", input: "object" } },
   model: { required: { chat: "string", model: "string" } },
   effort: { required: { chat: "string", level: "string" } },
   mode: { required: { chat: "string", mode: "string" } },
@@ -201,6 +214,7 @@ const OP_SHAPES = {
 };
 
 export const EVENT_SHAPES = {
+  proof: { required: { proof: "string" } },
   hello: {
     required: {
       v: "number",
@@ -211,12 +225,18 @@ export const EVENT_SHAPES = {
       chats: "array",
       limits: "object?",
     },
-    optional: { proof: "string", harnesses: "array" },
+    optional: { proof: "string", harnesses: "array", moreChats: "boolean", next: "number" },
   },
   ok: { required: { req: "number" } },
   err: {
     required: { code: ERROR_CODES, message: "string" },
-    optional: { req: "number", reason: "string" },
+    optional: {
+      req: "number",
+      reason: "string",
+      where: ["herdr", "outside", "engine"],
+      terminal: "string",
+      chat: "string",
+    },
   },
   status: {
     required: {
@@ -234,6 +254,7 @@ export const EVENT_SHAPES = {
       queued: "number",
       tokens: "object",
     },
+    optional: { lost: "object", background: "number", space: "string", tab: "string" },
   },
   snapshot: {
     required: { chat: "string", items: "array", more: "boolean" },
@@ -244,7 +265,11 @@ export const EVENT_SHAPES = {
   patch: { required: { chat: "string", id: "string", fields: "object" } },
   delta: { required: { chat: "string", id: "string", text: "string" } },
   ask: { required: { chat: "string", ask: "object" } },
-  asked: { required: { chat: "string", id: "string" } },
+  asked: {
+    required: { chat: "string", id: "string" },
+    optional: { why: "string", by: ["you", "other"] },
+  },
+  held: { required: { req: "number", chat: "string", ask: "string", ms: "number" } },
   activity: { required: { chat: "string", activity: "object" } },
   suggest: { required: { chat: "string", text: "string" } },
   account: { required: { account: "object" } },

@@ -33,16 +33,17 @@ function terminalPanes(panes, tab) {
 }
 
 function tabsOf(spaces, id) {
-  return spaces.find((space) => space.id === id)?.tabs ?? [];
+  const wanted = id === null ? spaces : spaces.filter((space) => space.id === id);
+  return wanted.flatMap((space) => space.tabs);
 }
 
-export function newIntent({ args, spaces, now }) {
+export function newIntent({ args, spaces, now, newSpace = false }) {
   const harness = sessionArgv(args?.argv);
   if (harness === null) return null;
-  const space = args.space ?? spaces.find((entry) => entry.active)?.id ?? null;
-  if (space === null) return null;
+  const space = newSpace ? null : (args.space ?? spaces.find((entry) => entry.active)?.id ?? null);
+  if (space === null && !newSpace) return null;
   const known = tabsOf(spaces, space).map((tab) => tab.id);
-  const name = args.name ?? null;
+  const name = (newSpace ? args.tab : args.name) ?? null;
   const resumed = resumedBy(harness, args.argv);
   return { space, name, known, at: now, tab: null, ...harnessField(harness), ...resumed };
 }
@@ -195,33 +196,37 @@ const couldRun = (program, harness) => {
   return program?.key === undefined || harnessOf(harness).programKeys.includes(program.key);
 };
 
-const unproven = ({ address, harness, source }, panes) =>
-  Boolean(harness) &&
-  source === SOURCES.intent &&
-  panes.some((pane) => pane.terminal === address && couldRun(pane.program, harness));
+const ended = ({ address, harness }, pane, claude) =>
+  !claude.files.has(address) && !couldRun(pane.program, harness);
 
-function settled(entry, proof, panes, now) {
+function settled(entry, proof, panes, claude, now) {
   if (proof !== null) return { identity: merged(entry.identity, proof), lostAt: null };
-  if (unproven(entry.identity, panes)) return { identity: entry.identity, lostAt: null };
-  const present = panes.some((pane) => pane.terminal === entry.identity.address);
-  if (!present) return null;
+  const pane = panes.find((candidate) => candidate.terminal === entry.identity.address);
+  if (pane === undefined) return null;
+  if (!ended(entry.identity, pane, claude)) return { identity: entry.identity, lostAt: null };
   const lostAt = entry.lostAt ?? now;
   if (now - lostAt >= LOST_MS) return null;
   return { identity: entry.identity, lostAt };
 }
 
-function entryFor(held, proof, panes, now) {
-  if (held !== undefined) return settled(held, proof, panes, now);
+function entryFor(held, proof, panes, claude, now) {
+  if (held !== undefined) return settled(held, proof, panes, claude, now);
   if (proof === null) return null;
   return { identity: proof, lostAt: null };
+}
+
+function markUsed(entry, tab) {
+  if (entry.identity.source !== SOURCES.intent || !tab.working_since) return entry;
+  return { ...entry, identity: { ...entry.identity, used: true } };
 }
 
 export function resolveTabs({ tabs, panes, files, claude, intents, previous, now }) {
   const next = new Map();
   for (const tab of tabs) {
     const proof = proofOf({ tab: tab.id, panes, files, claude, intents, now });
-    const entry = entryFor(previous.get(tab.id), proof, terminalPanes(panes, tab.id), now);
-    if (entry !== null) next.set(tab.id, entry);
+    const own = terminalPanes(panes, tab.id);
+    const entry = entryFor(previous.get(tab.id), proof, own, claude, now);
+    if (entry !== null) next.set(tab.id, markUsed(entry, tab));
   }
   return next;
 }

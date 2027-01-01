@@ -30,7 +30,7 @@ import {
 } from "../composer.model.js";
 import { EDITS } from "../composer.registry.js";
 import { contentOf, messageOf, rangeOf, tokensOf } from "../utils/edits.js";
-import { inTerminal, remember } from "./draft.js";
+import { inTerminal, refuse, remember } from "./draft.js";
 import { pasteDir } from "./requests.js";
 
 /** @param {Composer} composer */
@@ -175,12 +175,24 @@ export function removeAttachment(composer, item, cx) {
 }
 
 /** @param {Composer} composer */
+function whenShown(composer, chat, work) {
+  if (composer.props.chat === chat) {
+    work();
+    return;
+  }
+  composer.late.set(chat, [...(composer.late.get(chat) ?? []), work]);
+}
+
+/** @param {Composer} composer */
 export function attachGuarded(composer, paths, cx, add) {
   const refs = refsOf(paths.map((path) => fileRef({ path })));
+  const { chat } = composer.props;
   cx.spawn(async (task) => {
     const { allowed, notices } = await composer.pathGuard.attachable(refs);
-    for (const ref of allowed) add(ref.path);
-    if (notices.length > 0) composer.error = refusedNotice(notices);
+    whenShown(composer, chat, () => {
+      for (const ref of allowed) add(ref.path);
+    });
+    if (notices.length > 0) refuse(composer, chat, refusedNotice(notices));
     composer.dirty = true;
     task.notify();
   });
@@ -194,21 +206,25 @@ export function drop(composer, paths, cx) {
 }
 
 /** @param {Composer} composer */
+function addPasted(composer, paths, own, cx) {
+  for (const path of paths.filter((entry) => entry.startsWith(own))) addImage(composer, path);
+  const files = paths.filter((entry) => !entry.startsWith(own));
+  if (files.length > 0) attachGuarded(composer, files, cx, (path) => attachPath(composer, path));
+}
+
+/** @param {Composer} composer */
 export function pasteImage(composer, cx) {
   if (composer.images.length >= MAX_ATTACHMENTS) return;
   composer.counter += 1;
   const id = `${Date.now()}-${composer.counter}`;
+  const { chat } = composer.props;
+  const dir = pasteDir(composer);
   cx.spawn(async (task) => {
     try {
-      const dir = pasteDir(composer);
       const paths = await readClipboardImages({ exec, dir, id });
-      const own = `${dir}/`;
-      for (const path of paths.filter((entry) => entry.startsWith(own))) addImage(composer, path);
-      const files = paths.filter((entry) => !entry.startsWith(own));
-      if (files.length > 0)
-        attachGuarded(composer, files, cx, (path) => attachPath(composer, path));
+      whenShown(composer, chat, () => addPasted(composer, paths, `${dir}/`, task));
     } catch (error) {
-      composer.error = messageOf(error);
+      refuse(composer, chat, messageOf(error));
     }
     task.notify();
   });

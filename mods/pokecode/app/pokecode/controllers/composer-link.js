@@ -1,5 +1,5 @@
 /** @import { PokeCode } from "../pokecode.js" */
-import { home, panes, setShared, shared } from "herdr";
+import { focused, home, panes, setShared, shared } from "herdr";
 import {
   terminalMeta,
   promptsOf,
@@ -23,6 +23,7 @@ import { probeHc, isFreshTerminal, probeEffort } from "./engine-link.js";
 import { activeSpace } from "./active.js";
 
 import { holderFor } from "./typed-wait.js";
+import { clearPassed } from "./open-issue.js";
 
 /** @param {PokeCode} shell */
 export function composerProps(shell, active) {
@@ -39,6 +40,7 @@ export function composerProps(shell, active) {
   return {
     chat: terminal?.chat ?? active.chat,
     cwd: terminal?.cwd ?? active.meta?.cwd ?? defaultCwd(),
+    historyCwd: historyScope(active).cwd,
     link: shell.link,
     working: ["working", "starting"].includes(meta?.state),
     meta: composerMeta(guestModel(terminal, meta)),
@@ -48,6 +50,9 @@ export function composerProps(shell, active) {
     onLeave: () => shell.rootFocus.focus(),
     onSent: () => shell.sounds?.cue("send"),
     onOpen: (args) => shell.openSession(args),
+    onWake: () => shell.handlers.wake(active.chat),
+    onScreenCommand: (command, args) => shell.handlers.screenCommand(active.chat, command, args),
+    onDelivered: () => clearPassed(shell, active.chat),
     onHistory: () => shell.showHistory(),
     onCard: (card) => measured(shell, { card }),
     inbox: shell.inbox,
@@ -75,13 +80,15 @@ function spendSuggestion(shell, { terminal, chat }) {
 }
 
 /** @param {PokeCode} shell */
-export function dropLeftSuggestion(shell, { terminal, chat }) {
-  const held = shell.suggestionHolder;
-  const next = { terminal: terminal?.address ?? null, chat: terminal?.chat ?? chat };
-  shell.suggestionHolder = next;
-  if (held === null || held.chat === next.chat) return;
-  if (held.terminal !== null) shell.suggestions.spend(held.terminal);
-  if (held.terminal === null && held.chat !== null) clearSuggestion(shell.link.state, held.chat);
+export function noteTurns(shell) {
+  const onChat = shell.ui.open && shell.page === "chat";
+  const byHand = onChat ? null : focused()?.terminal;
+  for (const pane of panes()) {
+    if (!pane.terminal) continue;
+    shell.suggestions.status(pane.terminal, pane.status);
+    if (shell.visit?.tab === pane.tab || byHand === pane.terminal)
+      shell.suggestions.disarm(pane.terminal);
+  }
 }
 
 /** @param {PokeCode} shell */
@@ -102,7 +109,10 @@ export function terminalComposer(shell, terminal) {
         guard: shell.pathGuard,
         fresh: () => isFreshTerminal(shell, address),
         screenReason: () => shell.screenReason(address),
-        sent: (text) => shell.flip.commandSent(address, text),
+        sent: () => {
+          shell.suggestions.disarm(address);
+          shell.suggestions.spend(address);
+        },
       })
     );
   }
@@ -164,7 +174,7 @@ export function prunePending(shell, terminal) {
 
 export function historyScope({ terminal, meta }) {
   return {
-    cwd: terminal?.cwd ?? meta?.cwd ?? defaultCwd(),
+    cwd: terminal?.startCwd ?? terminal?.cwd ?? meta?.cwd ?? defaultCwd(),
     project: terminal?.project ?? null,
     session: terminal?.sessionId ?? meta?.session ?? null,
   };

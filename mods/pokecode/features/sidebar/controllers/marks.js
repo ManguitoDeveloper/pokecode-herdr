@@ -1,3 +1,5 @@
+import { createClock } from "../../../shared/lib/clock/clock.js";
+import { createOneShot } from "../../../shared/lib/clock/one-shot.js";
 import { createMarkPool } from "../../../shared/ui/mascot/controllers/marks.js";
 import { SCALE } from "../components/agents/agents.js";
 
@@ -18,15 +20,21 @@ function wantedOf(rows, reduceMotion) {
   return wanted;
 }
 
-export function createMarks(host) {
+export function createMarks(host, clock = createClock()) {
   const pool = createMarkPool(host);
+  const shot = createOneShot((ms, run) => host.timer.after(ms, run), { clock });
   let wanted = new Map();
   let held = "";
-  let queued = false;
+  let stale = false;
+  let broken = false;
 
   function settle(cx) {
-    queued = false;
-    if (pool.sync(cx, wanted)) cx.notify();
+    const errors = [];
+    const reshaped = pool.sync(cx, wanted, (error) => errors.push(error));
+    stale = errors.length > 0;
+    if (reshaped) cx.notify();
+    if (stale && !broken) console.error(errors[0]);
+    broken = stale;
   }
 
   return {
@@ -35,11 +43,13 @@ export function createMarks(host) {
     note(rows, reduceMotion) {
       wanted = wantedOf(rows, reduceMotion);
       const key = JSON.stringify([...wanted].map(([id, next]) => [id, ...next.sig]));
-      if (key === held) return;
+      const changed = key !== held;
       held = key;
-      if (queued) return;
-      queued = true;
-      host.timer.after(0, settle);
+      stale ||= changed;
+      if (changed || shot.late() > 0) shot.queue(settle);
+    },
+    retry() {
+      if (stale && clock.shown()) shot.queue(settle);
     },
   };
 }

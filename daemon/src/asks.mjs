@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { fit } from "./fit.mjs";
 
 const SETTLED_LIMIT = 500;
 const DENY_MESSAGE = "The user denied this request.";
@@ -18,6 +19,8 @@ const ANNOTATION_FIELDS = Object.freeze(["preview", "notes"]);
 export const ANNOTATIONS_MAX = 16384;
 
 const fail = (message) => ({ error: { code: "bad_args", message } });
+
+const isCut = (chat, ask) => fit({ ev: "ask", chat, ask }).ask.cut === true;
 
 const isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -199,6 +202,8 @@ export function createAsks({ onAsk = () => {}, onAsked = () => {} } = {}) {
         message: `decision ${String(reply.decision)} not allowed for ${kind}`,
       };
     }
+    if (reply.decision === "always" && isCut(chat, entry.ask))
+      return { code: "bad_args", message: "a request shown cut short cannot be allowed always" };
     const built = REPLY_BUILDERS[kind][reply.decision](entry, reply);
     if (built.error) return built.error;
     settle(reply.ask, built.result);

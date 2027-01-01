@@ -3,10 +3,14 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { buildUserMessage, prunePaste } from "./attach.mjs";
 import { bangContext, runBang } from "./bang.mjs";
+import { pageChats } from "./chatlist.mjs";
 import { sessionEnv } from "./env.mjs";
 import { DEFAULT_HARNESS } from "./harness-id.mjs";
-import { fit } from "./fit.mjs";
+import { fit, fitRows } from "./fit.mjs";
 import { createFrames } from "./frames.mjs";
+import { createHeld } from "./held.mjs";
+import { createJournal, journalFile } from "./journal.mjs";
+import { createOpLog } from "./oplog.mjs";
 import { antigravityRoot } from "./harnesses/antigravity.mjs";
 import { findAgy } from "./harnesses/antigravity-usage.mjs";
 import { createReaders, harnessList, readerOf, unknownNotice } from "./harnesses/index.mjs";
@@ -14,8 +18,10 @@ import { loadHistory, projectDir, projectsRoot } from "./history.mjs";
 import { createLifecycle } from "./lifecycle.mjs";
 import { ID_VERSION, accountId, createLimits, loadAccountKey } from "./limits.mjs";
 import { createNormalizer } from "./normalize.mjs";
+import { createOnce } from "./once.mjs";
 import { createPrompts } from "./prompts.mjs";
 import { createQuotas } from "./quotas.mjs";
+import { createRunning } from "./running.mjs";
 import { ERROR_CODES } from "./protocol.mjs";
 import { OpError, createHub, listenTcp } from "./server.mjs";
 import { createSessions } from "./session.mjs";
@@ -48,11 +54,11 @@ function promptSources(sources, readers) {
 
 const errorText = (error) => (error instanceof Error ? error.message : String(error));
 
-/** @param {Error & { code?: string }} error */
+/** @param {Error & { code?: string, reason?: string, details?: object }} error */
 function asOpError(error) {
   if (error instanceof OpError) return error;
   if (error instanceof Error && ERROR_CODES.includes(error.code))
-    return new OpError(error.code, error.message);
+    return new OpError(error.code, error.message, error.reason, error.details);
   return error;
 }
 
@@ -112,6 +118,8 @@ export async function createDaemon({
   inbox = defaultInboxDir(),
   projects = projectsRoot(),
   claudeHistory = join(dirname(projects), "history.jsonl"),
+  runningDir = join(dirname(projects), "sessions"),
+  runningOptions = {},
   antigravityBrain = antigravityRoot(),
   agyPath,
   ports = { tcp: 0, ws: 0 },
@@ -125,12 +133,26 @@ export async function createDaemon({
   usageSourceOptions = {},
   clock = Date.now,
   lifecycleOptions = {},
+  heldOptions = {},
   log = () => {},
+  journal = createJournal({ file: journalFile(state.dir) }),
+  exclusive = false,
 }) {
   await state.ensure();
   const config = await state.loadConfig();
+  let hub = null;
+  const lifecycle = createLifecycle({
+    state,
+    idleMs: config.idleExitMin * 60_000,
+    clientCount: () => hub?.count() ?? 0,
+    log,
+    ...lifecycleOptions,
+  });
+  if (exclusive) await lifecycle.acquire();
   const store = await state.loadChats();
   const records = store.chats;
+  const oplog = createOpLog({ journal, records });
+  const noteLostTurns = oplog.interrupted();
   const pasteDir = state.pathOf(PASTE_DIR);
   const wireDir = join(state.dir, WIRE_DIR);
   const agy =
@@ -156,7 +178,6 @@ export async function createDaemon({
   const cached = await state.readJson(ACCOUNT_FILE);
   const idKey = accountKey ?? loadAccountKey(state.dir);
   let account = cachedAccount(cached);
-  let hub = null;
 
   const publish = (event) => {
     const fitted = fit(event);
@@ -168,7 +189,12 @@ export async function createDaemon({
     if (fitted !== null) conn.send(fitted);
   };
 
-  const report = (error) => log(errorText(error));
+  const report = (error) => {
+    oplog.event("internal", "unknown");
+    log(errorText(error));
+  };
+
+  const held = createHeld({ record: oplog.held, ...heldOptions });
 
   const frames = createFrames({ frameMs: config.frameMs, emit: publish });
 
@@ -199,8 +225,10 @@ export async function createDaemon({
     save: (chats) => state.saveChats({ v: 1, chats }).catch(report),
     baseEnv: env,
     trust: trust ?? createTrust({ folders: config.trustedFolders }),
+    occupant: createRunning({ dir: runningDir, ...runningOptions }),
     ...sessionOptions,
   });
+  const once = createOnce({ delivered: sessions.delivered });
 
   const usage = createUsage({
     stateDir: state.dir,
@@ -268,7 +296,7 @@ export async function createDaemon({
 
   const queueList = (chat) => [...(queueRows.get(chat)?.values() ?? [])];
 
-  const sendQueue = (conn, chat) => conn.send({ ev: "queue", chat, queued: queueList(chat) });
+  const sendQueue = (conn, chat) => deliver(conn, { ev: "queue", chat, queued: queueList(chat) });
 
   function onQueue({ chat, queued }) {
     const known = queueRows.get(chat) ?? new Map();
@@ -334,12 +362,16 @@ export async function createDaemon({
     queue: onQueue,
     ask: ({ chat, ask }) => publish({ ev: "ask", chat, ask }),
     asked: ({ chat, id }) => publish({ ev: "asked", chat, id }),
-    notice: (notice) => publish({ ev: "notice", ...notice }),
+    notice: (notice) => {
+      oplog.notice(notice);
+      publish({ ev: "notice", ...notice });
+    },
     result: () => {
       usage.afterResult();
       usageSource.refresh();
     },
     account: onAccount,
+    dropped: ({ chat, client }) => once.forget(chat, client),
   };
   for (const [name, listener] of Object.entries(wiring)) sessions.events.on(name, listener);
 
@@ -432,7 +464,7 @@ export async function createDaemon({
     return parts;
   }
 
-  async function sendMessage({ msg }) {
+  async function takeMessage(msg) {
     const { cwd } = sessions.available(msg.chat);
     const built = await buildUserMessage({
       text: msg.text,
@@ -444,22 +476,29 @@ export async function createDaemon({
     const parts = takeStash(msg.chat);
     const entry = { text: built.text, files: built.files };
     attachments.set(msg.chat, [...(attachments.get(msg.chat) ?? []), entry]);
-    try {
-      const reply = await sessions.send(msg.chat, {
-        text: built.text,
-        content: withContext(parts.join("\n"), built.message.message.content),
-      });
-      recordPrompt(cwd, msg.text);
-      return reply;
-    } catch (error) {
+    const putBack = () => {
       attachments.set(
         msg.chat,
         (attachments.get(msg.chat) ?? []).filter((known) => known !== entry)
       );
       stashed.set(msg.chat, [...parts, ...(stashed.get(msg.chat) ?? [])]);
+    };
+    try {
+      const reply = await sessions.send(msg.chat, {
+        text: built.text,
+        content: withContext(parts.join("\n"), built.message.message.content),
+        client: msg.id,
+      });
+      if (reply.dropped) putBack();
+      recordPrompt(cwd, msg.text);
+      return reply;
+    } catch (error) {
+      putBack();
       throw error;
     }
   }
+
+  const sendMessage = ({ msg }) => once.run(msg.chat, msg.id, () => takeMessage(msg));
 
   function afterBang(chat, result) {
     const message = bangContext(result);
@@ -525,13 +564,20 @@ export async function createDaemon({
     return { limits: limits.current(), ...usage.snapshot() };
   }
 
+  const listed = (from) => pageChats(ordered(sessions.list()), { from });
+
+  function helloList() {
+    const { chats, moreChats, next } = listed();
+    return { chats, ...(moreChats && { moreChats, next }) };
+  }
+
   /** @type {(reason?: string) => void} */
   let shutdownRequest = () => {};
 
   const handlers = Object.fromEntries(
     Object.entries({
-      list: async () => ({ chats: ordered(sessions.list()) }),
-      open: async ({ msg }) => sessions.open(msg),
+      list: async ({ msg }) => listed(msg.from),
+      open: async ({ msg }) => sessions.reopen(msg),
       bind: async ({ msg }) => sessions.bind(msg.chat, msg),
       watch: watchChat,
       more: moreOf,
@@ -539,12 +585,15 @@ export async function createDaemon({
       bash: runBash,
       interrupt,
       dequeue: async ({ msg }) => sessions.dequeue(msg.chat, msg.id),
-      answer: async ({ msg }) => sessions.answer(msg.chat, msg),
+      answer: async ({ msg, conn }) => held.answer(conn, msg) ?? sessions.answer(msg.chat, msg),
+      hold: async ({ msg, conn }) => held.take(conn, msg),
+      presence: async ({ msg, conn }) => held.presence(conn, msg),
+      withdraw: async ({ msg }) => held.withdraw(msg),
       model: async ({ msg }) => sessions.model(msg.chat, msg.model),
       effort: async ({ msg }) => sessions.effort(msg.chat, msg.level),
       mode: async ({ msg }) => sessions.mode(msg.chat, msg.mode),
-      commands: async ({ msg }) => sessions.commands(msg),
-      models: modelsOf,
+      commands: async ({ msg }) => fitRows(await sessions.commands(msg), "commands", "description"),
+      models: async (context) => fitRows(await modelsOf(context), "models", "description"),
       history: historyOf,
       prompts: async ({ msg }) => ({
         prompts: await prompts.list(msg.cwd, undefined, promptSources(msg.sources, readers)),
@@ -573,27 +622,22 @@ export async function createDaemon({
       sdk: versions.sdk,
       claude: versions.claude,
       account,
-      chats: ordered(sessions.list()),
+      ...helloList(),
       limits: limits.current(),
       harnesses: harnessList(readers),
     }),
     handlers,
+    onOp: oplog.op,
     onHello: (conn) => {
-      for (const { chat, ask } of sessions.pendingAsks()) conn.send({ ev: "ask", chat, ask });
+      for (const { chat, ask } of sessions.pendingAsks()) deliver(conn, { ev: "ask", chat, ask });
     },
     onDisconnect: (conn) => {
+      held.drop(conn);
       for (const key of conn.tails) releaseTail(key);
       followUsage();
     },
   });
 
-  const lifecycle = createLifecycle({
-    state,
-    idleMs: config.idleExitMin * 60_000,
-    clientCount: () => hub.count(),
-    log,
-    ...lifecycleOptions,
-  });
   shutdownRequest = (reason) => lifecycle.shutdown(reason);
   lifecycle.addBusy(() => sessions.busy());
   lifecycle.addBusy(() => usage.busy());
@@ -614,6 +658,7 @@ export async function createDaemon({
     const tcp = await listenTcp(hub, { port: ports.tcp });
     const ws = await startWebSocketTransport({ token, port: ports.ws, ...linkTo() });
     const files = startSegmentsTransport({ token, wireDir, inboxDir: inbox, ...linkTo() });
+    lifecycle.onShutdown(() => oplog.event("stop"));
     lifecycle.onShutdown(() => sessions.shutdown());
     lifecycle.onShutdown(() => {
       for (const bang of bangs.values()) bang.controller.abort();
@@ -628,7 +673,15 @@ export async function createDaemon({
     lifecycle.onShutdown(() => tcp.close());
     lifecycle.onShutdown(() => ws.close());
     lifecycle.onShutdown(() => files.close());
+    lifecycle.onShutdown(() => lifecycle.unpublish());
+    lifecycle.onShutdown(() => {
+      held.stop();
+      return new Promise(setImmediate);
+    });
     usage.start();
+    noteLostTurns();
+    sessions.recover();
+    oplog.event("start");
     if (warmAccount && account.source === UNKNOWN_ACCOUNT.source)
       sessions.commands({ cwd: probeCwd }).catch(report);
     return {
@@ -644,7 +697,7 @@ export async function createDaemon({
   }
 
   async function run() {
-    await lifecycle.acquire();
+    if (!exclusive) await lifecycle.acquire();
     const record = await start();
     await lifecycle.publish(record);
     lifecycle.watch();

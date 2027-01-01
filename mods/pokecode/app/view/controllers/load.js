@@ -1,6 +1,6 @@
 /** @import PokeCodeView from "../view.js" */
 import * as fs from "fs/promises";
-import { appHome, fonts, readTextFile } from "herdr";
+import { appHome, fonts } from "herdr";
 import { exec, watchFolder } from "../../../shared/lib/io/commands.js";
 import { helperLine } from "../../../features/field/utils/callout.js";
 import { collectSays } from "../../../features/field/utils/talk.js";
@@ -12,13 +12,9 @@ import {
   withGrounds,
 } from "../../../features/field/utils/camps.js";
 import { mapRows } from "../../../features/field/utils/map-menu.js";
-import {
-  createLevels,
-  levelOptions,
-  statWith,
-} from "../../../features/field/controllers/levels.js";
-import { MOD_DIR, fieldIn, spriteIn } from "../../../shared/assets/assets.js";
+import { MOD_DIR } from "../../../shared/assets/assets.js";
 import { setStats } from "../../../shared/lib/io/stats.js";
+import { findCreatures } from "../../../shared/lib/sprites/sprites.js";
 import { noop } from "../../pokecode/utils/noop.js";
 import { readTeams } from "../../../shared/lib/roster/teams.js";
 import { leadFiles } from "../../pokecode/pokecode.model.js";
@@ -26,30 +22,15 @@ import { mergeLeads } from "../utils/harness-sessions.js";
 import { needsStat, parseMtimes, statBatch } from "../utils/expiry.js";
 import { readParts, runDone } from "../utils/state.js";
 import { startRun, superseded } from "../utils/sync.js";
-import {
-  COALESCE_MS,
-  GROUNDS_FILE,
-  KITS_FILE,
-  PLACEMENTS_FILE,
-  RESUME_GAP_MS,
-  STORE_FILES,
-} from "../view.constants.js";
+import { COALESCE_MS, RESUME_GAP_MS } from "../view.constants.js";
 import { applyKinds, saveDrawn } from "./creatures.js";
 import { readHarnesses } from "./harness-scan.js";
 import { setMotionDebug } from "./motion-debug.js";
+import { readAssets } from "./asset-read.js";
+import { openLevels } from "./levels-setup.js";
 
 export function emptyStore() {
   return { path: null, text: null, choices: emptyChoices() };
-}
-
-async function readJson(path) {
-  const text = await readTextFile(path);
-  if (text === null) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
 }
 
 async function transcriptTimes(paths) {
@@ -185,24 +166,15 @@ export function reload(view, cx) {
   });
 }
 
-/** @param {PokeCodeView} view */
-async function loadStores(view, base) {
-  view.teamPath = `${base}/.team.json`;
-  view.teamText = await readTextFile(view.teamPath);
-  for (const [name, file] of Object.entries(STORE_FILES)) {
-    const store = view.stores[name];
-    store.path = `${base}/${file}`;
-    store.text = await readTextFile(store.path);
-    store.choices = readChoices(store.text);
-  }
-}
-
-async function readIcons(base) {
-  try {
-    return await fs.readdir(spriteIn(base, "icons"));
-  } catch {
-    return [];
-  }
+/**
+ * @param {PokeCodeView} view
+ * @param {Awaited<ReturnType<typeof readAssets>>} read
+ */
+function takeStores(view, read) {
+  view.teamPath = read.teamPath;
+  view.teamText = read.teamText;
+  for (const { name, path, text } of read.stores)
+    Object.assign(view.stores[name], { path, text, choices: readChoices(text) });
 }
 
 /** @param {PokeCodeView} view */
@@ -222,40 +194,29 @@ function applySettings(view, base, settings) {
   setMotionDebug(view, settings?.pokecode?.debug?.motion);
   view.motion.setFlag(settings?.look?.chrome?.reduceMotion);
   view.motion.read();
-  view.levels = createLevels({
-    ...levelOptions(settings?.pokecode?.zoom),
-    base,
-    exec,
-    stat: statWith(exec),
-    exists: (path) => fs.exists(path),
-    readText: (path) => readTextFile(path),
-    onReady: () => view.host.notify(),
-  });
-  view.levels.prune();
+  openLevels(view, base, settings?.pokecode?.zoom);
 }
 
 /** @param {PokeCodeView} view */
-async function loadCamps(view, base, maps) {
-  view.kits = withGrounds(
-    readKits((await readTextFile(`${base}/${KITS_FILE}`)) ?? ""),
-    (await readTextFile(`${base}/${GROUNDS_FILE}`)) ?? ""
-  );
+function placeCamps(view, { kits, grounds, placed }, maps) {
+  view.kits = withGrounds(readKits(kits ?? ""), grounds ?? "");
   view.campRows = campRows(view.kits);
-  const placements =
-    readPlacements((await readTextFile(`${base}/${PLACEMENTS_FILE}`)) ?? "") ?? undefined;
+  const placements = readPlacements(placed ?? "") ?? undefined;
   view.maps = { ...maps, grounds: view.kits.grounds, placements };
 }
 
-/** @param {PokeCodeView} view */
-export async function loadAssets(view) {
+/**
+ * @param {PokeCodeView} view
+ * @param {{ settled?: boolean, current?: () => boolean }} [options]
+ */
+export async function loadAssets(view, { settled = false, current = () => true } = {}) {
   const base = `${appHome()}/${MOD_DIR}`;
-  const config = await readJson(`${base}/config.json`);
-  const built = await readJson(fieldIn(base, "maps.json"));
-  const maps = built ?? (await readJson(`${base}/tools/fixtures/maps.sample.json`));
-  if (!config || !maps) return;
-  const manifest = await readJson(spriteIn(base, "manifest.json"));
-  await loadStores(view, base);
-  const icons = await readIcons(base);
+  const creatures = await findCreatures(base, exec, current);
+  const read = await readAssets(base, settled);
+  if (read === null || !current()) return false;
+  const { config, maps, built, manifest, icons } = read;
+  view.creatures = creatures;
+  takeStores(view, read);
   placeMaps(view, config, maps, built);
   const saved = readTeams(view.teamText);
   for (const [id, team] of Object.entries(view.teams)) Object.assign(team, saved[id]);
@@ -263,9 +224,10 @@ export async function loadAssets(view) {
   view.manifest = manifest;
   view.picker.manifest = manifest;
   view.icons = new Set(icons);
-  view.iconSizes = (await readJson(spriteIn(base, "icons/sizes.json"))) ?? {};
+  view.iconSizes = read.iconSizes ?? {};
   view.font = fonts().includes(config.look.font) ? config.look.font : null;
-  applySettings(view, base, await readJson(`${base}/pokecode.json`));
-  await loadCamps(view, base, maps);
+  applySettings(view, base, read.settings);
+  placeCamps(view, read.camps, maps);
   if (applyKinds(view)) await saveDrawn(view);
+  return true;
 }

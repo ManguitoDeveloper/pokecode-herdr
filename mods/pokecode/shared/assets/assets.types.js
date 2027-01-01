@@ -8,6 +8,7 @@
  *   terminalIcon: string,
  *   logoNight: string,
  *   logoCream: string,
+ *   blank: string,
  * }} StaticAssets
  */
 
