@@ -142,9 +142,6 @@
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    }
   },
@@ -457,9 +454,6 @@
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    }
   },
@@ -577,9 +571,6 @@
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    }
   },
@@ -1062,13 +1053,10 @@
    ],
    "shelter": {
     "default": [
-     "cave"
+     "tent"
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    }
   },
@@ -1372,9 +1360,6 @@
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    },
    "blocks": [

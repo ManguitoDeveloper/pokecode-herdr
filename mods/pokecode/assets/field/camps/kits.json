@@ -252,18 +252,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "teal": [
@@ -290,32 +278,20 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "sand": [
      {
-      "id": "cave-sand",
-      "file": "camps/shelters/cave-sand.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
+      "id": "cabin",
+      "file": "camps/shelters/cabin.png",
+      "x": 14,
+      "y": 13,
+      "w": 131,
+      "h": 147,
+      "cols": 5,
+      "rows": 5,
+      "foot": 3,
+      "door": 45
      },
      {
       "id": "tent",
@@ -328,18 +304,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
@@ -366,18 +330,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "snow": [
@@ -404,18 +356,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
@@ -442,18 +382,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ]
    }
@@ -725,18 +653,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "teal": [
@@ -763,18 +679,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "sand": [
@@ -801,18 +705,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
@@ -839,18 +731,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "snow": [
@@ -877,18 +757,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
@@ -915,18 +783,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ]
    }
@@ -1215,18 +1071,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "teal": [
@@ -1265,32 +1109,32 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "sand": [
      {
-      "id": "cave-sand",
-      "file": "camps/shelters/cave-sand.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
+      "id": "cottage",
+      "file": "camps/shelters/cottage.png",
+      "x": 14,
+      "y": 6,
+      "w": 131,
+      "h": 154,
+      "cols": 5,
+      "rows": 5,
+      "foot": 3,
       "door": 48
+     },
+     {
+      "id": "cabin",
+      "file": "camps/shelters/cabin.png",
+      "x": 14,
+      "y": 13,
+      "w": 131,
+      "h": 147,
+      "cols": 5,
+      "rows": 5,
+      "foot": 3,
+      "door": 45
      },
      {
       "id": "tent",
@@ -1303,18 +1147,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
@@ -1353,18 +1185,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "snow": [
@@ -1391,18 +1211,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
@@ -1441,18 +1249,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ]
    }
@@ -1693,18 +1489,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "teal": [
@@ -1731,32 +1515,20 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "sand": [
      {
-      "id": "cave-sand",
-      "file": "camps/shelters/cave-sand.png",
-      "x": 8,
+      "id": "hut",
+      "file": "camps/shelters/hut.png",
+      "x": 13,
       "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
+      "w": 134,
+      "h": 144,
+      "cols": 5,
+      "rows": 5,
+      "foot": 3,
+      "door": 53
      },
      {
       "id": "tent",
@@ -1769,18 +1541,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
@@ -1807,18 +1567,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "snow": [
@@ -1845,18 +1593,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
@@ -1883,18 +1619,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ]
    }
@@ -2178,18 +1902,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "teal": [
@@ -2240,18 +1952,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "sand": [
@@ -2302,18 +2002,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
@@ -2364,18 +2052,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "snow": [
@@ -2402,18 +2078,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
@@ -2464,18 +2128,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ]
    }
@@ -2785,18 +2437,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "teal": [
@@ -2823,18 +2463,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "sand": [
@@ -2861,18 +2489,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
@@ -2899,18 +2515,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "snow": [
@@ -2937,18 +2541,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
@@ -2975,18 +2567,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ]
    }
@@ -3509,18 +3089,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "teal": [
@@ -3547,18 +3115,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "sand": [
@@ -3585,18 +3141,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
@@ -3623,18 +3167,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "snow": [
@@ -3661,18 +3193,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
@@ -3699,18 +3219,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ]
    }
@@ -4032,22 +3540,10 @@
    "thumb": "camps/thumbs/hideout.png",
    "thumbSize": [
     12,
-    11
+    12
    ],
    "shelters": {
     "grass": [
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
-     },
      {
       "id": "tent",
       "file": "camps/shelters/tent.png",
@@ -4063,18 +3559,6 @@
     ],
     "teal": [
      {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
-     },
-     {
       "id": "tent",
       "file": "camps/shelters/tent.png",
       "x": 4,
@@ -4089,18 +3573,6 @@
     ],
     "sand": [
      {
-      "id": "cave-sand",
-      "file": "camps/shelters/cave-sand.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
-     },
-     {
       "id": "tent",
       "file": "camps/shelters/tent.png",
       "x": 4,
@@ -4111,33 +3583,9 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
-     },
      {
       "id": "tent",
       "file": "camps/shelters/tent.png",
@@ -4175,33 +3623,9 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
-     },
      {
       "id": "tent",
       "file": "camps/shelters/tent.png",
@@ -4499,18 +3923,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "teal": [
@@ -4549,18 +3961,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "sand": [
@@ -4599,18 +3999,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
@@ -4649,18 +4037,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "snow": [
@@ -4687,18 +4063,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
@@ -4737,18 +4101,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ]
    }
@@ -5016,18 +4368,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "teal": [
@@ -5042,33 +4382,9 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "sand": [
-     {
-      "id": "cave-sand",
-      "file": "camps/shelters/cave-sand.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
-     },
      {
       "id": "tent",
       "file": "camps/shelters/tent.png",
@@ -5080,18 +4396,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "earth": [
@@ -5106,18 +4410,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "snow": [
@@ -5144,18 +4436,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ],
     "stone": [
@@ -5170,18 +4450,6 @@
       "rows": 4,
       "foot": 3,
       "door": 64
-     },
-     {
-      "id": "cave",
-      "file": "camps/shelters/cave.png",
-      "x": 8,
-      "y": 16,
-      "w": 80,
-      "h": 80,
-      "cols": 3,
-      "rows": 3,
-      "foot": 2,
-      "door": 48
      }
     ]
    }

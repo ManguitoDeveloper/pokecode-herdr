@@ -4,13 +4,11 @@ import looks
 import parts
 
 TILE = looks.TILE
-FALLBACKS = ("tent", "cave")
+FALLBACKS = ("tent",)
 
 SHELTERS = {
     "tent": {"parts": ["tent-green"], "foot": 3, "door": 0.5},
     "igloo": {"parts": ["igloo"], "foot": 2, "door": 0.5},
-    "cave": {"parts": ["cave-brown"], "foot": 2, "door": 0.5},
-    "cave-sand": {"parts": ["cave-sand"], "foot": 2, "door": 0.5},
     "cabin": {"parts": ["cabin-teal"], "foot": 3, "door": 0.24},
     "cottage": {"parts": ["cottage-orange"], "foot": 3, "door": 0.26},
     "hut": {"parts": ["hut-thatch"], "foot": 3, "door": 0.3},
@@ -23,8 +21,8 @@ SHELTERS = {
 }
 
 
-def chain_of(look, ground_class):
-    names = list(look.shelter.get(ground_class, look.shelter["default"]))
+def chain_of(shelter, ground_class):
+    names = list(shelter.get(ground_class, shelter["default"]))
     return names + [name for name in FALLBACKS if name not in names]
 
 

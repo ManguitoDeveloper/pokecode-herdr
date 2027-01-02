@@ -15,9 +15,6 @@
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    },
    "pois": [
@@ -99,9 +96,6 @@
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    },
    "pois": [
@@ -142,9 +136,6 @@
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    },
    "pois": [
@@ -303,13 +294,10 @@
    ],
    "shelter": {
     "default": [
-     "cave"
+     "tent"
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    },
    "pois": [
@@ -406,9 +394,6 @@
     ],
     "snow": [
      "igloo"
-    ],
-    "sand": [
-     "cave-sand"
     ]
    },
    "pois": [

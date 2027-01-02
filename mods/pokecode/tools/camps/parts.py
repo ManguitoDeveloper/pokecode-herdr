@@ -89,8 +89,6 @@ PARTS = {
     "hay-bale": {"rect": [5, 347, 2, 3], "sheet": "iberia/tilesets/Interior.png", "box": [4, 22, 60, 74], "foot": ["11", "00", "00"]},
     "table-set-parasol": {"rect": [3, 1190, 2, 3], "sheet": "iberia/tilesets/tileset.png", "box": [0, 0, 64, 96], "foot": ["00", "00", "00"]},
     "tent-green": {"rect": [4, 418, 4, 5], "sheet": "iberia/tilesets/DLC.png", "box": [4, 29, 123, 154], "foot": None},
-    "cave-brown": {"rect": [0, 488, 3, 3], "sheet": "iberia/tilesets/DLC.png", "box": [0, 16, 80, 96], "foot": None},
-    "cave-sand": {"rect": [4, 1199, 3, 3], "sheet": "iberia/tilesets/tileset.png", "box": [8, 0, 88, 80], "foot": None},
     "cabin-teal": {"clean": True, "rect": [0, 64, 5, 5], "sheet": "iberia/tilesets/DLC.png", "box": [0, 5, 131, 152], "foot": None},
     "cottage-orange": {"clean": True, "rect": [0, 206, 5, 6], "sheet": "iberia/tilesets/DLC.png", "box": [0, 25, 131, 179], "foot": None},
     "hut-thatch": {"rect": [0, 357, 5, 5], "sheet": "iberia/tilesets/Pamplona.png", "box": [0, 16, 134, 160], "foot": None},

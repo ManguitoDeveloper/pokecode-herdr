@@ -61,8 +61,12 @@ def shelter_entry(folder, record):
     return {"id": record["id"], "file": file, "x": record["x"], "y": record["y"], "w": record["image"].width, "h": record["image"].height, "cols": record["cols"], "rows": record["rows"], "foot": record["foot"], "door": record["door"]}
 
 
-def shelters_of(folder, look, library):
-    return {name: [shelter_entry(folder, shelters.describe(library, item)) for item in shelters.chain_of(look, name)] for name in ground.CLASSES}
+def shelters_of(folder, shelter, library):
+    return {name: [shelter_entry(folder, shelters.describe(library, item)) for item in shelters.chain_of(shelter, name)] for name in ground.CLASSES}
+
+
+def thumb_shelter(library, shelter):
+    return shelters.describe(library, shelters.chain_of(shelter, THUMB_CLASS)[0])
 
 
 def thumb_size(shelter):
@@ -100,16 +104,14 @@ def fx_entry(folder, look, effect):
     return {"file": f"{stem}.webp", "still": f"{stem}.png", "x": effect["x"], "y": effect["y"], "w": width, "h": height, "base": effect["base"]}
 
 
-def thumb_of(kit, library, shelter):
+def thumb_of(floor, bodies, caps, shelter):
     above = shelter["rows"] * TILE
     backdrop = Image.new("RGBA", (looks.SIZE[0], looks.SIZE[1] + above), THUMB_BACKDROP)
     backdrop.alpha_composite(shelter["image"], ((looks.SIZE[0] - shelter["image"].width) // 2, shelter["y"]))
     camp = Image.new("RGBA", looks.SIZE)
-    camp.alpha_composite(ground.bake(kit.look, THUMB_CLASS, library))
-    for body in kit.bodies:
-        camp.alpha_composite(body["image"], (body["x"], body["y"]))
-    for cap in kit.caps:
-        camp.alpha_composite(cap["image"], (cap["x"], cap["y"]))
+    camp.alpha_composite(floor)
+    for layer in (*bodies, *caps):
+        camp.alpha_composite(layer["image"], (layer["x"], layer["y"]))
     backdrop.alpha_composite(camp, (0, above))
     scale = min(THUMB_SIZE[0] * THUMB_SCALE / backdrop.width, THUMB_SIZE[1] * THUMB_SCALE / backdrop.height)
     return backdrop.resize((round(backdrop.width * scale), round(backdrop.height * scale)), Image.LANCZOS)
@@ -140,8 +142,8 @@ def build_kit(folder, kit):
         write_image(ground.bake(look, ground_class, library).convert("RGBA"), folder / CAMPS / look.id / f"ground-{ground_class}.png")
     thumb = f"{CAMPS}/thumbs/{look.id}.png"
     (folder / CAMPS / "thumbs").mkdir(parents=True, exist_ok=True)
-    shown = shelters.describe(library, shelters.chain_of(look, THUMB_CLASS)[0])
-    thumb_of(kit, library, shown).save(folder / thumb)
+    shown = thumb_shelter(library, look.shelter)
+    thumb_of(ground.bake(look, THUMB_CLASS, library), kit.bodies, kit.caps, shown).save(folder / thumb)
     entry = {
         "id": look.id,
         "name": look.name,
@@ -161,9 +163,20 @@ def build_kit(folder, kit):
         "exit": list(spotting.EXIT),
         "thumb": thumb,
         "thumbSize": thumb_size(shown),
-        "shelters": shelters_of(folder, look, library),
+        "shelters": shelters_of(folder, look.shelter, library),
     }
     return entry
+
+
+def layers_of(folder, items):
+    return [{**item, "image": Image.open(folder / item["file"]).convert("RGBA")} for item in items]
+
+
+def resheltered(folder, spec, entry, library):
+    shown = thumb_shelter(library, spec["shelter"])
+    floor = Image.open(folder / entry["ground"].replace("{class}", THUMB_CLASS))
+    thumb_of(floor, layers_of(folder, entry["bodies"]), layers_of(folder, entry["caps"]), shown).save(folder / entry["thumb"])
+    return {**entry, "thumbSize": thumb_size(shown), "shelters": shelters_of(folder, spec["shelter"], library)}
 
 
 def sheet_data(entries):
@@ -185,7 +198,8 @@ def build(folder, only=None, table=looks.TABLE):
     missing = [ident for ident in drawn if ident not in old]
     if missing:
         sys.exit(f"drawn camps without a kit, run campmap.py on their bundle first: {', '.join(missing)}")
-    entries = {ident: old[ident] for ident in drawn}
+    entries = {spec["id"]: resheltered(folder, spec, old[spec["id"]], library) for spec in specs if spec["id"] in drawn and (only is None or spec["id"] in only)}
+    entries.update({ident: old[ident] for ident in drawn if ident not in entries})
     for look in looks.load(table):
         if only is None or look.id in only:
             entries[look.id] = build_kit(folder, kitmod.Kit(look, library))

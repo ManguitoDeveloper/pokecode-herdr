@@ -41,8 +41,15 @@ function table() {
 
 function elsewhere() {
   const here = new Set(bare.sheet.maps.map((entry) => entry.file));
+  const offered = new Set(
+    bare.kits.kits.flatMap((kit) => Object.values(kit.shelters).flat()).map((item) => item.id)
+  );
   const rows = Object.entries(maps.placements ?? {});
-  return Object.fromEntries(rows.filter(([key]) => !here.has(key.split(":")[0])));
+  return Object.fromEntries(
+    rows.filter(
+      ([key, row]) => !here.has(key.split(":")[0]) && (!row.shelter || offered.has(row.shelter.id))
+    )
+  );
 }
 
 function stale() {
